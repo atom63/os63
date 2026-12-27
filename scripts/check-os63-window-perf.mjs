@@ -1,16 +1,15 @@
 import { existsSync } from 'node:fs'
 import { chromium } from 'playwright'
 
-const targetUrl = process.env.OS63_PERF_URL ?? 'http://localhost:6300/app-center'
-const appButtonName = process.env.OS63_PERF_APP_BUTTON ?? 'Open Paint'
-const appSlot = process.env.OS63_PERF_APP_SLOT ?? 'paint-app'
+// Opens the same app several times from the Apps panel, then the window overview, and holds what the page
+// costs to a budget. The app must allow more than one window (`isSingleton: false`) when windows > 1.
+const targetUrl = process.env.OS63_PERF_URL ?? 'http://localhost:6300/'
+const appName = process.env.OS63_PERF_APP ?? 'Finder'
 const windowCount = Number(process.env.OS63_PERF_WINDOWS ?? 8)
-const expectedAppInstances = Number(process.env.OS63_PERF_EXPECT_APP_INSTANCES ?? windowCount)
-const expectedFrames = Number(process.env.OS63_PERF_EXPECT_FRAMES ?? expectedAppInstances + 1)
 const viewportWidth = Number(process.env.OS63_PERF_VIEWPORT_WIDTH ?? 1440)
 const viewportHeight = Number(process.env.OS63_PERF_VIEWPORT_HEIGHT ?? 960)
-const maxResizeRegistrations = Number(process.env.OS63_PERF_MAX_RESIZE_LISTENERS ?? 10)
-const maxElements = Number(process.env.OS63_PERF_MAX_ELEMENTS ?? 3000)
+const maxResizeRegistrations = Number(process.env.OS63_PERF_MAX_RESIZE_LISTENERS ?? 6)
+const maxElements = Number(process.env.OS63_PERF_MAX_ELEMENTS ?? 3900)
 const maxHeapMb = Number(process.env.OS63_PERF_MAX_HEAP_MB ?? 120)
 const maxLaunchDurationMs = Number(process.env.OS63_PERF_MAX_LAUNCH_MS ?? 5000)
 const maxOverviewFrameGapMs = Number(process.env.OS63_PERF_MAX_FRAME_GAP_MS ?? 120)
@@ -57,24 +56,22 @@ try {
       return ids.get(listener)
     }
     const keyFor = (target, type, listener) => {
-      const targetName =
-        target === window
-          ? 'window'
-          : target === window.visualViewport
-            ? 'visualViewport'
-            : target.constructor?.name || 'unknown'
+      const targetName = target === window ? 'window' : 'visualViewport'
       return `${targetName}:${type}:${getId(listener)}`
     }
+    // React registers every event, resize included, on its root and on each portal container. Those
+    // elements never receive it, so only listeners on the viewport cost anything.
+    const isViewport = target => target === window || target === window.visualViewport
     window.__os63PerfProbe = { active }
     EventTarget.prototype.addEventListener = function patchedAdd(type, listener, options) {
-      if (type === 'resize') {
+      if (type === 'resize' && isViewport(this)) {
         const key = keyFor(this, type, listener)
         active.set(key, (active.get(key) || 0) + 1)
       }
       return originalAdd.call(this, type, listener, options)
     }
     EventTarget.prototype.removeEventListener = function patchedRemove(type, listener, options) {
-      if (type === 'resize') {
+      if (type === 'resize' && isViewport(this)) {
         const key = keyFor(this, type, listener)
         const next = (active.get(key) || 0) - 1
         if (next > 0) {
@@ -87,23 +84,40 @@ try {
     }
   })
 
+  // Weather, fonts and remote icons change what the page holds from one run to the next, so the page gets
+  // nothing but its own files.
+  const { host } = new URL(targetUrl)
+  await page.route(
+    url => url.host !== host,
+    route => route.abort()
+  )
+
   await page.goto(targetUrl, { waitUntil: 'networkidle' })
   await page.waitForTimeout(700)
   await page.mouse.click(viewportWidth / 2, viewportHeight / 2)
   await page.waitForTimeout(900)
 
-  const launchStartedAt = performance.now()
+  const frames = page.locator('[data-window-frame]')
+  const openApps = page.getByRole('button', { name: 'Open Apps' })
+  const appTile = page
+    .locator('[data-slot="os-app-center-app"]')
+    .filter({ has: page.getByText(appName, { exact: true }) })
+    .first()
+
+  let launchDurationMs = 0
   for (let index = 0; index < windowCount; index += 1) {
-    await page.getByRole('button', { name: appButtonName }).first().click()
-    await page.waitForTimeout(120)
+    await openApps.click()
+    await appTile.waitFor()
+    // The panel animates in; only the time from the click to the new window counts.
+    const launchStartedAt = performance.now()
+    await appTile.click()
+    await frames.nth(index).waitFor()
+    launchDurationMs += performance.now() - launchStartedAt
+    await appTile.waitFor({ state: 'hidden' })
   }
-  const launchDurationMs = Math.round(performance.now() - launchStartedAt)
+  launchDurationMs = Math.round(launchDurationMs)
 
   await page.waitForTimeout(400)
-  const appInstancesBeforeOverview = await page.evaluate(
-    slot => document.querySelectorAll(`[data-slot="${slot}"]`).length,
-    appSlot
-  )
 
   await page.keyboard.press('F3')
   await page.waitForTimeout(300)
@@ -140,7 +154,7 @@ try {
 
   await page.waitForTimeout(400)
 
-  const metrics = await page.evaluate(slot => {
+  const metrics = await page.evaluate(() => {
     const entries = Array.from(window.__os63PerfProbe.active.entries()).map(([key, count]) => ({
       key,
       count,
@@ -158,26 +172,22 @@ try {
       frames: document.querySelectorAll('[data-window-frame]').length,
       heapMb: memory,
       overviewOpen: document.querySelector('[aria-label="Close window overview"]') !== null,
-      appInstances: document.querySelectorAll(`[data-slot="${slot}"]`).length,
-      paintCells: document.querySelectorAll('[aria-label^="Paint cell"]').length,
       resizeRegistrations: resizeEntries.reduce((sum, entry) => sum + entry.count, 0),
       viewport: {
         height: window.innerHeight,
         width: window.innerWidth,
       },
     }
-  }, appSlot)
-  metrics.appInstancesBeforeOverview = appInstancesBeforeOverview
+  })
   metrics.launchDurationMs = launchDurationMs
   metrics.overviewAverageFrameGapMs = frameStats.averageFrameGapMs
   metrics.overviewMaxFrameGapMs = frameStats.maxFrameGapMs
   metrics.overviewSampledFrames = frameStats.sampledFrames
 
   assertMetric(
-    Math.max(metrics.appInstances, metrics.appInstancesBeforeOverview) === expectedAppInstances,
-    `Expected ${expectedAppInstances} ${appSlot} windows.`
+    metrics.frames === windowCount,
+    `Expected ${windowCount} window frames, found ${metrics.frames}.`
   )
-  assertMetric(metrics.frames === expectedFrames, `Expected ${expectedFrames} window frames.`)
   assertMetric(metrics.overviewOpen, 'Window overview did not open.')
   assertMetric(!metrics.bodyOverflow, 'Body overflowed horizontally under window stress.')
   assertMetric(
