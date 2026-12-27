@@ -84,6 +84,14 @@ try {
     }
   })
 
+  // Weather, fonts and remote icons change what the page holds from one run to the next, so the page gets
+  // nothing but its own files.
+  const { host } = new URL(targetUrl)
+  await page.route(
+    url => url.host !== host,
+    route => route.abort()
+  )
+
   await page.goto(targetUrl, { waitUntil: 'networkidle' })
   await page.waitForTimeout(700)
   await page.mouse.click(viewportWidth / 2, viewportHeight / 2)
