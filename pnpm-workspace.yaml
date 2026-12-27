@@ -1,0 +1,77 @@
+packages:
+  - 'apps/*'
+  - 'config/*'
+  - 'packages/*'
+
+catalog:
+  '@tailwindcss/vite': ^4.3.5
+  '@testing-library/jest-dom': 8.0.0
+  '@testing-library/react': 16.3.3
+  '@testing-library/user-event': 14.6.14
+  '@types/react': ^19.3.3
+  '@types/react-dom': ^19.3.0
+  '@vitejs/plugin-react': ^6.3.1
+  fast-check: 4.11.0
+  jsdom: 31.0.1
+  tailwindcss: ^4.3.5
+  typescript: ~5.9.3
+  vite: 8.4.1
+  vitest: 5.1.2
+
+# Install settings. Since pnpm 11 these are read only from this file: .npmrc
+# holds registry and auth settings alone, and the "pnpm" field in package.json
+# is ignored.
+saveExact: true
+# Never fill in a package's missing peers. Every library a package imports must
+# be declared, so the dependency graph stays honest (see AGENTS.md).
+autoInstallPeers: false
+strictPeerDependencies: false
+shamefullyHoist: false
+
+# pnpm 11 waits a day before it installs a newly published version. The
+# design-system packages are ours, and we bump them the day they are released.
+minimumReleaseAgeExclude:
+  - '@atom63/*'
+
+overrides:
+  'fast-uri@>=3.0.0 <=3.1.3': 3.1.4
+  'js-yaml@>=3.0.0 <3.15.0': 3.15.0
+  'js-yaml@>=4.0.0 <4.3.0': 4.3.0
+  # The published design-system packages (ui-react, mdx, widgets) still ask for
+  # motion ^14 while every workspace package is on ^15, so the website shipped
+  # two copies of motion (~60 kB gzipped extra on first load). One copy until
+  # the design system moves to ^15.
+  'motion@^14.14.0': ^15.0.1
+
+# Deliberately ignored advisories, each inapplicable to what we actually ship,
+# so the nightly `pnpm audit` report stays high-signal (see docs/operations/ci.md).
+# TAR (6 GHSAs): install-time prebuilt-binary fetch via node-gyp (trusted npm
+# content), not runtime extraction of untrusted archives; API-locked to tar 6.
+# VITE (1 GHSA): `server.fs.deny` bypass in the `vite dev` server. Every app
+# deploys as a static `vite build` bundle on Vercel and the dev server never runs
+# in production, so it is unreachable; in-range Dependabot bumps clear it over
+# time (a forced override breaks the UI test suite). Both are fixable only by
+# disproportionate or risky changes (a cross-major node-gyp/tar bump; a
+# tree-wide vite override that breaks tests). Electron was fixed for real
+# (34 -> 39). The `next` phantom peer was eliminated at the root
+# (autoInstallPeers: false, and @atom63/* runtime peers converted to deps), so
+# its 7 GHSAs are no longer ignored.
+audit:
+  ignore:
+    - GHSA-fx2h-pf6j-xcff
+    - GHSA-34x7-hfp2-rc4v
+    - GHSA-8qq5-rm4j-mr97
+    - GHSA-83g3-92jg-28cx
+    - GHSA-qffp-2rhf-9h96
+    - GHSA-9ppj-qmqm-q256
+    - GHSA-r6q2-hw4h-h46w
+
+# Packages allowed to run install scripts. pnpm 11 fails the install when a
+# package with scripts is missing from this list.
+allowBuilds:
+  electron: true
+  # Only builds Windows installers, which never happens here.
+  electron-winstaller: false
+  esbuild: true
+  msw: true
+  sharp: true

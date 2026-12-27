@@ -1,0 +1,70 @@
+{
+  "name": "@atom63/agent-chat",
+  "version": "0.3.1",
+  "private": true,
+  "type": "module",
+  "description": "Styled ATOM63 agent chat UI and the OpenAI-compatible streaming transport, over the headless @atom63/agent runtime",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "typescript": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./react": {
+      "typescript": "./src/react/index.ts",
+      "types": "./dist/react/index.d.ts",
+      "import": "./dist/react/index.js"
+    }
+  },
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "API.md"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . --cache --max-warnings 0",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@atom63/agent": "^0.3.0-beta.4",
+    "@atom63/mdx": "^0.4.0-beta.56",
+    "@atom63/ui-react": "^0.2.0-beta.68",
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.88.0",
+    "motion": "^15.0.1",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1",
+    "tailwind-merge": "^3.7.3",
+    "zustand": "^5.1.0"
+  },
+  "peerDependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@atom63/eslint-config": "workspace:*",
+    "@atom63/tsconfig": "workspace:*",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/jest-dom": "catalog:",
+    "@testing-library/react": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "eslint": "10.16.0",
+    "fast-check": "catalog:",
+    "gray-matter": "^4.0.3",
+    "jsdom": "catalog:",
+    "motion": "^15.0.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tsup": "^9.0.0",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

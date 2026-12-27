@@ -1,0 +1,23 @@
+{
+  "$comment": "Stories the PR screenshot job captures, base vs PR head. Add a story by its Storybook id (the `id=` in an iframe URL, e.g. os63-widgets-weather--sizes). Keep the list short: every entry is two renders and three images on every matching PR. Leave out stories whose content changes on its own (live clocks, random order, video). A story that opens an overlay after render sets `waitFor` to a selector the shot waits for.",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "deviceScaleFactor": 1,
+  "stories": [
+    {
+      "id": "os63-widgets-weather--sizes",
+      "note": "display number and labels"
+    },
+    {
+      "id": "os63-widgets-stickynote--sizes",
+      "note": "note face and type"
+    },
+    {
+      "id": "os63-apps-agent-chrome--clear-confirmation",
+      "note": "clear confirmation the agent chat composes from DS AlertDialog parts",
+      "waitFor": "[role='alertdialog']:not([data-starting-style])"
+    }
+  ]
+}

@@ -1,0 +1,240 @@
+name: PR screenshots
+
+# Before/after screenshots of key Storybook stories on every PR that can change
+# them, posted as one PR comment that each push updates in place.
+#
+# Both Storybooks are built here, in the runner, rather than read from Vercel:
+# Vercel builds production only, so there is no hosted preview to read. Building
+# in the runner works on every PR, needs no secret, and renders base and PR in the
+# same browser with the same fonts, so a difference in the images is a
+# difference in the code.
+# The base is where the PR branched from main (the merge-base), so the comment
+# shows only what this PR changes, not whatever landed on main since.
+#
+# Images are committed to the `pr-screenshots` branch and linked from the
+# comment. That
+# branch is rebuilt as a single commit on every run and keeps only the latest
+# shots of open PRs, so it does not grow with history. Nothing else uses it.
+#
+# Report-only: no step here fails a PR. A failed render becomes a line in the
+# comment; a failed build becomes a warning on the run.
+#
+# The story list lives in scripts/pr-screenshots/stories.json.
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - 'packages/**'
+      - 'apps/storybook/**'
+      - 'apps/web/src/**'
+      - 'config/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - 'turbo.json'
+      - 'scripts/pr-screenshots/**'
+      - '.github/workflows/pr-screenshots.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-screenshots-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+  TURBO_TEAM: ${{ vars.TURBO_TEAM }}
+
+jobs:
+  capture:
+    name: Capture screenshots
+    # Same draft guard as CI. Fork and Dependabot PRs get a read-only token and
+    # no secrets, so the publish job could not post; skip them outright.
+    if: >-
+      github.event.pull_request.draft == false &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # This job builds and runs the PR's code, so it gets a read-only token.
+    # Writing (the image branch, the comment) happens in `publish`, which never
+    # checks out or runs PR code.
+    permissions:
+      contents: read
+    outputs:
+      ready: ${{ steps.capture.outcome == 'success' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          # The merge-base needs main's history. `blob:none` keeps the commit
+          # graph and skips old file contents.
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+
+      - id: base
+        name: Find where the PR branched from main
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: echo "sha=$(git merge-base "origin/$BASE_REF" HEAD)" >> "$GITHUB_OUTPUT"
+
+      - uses: ./.github/actions/setup
+
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - id: head-build
+        name: Build PR Storybook
+        continue-on-error: true
+        run: |
+          pnpm build:storybook
+          mv apps/storybook/storybook-static "$RUNNER_TEMP/head-storybook"
+
+      # A second checkout, of the merge-base, into its own folder: a git
+      # worktree would need credentials to fetch the blobs it lacks, and this
+      # job keeps none. The folder sits outside every pnpm workspace glob.
+      - uses: actions/checkout@v7
+        if: steps.head-build.outcome == 'success'
+        with:
+          ref: ${{ steps.base.outputs.sha }}
+          path: .pr-screenshots-base
+          persist-credentials: false
+
+      - id: base-build
+        name: Build base Storybook
+        if: steps.head-build.outcome == 'success'
+        continue-on-error: true
+        working-directory: .pr-screenshots-base
+        run: |
+          CI=true pnpm install --frozen-lockfile
+          pnpm build:storybook
+          mv apps/storybook/storybook-static "$RUNNER_TEMP/base-storybook"
+
+      - id: capture
+        name: Screenshot and compare
+        if: steps.head-build.outcome == 'success'
+        continue-on-error: true
+        env:
+          HEAD_STORYBOOK: ${{ runner.temp }}/head-storybook
+          BASE_STORYBOOK: ${{ steps.base-build.outcome == 'success' && format('{0}/base-storybook', runner.temp) || '' }}
+          OUT_DIR: ${{ runner.temp }}/pr-screenshots
+          IMAGE_URL_PREFIX: https://github.com/${{ github.repository }}/raw/pr-screenshots/pr-${{ github.event.pull_request.number }}/${{ github.event.pull_request.head.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_BASE_SHA: ${{ steps.base.outputs.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node scripts/pr-screenshots/capture.mjs
+
+      - if: steps.capture.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pr-screenshots
+          path: ${{ runner.temp }}/pr-screenshots
+          retention-days: 7
+
+      - name: Report
+        if: always()
+        env:
+          HEAD_BUILD: ${{ steps.head-build.outcome }}
+          BASE_BUILD: ${{ steps.base-build.outcome }}
+          CAPTURE: ${{ steps.capture.outcome }}
+        run: |
+          if [ "$HEAD_BUILD" != "success" ]; then
+            echo "::warning title=PR screenshots skipped::The PR Storybook did not build, so there is nothing to screenshot. CI's build job shows why."
+          elif [ "$BASE_BUILD" != "success" ]; then
+            echo "::warning title=PR screenshots without a base::The base Storybook did not build; the comment shows PR shots only."
+          fi
+          if [ "$CAPTURE" = "failure" ]; then
+            echo "::warning title=PR screenshots failed::The screenshot script failed; see its step log."
+          fi
+          if [ -f "$RUNNER_TEMP/pr-screenshots/comment.md" ]; then
+            cat "$RUNNER_TEMP/pr-screenshots/comment.md" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  publish:
+    name: Post screenshots
+    needs: capture
+    if: needs.capture.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read # download the capture job's artifact
+      contents: write # rebuild the pr-screenshots branch
+      pull-requests: write # post the comment
+    # Every PR's run rewrites the same branch, so publishes queue rather than race.
+    concurrency:
+      group: pr-screenshots-publish
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+      SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - name: Download screenshots
+        run: gh run download "$GITHUB_RUN_ID" --repo "$REPO" --name pr-screenshots --dir shots
+
+      # Rebuilt as one parentless commit each time: the current branch contents,
+      # minus PRs that are no longer open, with this PR's folder replaced by this
+      # run's images. Old images become unreachable instead of piling up.
+      - name: Publish images to the pr-screenshots branch
+        continue-on-error: true
+        id: images
+        run: |
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
+          git init -q branch
+          cd branch
+          git remote add origin "https://github.com/$REPO.git"
+          if git -c http.extraheader="$auth" fetch -q --depth=1 origin pr-screenshots; then
+            git checkout -q FETCH_HEAD
+          fi
+          open=$(gh api "repos/$REPO/pulls?state=open&per_page=100" --paginate --jq '.[].number')
+          for dir in pr-*/; do
+            [ -d "$dir" ] || continue
+            number="${dir#pr-}"
+            number="${number%/}"
+            if ! printf '%s\n' "$open" | grep -qx "$number"; then
+              rm -rf "$dir"
+            fi
+          done
+          rm -rf "pr-$PR"
+          mkdir -p "pr-$PR/$SHA"
+          cp ../shots/*.png "pr-$PR/$SHA/" 2>/dev/null || true
+          # Vercel reads its config from the pushed commit: this keeps the branch from deploying.
+          mkdir -p apps/web
+          printf '%s\n' '{ "git": { "deploymentEnabled": false }, "ignoreCommand": "exit 0" }' > apps/web/vercel.json
+          printf '%s\n' \
+            '# PR screenshots' \
+            '' \
+            'Written by .github/workflows/pr-screenshots.yml: the latest Storybook screenshots' \
+            'of each open PR, linked from its PR comment. Rebuilt as one commit on every run.' \
+            'Do not commit here; nothing on this branch is kept.' > README.md
+          git add -A
+          tree=$(git write-tree)
+          commit=$(GIT_AUTHOR_NAME="github-actions[bot]" \
+            GIT_AUTHOR_EMAIL="41898282+github-actions[bot]@users.noreply.github.com" \
+            GIT_COMMITTER_NAME="github-actions[bot]" \
+            GIT_COMMITTER_EMAIL="41898282+github-actions[bot]@users.noreply.github.com" \
+            git commit-tree "$tree" -m "PR screenshots: #$PR at ${SHA:0:7}")
+          git -c http.extraheader="$auth" push -q --force origin "$commit:refs/heads/pr-screenshots"
+
+      - name: Post or update the PR comment
+        if: steps.images.outcome == 'success'
+        continue-on-error: true
+        run: |
+          id=$(gh api "repos/$REPO/issues/$PR/comments" --paginate \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- pr-screenshots -->"))) | .id' \
+            | head -n 1)
+          if [ -n "$id" ]; then
+            gh api --method PATCH "repos/$REPO/issues/comments/$id" -F body=@shots/comment.md > /dev/null
+          else
+            gh api --method POST "repos/$REPO/issues/$PR/comments" -F body=@shots/comment.md > /dev/null
+          fi
+
+      - name: Report
+        if: steps.images.outcome != 'success'
+        run: echo "::warning title=PR screenshots not posted::Publishing the images failed; see the step log. The capture job's summary still has the comment text."

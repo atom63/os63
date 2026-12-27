@@ -1,0 +1,10 @@
+{
+  "extends": "@atom63/tsconfig/react-package.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": "src",
+    "types": ["@testing-library/jest-dom/vitest", "vitest/globals", "vite/client"]
+  },
+  "include": ["src"],
+  "exclude": ["**/*.stories.tsx"]
+}

@@ -1,0 +1,58 @@
+name: Guardrails (nightly)
+
+# Every check on main once a day, for commits that skipped the hooks and the pull request
+# (bots, web edits), plus the window performance budget, which drives a real browser.
+
+on:
+  schedule:
+    - cron: '30 7 * * *' # 07:30 UTC daily
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: guardrails-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+  TURBO_TEAM: ${{ vars.TURBO_TEAM }}
+
+jobs:
+  guardrails:
+    name: Full suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The ratchet checks compare with main, so they need the full graph.
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+
+      - id: activity
+        name: Any commits in the last day?
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ -n "$(git log --since='25 hours ago' --oneline)" ]; then
+            echo "active=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: ./.github/actions/setup
+        if: steps.activity.outputs.active == 'true'
+
+      - name: Lint, typecheck, test, build and repository checks
+        if: steps.activity.outputs.active == 'true'
+        run: pnpm check
+
+      - name: Window performance
+        if: steps.activity.outputs.active == 'true'
+        run: |
+          pnpm exec playwright install --with-deps chromium
+          pnpm --filter @os63/app preview --port 6300 --strictPort &
+          server=$!
+          trap 'kill $server' EXIT
+          curl -sf --retry 30 --retry-delay 1 --retry-all-errors -o /dev/null http://localhost:6300
+          pnpm test:window-perf && pnpm test:window-perf:agent && pnpm test:window-perf:mobile

@@ -1,0 +1,10 @@
+node_modules
+dist
+build
+.vite
+coverage
+public/version.json
+public/home/
+public/images/featured/
+public/images/work/
+public/timeline/

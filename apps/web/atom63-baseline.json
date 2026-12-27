@@ -1,0 +1,32 @@
+{
+  "no-component-override": {
+    "src/os/apps/markdown-viewer/markdown-viewer-app.tsx": 4,
+    "src/os/apps/notes/notes-app.tsx": 8,
+    "src/os/apps/settings/index.tsx": 4,
+    "src/os/apps/slides/slides-app.tsx": 8,
+    "src/os/components/mdx-source/mdx-source-panel.tsx": 1
+  },
+  "no-inline-style": {
+    "src/os/apps/document-viewer/document-viewer.tsx": 1,
+    "src/os/apps/picture-viewer/picture-viewer.tsx": 1,
+    "src/os/apps/settings/appearance/wallpaper/wallpaper-selector.tsx": 3,
+    "src/os/apps/settings/appearance/wallpaper/wallpaper.tsx": 1
+  },
+  "no-raw-control": {
+    "src/os/apps/calculator/calculator-app.tsx": 1,
+    "src/os/apps/notes/notes-app.tsx": 1,
+    "src/os/apps/picture-viewer/picture-viewer.tsx": 3,
+    "src/os/apps/slides/slides-app.tsx": 4,
+    "src/os/components/mdx-source/mdx-source-panel.tsx": 2
+  },
+  "no-raw-value": {
+    "src/os/apps/finder/components/finder-item.tsx": 3,
+    "src/os/apps/finder/finder-app.tsx": 1,
+    "src/os/apps/notes/notes-app.tsx": 1,
+    "src/os/apps/settings/appearance/wallpaper/wallpaper-selector.tsx": 2,
+    "src/os/components/mdx-source/mdx-source-panel.tsx": 3
+  },
+  "token-role": {
+    "src/os/components/mdx-source/mdx-source-panel.tsx": 1
+  }
+}

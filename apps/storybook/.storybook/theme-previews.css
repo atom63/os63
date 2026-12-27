@@ -1,0 +1,30 @@
+/* Storybook-only preview chrome. Material skins live on [data-a63-theme]
+   (via applyPersonalization). data-product-theme mirrors the toolbar id
+   (default ≈ modern) for sidebar/radius tweaks in this file only. */
+
+[data-product-theme='default'],
+[data-product-theme='retro'],
+[data-product-theme='aqua'],
+[data-product-theme='windows11'],
+[data-product-theme='terminal'] {
+  --sidebar: var(--surface-light-2);
+  --sidebar-accent: var(--accent);
+}
+
+[data-product-theme='default'] {
+  --corner-radius: 10px;
+}
+
+[data-a63-theme='retro'],
+[data-a63-theme='terminal'] {
+  --corner-radius: 10px;
+}
+
+[data-product-theme='default'].dark,
+[data-product-theme='retro'].dark,
+[data-product-theme='aqua'].dark,
+[data-product-theme='windows11'].dark,
+[data-product-theme='terminal'].dark {
+  --sidebar: var(--surface-dark-2);
+  --sidebar-accent: var(--accent);
+}

@@ -1,0 +1,12 @@
+#!/usr/bin/env sh
+# The checks CI runs, minus the slow ones it repeats: guards always, Turbo for the packages this
+# branch touches. Bypass in a pinch with: git push --no-verify
+set -e
+
+pnpm check:guards
+
+BASE=$(git merge-base HEAD origin/main 2>/dev/null || true)
+[ -n "$BASE" ] || exit 0
+TURBO_SCM_BASE="$BASE" pnpm turbo run lint typecheck test --affected
+git diff --name-only -z --diff-filter=d "$BASE" HEAD \
+  | xargs -0 -r pnpm exec prettier --check --ignore-unknown --no-error-on-unmatched-pattern

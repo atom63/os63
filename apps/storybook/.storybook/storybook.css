@@ -1,0 +1,165 @@
+@import url('https://fonts.googleapis.com/css2?family=Brawler:wght@400;700&family=Doto:wght@100..900&family=Instrument+Serif:ital,wght@0,400;0,600;1,400;1,600&display=swap');
+@import 'tailwindcss';
+@import '@atom63/styles';
+@import '@atom63/styles/fonts/go';
+@import '@atom63/styles/os/layers';
+@import '@atom63/styles/tailwind';
+@import '@atom63/styles/compat/shadcn';
+/* ui-react component recipes (.a63-Marquee, .a63-Button, …). The os63 app imports
+   these; Storybook did not, so every recipe-styled component rendered UNSTYLED —
+   Marquee lost `display:flex` and `overflow:hidden` and stacked its items
+   vertically instead of scrolling. Keep in sync with apps/web/src/styles/index.css. */
+@import '@atom63/ui-react/recipes.css';
+@import '@atom63/ui-react/desktop.css';
+@import '@atom63/ui-react/widgets.css';
+@import '@atom63/ui-react/widgets/tailwind.css';
+@import '@atom63/mdx/styles/index.css';
+
+/* Scan workspace packages and stories that contribute Tailwind class names */
+@source '../node_modules/@atom63/ui-react/dist/**/*.js';
+@source '../../../packages/icons/src/**/*.{ts,tsx}';
+@source '../../../packages/os63/src/**/*.{ts,tsx}';
+@source '../../../packages/widgets/src/**/*.{ts,tsx}';
+@source '../../../packages/agent/src/**/*.{ts,tsx}';
+@source '../../../apps/web/src/**/*.{ts,tsx}';
+@source '../stories/**/*.{ts,tsx}';
+
+@font-face {
+  font-family: 'Geist';
+  src: url('../node_modules/geist/dist/fonts/geist-sans/Geist-Variable.woff2')
+    format('woff2-variations');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Geist';
+  src: url('../node_modules/geist/dist/fonts/geist-sans/Geist-Italic[wght].woff2')
+    format('woff2-variations');
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('../node_modules/geist/dist/fonts/geist-mono/GeistMono-Variable.woff2')
+    format('woff2-variations');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('../node_modules/geist/dist/fonts/geist-mono/GeistMono-Italic[wght].woff2')
+    format('woff2-variations');
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Geist Pixel Square';
+  src: url('../node_modules/geist/dist/fonts/geist-pixel/GeistPixel-Square.woff2') format('woff2');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Geist Pixel Grid';
+  src: url('../node_modules/geist/dist/fonts/geist-pixel/GeistPixel-Grid.woff2') format('woff2');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Geist Pixel Circle';
+  src: url('../node_modules/geist/dist/fonts/geist-pixel/GeistPixel-Circle.woff2') format('woff2');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Geist Pixel Triangle';
+  src: url('../node_modules/geist/dist/fonts/geist-pixel/GeistPixel-Triangle.woff2') format('woff2');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Geist Pixel Line';
+  src: url('../node_modules/geist/dist/fonts/geist-pixel/GeistPixel-Line.woff2') format('woff2');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Departure Mono';
+  src:
+    url('../../../apps/web/public/fonts/DepartureMono/DepartureMono-Regular.woff2') format('woff2'),
+    url('../../../apps/web/public/fonts/DepartureMono/DepartureMono-Regular.woff') format('woff');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+@theme {
+  --font-hedvig-letters-serif: 'Hedvig Letters Serif', serif;
+  --font-secondary: var(--font-hedvig-letters-serif);
+  --font-instrument-serif: 'Instrument Serif', serif;
+}
+
+@theme inline {
+  --font-departure-mono: 'Departure Mono', monospace;
+  --font-digital: 'Doto', Consolas, Monaco, 'Courier New', monospace;
+  --font-pixel: 'Geist Pixel Square', monospace;
+  --font-pixel-square: 'Geist Pixel Square', monospace;
+  --font-pixel-grid: 'Geist Pixel Grid', monospace;
+  --font-pixel-circle: 'Geist Pixel Circle', monospace;
+  --font-pixel-triangle: 'Geist Pixel Triangle', monospace;
+  --font-pixel-line: 'Geist Pixel Line', monospace;
+}
+
+@custom-variant light (&:not(.dark *));
+@custom-variant dark (&:is(.dark *));
+
+@layer base {
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--border, currentColor);
+  }
+
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    @apply bg-background text-foreground;
+    font-family: var(--a63-font-app, var(--font-family-sans));
+  }
+
+  body,
+  #storybook-root,
+  .sb-show-main,
+  .sb-show-main.sb-main-centered,
+  .sb-show-main.sb-main-padded,
+  .sb-show-main.sb-main-fullscreen,
+  .docs-story {
+    /* overrides Storybook's runtime-injected canvas background so previews match the app theme */
+    background-color: var(--background) !important;
+    @apply text-foreground min-h-full;
+  }
+
+  .font-digital {
+    font-family: 'Doto', Consolas, Monaco, 'Courier New', monospace;
+    font-variation-settings: 'ROND' var(--doto-rounded, 100);
+  }
+}
+
+/* Storybook paints #storybook-root (with its 1rem padding) before the story
+   mounts. In the centered layout that empty 32px box sits in the middle of the
+   viewport, then the story arrives and the root jumps to the top: a layout
+   shift of ~0.48 on every widget gallery taller than a phone screen. An empty
+   root takes no space, so the story's first paint is where it stays. */
+.sb-main-centered #storybook-root:empty {
+  display: none;
+}

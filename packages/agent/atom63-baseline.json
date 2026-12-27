@@ -1,0 +1,15 @@
+{
+  "no-inline-style": {
+    "src/react/chat-message.tsx": 1
+  },
+  "no-raw-control": {
+    "src/react/agent-chrome.test.tsx": 1,
+    "src/react/chat-message.tsx": 1
+  },
+  "no-raw-value": {
+    "src/react/chat-message.tsx": 4
+  },
+  "no-reach-in-selector": {
+    "src/react/chat-message.tsx": 1
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "name": "@atom63/storybook",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "storybook dev -p 7006",
+    "build": "storybook build",
+    "lint": "eslint . --cache --max-warnings 0",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@atom63/agent": "^0.3.0-beta.4",
+    "@atom63/agent-chat": "workspace:*",
+    "@atom63/brand": "workspace:*",
+    "@atom63/icons": "workspace:*",
+    "@atom63/mdx": "^0.4.0-beta.56",
+    "@atom63/os63": "workspace:*",
+    "@os63/widgets": "workspace:*",
+    "@atom63/styles": "^0.1.0-beta.52",
+    "@atom63/ui-foundation": "^0.2.0-beta.46",
+    "@atom63/ui-react": "^0.2.0-beta.68",
+    "@os63/app": "workspace:*",
+    "lucide-react": "^1.88.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-hook-form": "^7.93.0"
+  },
+  "devDependencies": {
+    "@atom63/eslint-config": "workspace:*",
+    "@atom63/tsconfig": "workspace:*",
+    "@storybook/addon-docs": "^11.0.2",
+    "@storybook/addon-mcp": "11.0.2",
+    "@storybook/react": "^11.0.2",
+    "@storybook/react-vite": "^11.0.2",
+    "@tailwindcss/vite": "catalog:",
+    "@types/node": "^26.6.11",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "eslint": "10.16.0",
+    "geist": "1.9.2",
+    "storybook": "^11.0.2",
+    "tailwindcss": "catalog:",
+    "vite": "catalog:"
+  }
+}

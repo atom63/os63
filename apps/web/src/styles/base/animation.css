@@ -1,0 +1,171 @@
+/* =============================================================================
+   Animation Definitions
+   Keyframes, animation tokens, and animation utilities
+   ============================================================================= */
+/* Slow spin animation for logo ring */
+@keyframes spin-slow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-spin-slow {
+  animation: spin-slow 16s linear infinite;
+}
+
+@theme inline {
+  /* Shared accordion + overlay animations come from @atom63/styles/animations. */
+  /* Shared marquee + skeleton definitions live in @atom63/styles. */
+  --animate-shine: shine var(--duration) infinite linear;
+  --animate-orbit: orbit calc(var(--duration) * 1s) linear infinite;
+  --animate-shiny-text: shiny-text-alt 2s infinite;
+  --animate-indeterminate: indeterminate 2s linear infinite;
+  --animate-thinking: thinking var(--duration) infinite linear;
+  --animate-radial: radial var(--duration) infinite linear reverse;
+  --animate-repeating-linear: repeating-linear var(--duration) infinite linear;
+
+  /* Rainbow gradient */
+  --color-rainbow-1: hsl(0 100% 63%);
+  --color-rainbow-2: hsl(270 100% 63%);
+  --color-rainbow-3: hsl(210 100% 63%);
+  --color-rainbow-4: hsl(195 100% 63%);
+  --color-rainbow-5: hsl(90 100% 63%);
+  --animate-rainbow: rainbow var(--speed, 2s) infinite linear;
+
+  /* --- Keyframes --- */
+
+  @keyframes marquee {
+    0% {
+      transform: translateX(0);
+    }
+    100% {
+      transform: translateX(calc(-100% - var(--gap)));
+    }
+  }
+
+  @keyframes marquee-vertical {
+    0% {
+      transform: translateY(0);
+    }
+    100% {
+      transform: translateY(calc(-100% - var(--gap)));
+    }
+  }
+
+  @keyframes shine {
+    0% {
+      background-position: 0% 0%;
+    }
+    50% {
+      background-position: 100% 100%;
+    }
+    to {
+      background-position: 0% 0%;
+    }
+  }
+
+  @keyframes orbit {
+    0% {
+      transform: rotate(calc(var(--angle) * 1deg)) translateX(calc(var(--radius) * 1px))
+        rotate(calc(var(--angle) * -1deg));
+    }
+    100% {
+      transform: rotate(calc(var(--angle) * 1deg + 360deg)) translateX(calc(var(--radius) * 1px))
+        rotate(calc((var(--angle) * -1deg) - 360deg));
+    }
+  }
+
+  @keyframes shiny-text {
+    0%,
+    90%,
+    100% {
+      background-position: calc(-100% - var(--shiny-width)) 0;
+    }
+    30%,
+    60% {
+      background-position: calc(100% + var(--shiny-width)) 0;
+    }
+  }
+
+  @keyframes shiny-text-alt {
+    0% {
+      background-position: calc(-100% - var(--shiny-width)) 0;
+    }
+    100% {
+      background-position: calc(100% + var(--shiny-width)) 0;
+    }
+  }
+
+  @keyframes indeterminate {
+    0% {
+      transform: translateX(-100%);
+    }
+    50% {
+      transform: translateX(0%);
+    }
+    100% {
+      transform: translateX(100%);
+    }
+  }
+
+  @keyframes thinking {
+    0% {
+      background-position: 0% 0%;
+    }
+    100% {
+      background-position: -200% 200%;
+    }
+  }
+
+  @keyframes radial {
+    0% {
+      background-position: -200% -200%;
+      background-size: 200% 200%;
+    }
+    50% {
+      background-position: 0% 0%;
+      background-size: 300% 300%;
+    }
+    100% {
+      background-position: 200% 200%;
+      background-size: 200% 200%;
+    }
+  }
+
+  @keyframes repeating-linear {
+    0% {
+      background-position: 0% 0%;
+    }
+    100% {
+      background-position: -200% 0%;
+    }
+  }
+
+  @keyframes rich-btn-spin {
+    from {
+      rotate: 0deg;
+    }
+    to {
+      rotate: 360deg;
+    }
+  }
+
+  @keyframes rainbow {
+    0% {
+      background-position: 0%;
+    }
+    100% {
+      background-position: 200%;
+    }
+  }
+}
+
+/* Performance: Hide GIFs during window drag/resize */
+@layer utilities {
+  img[src$='.gif'] {
+    visibility: var(--gif-visibility, visible);
+  }
+}

@@ -1,0 +1,95 @@
+import fc from 'fast-check'
+import { afterEach, expect, it, vi } from 'vitest'
+import handler from './completions.js'
+
+function createResponse() {
+  return {
+    end: vi.fn(),
+    json: vi.fn(),
+    setHeader: vi.fn(),
+    status: vi.fn().mockReturnThis(),
+    write: vi.fn(),
+  }
+}
+
+const headers = { host: 'os.example', origin: 'https://os.example' }
+
+const optional = arbitrary => fc.option(arbitrary, { nil: undefined })
+
+afterEach(() => {
+  vi.unstubAllEnvs()
+  vi.unstubAllGlobals()
+})
+
+// #337: the serverless handler rebuilt the provider request with
+// `max_tokens: 2048` and `temperature: 0.7`, which gpt-5.5 rejects, so every
+// production send failed. Whatever an older or newer client sends, the request
+// that reaches the provider must never carry `max_tokens`, must keep the
+// client's token budget up to the cap, and must carry a temperature only when the client set one.
+it('#337 the OS63 chat proxy never forwards max_tokens or an unasked temperature', async () => {
+  vi.stubEnv('OPENAI_API_KEY', 'test-key')
+  await fc.assert(
+    fc.asyncProperty(
+      fc.record(
+        {
+          max_completion_tokens: optional(fc.integer({ min: 1, max: 32_000 })),
+          max_tokens: optional(fc.integer({ min: 1, max: 32_000 })),
+          temperature: optional(fc.double({ min: 0, max: 2, noNaN: true })),
+          stream: optional(fc.boolean()),
+        },
+        { requiredKeys: [] }
+      ),
+      fc.boolean(),
+      async (fields, asString) => {
+        const provider = vi.fn().mockResolvedValue(new Response('', { status: 200 }))
+        vi.stubGlobal('fetch', provider)
+        const clientBody = { messages: [{ content: 'Hi', role: 'user' }], ...fields }
+
+        await handler(
+          { body: asString ? JSON.stringify(clientBody) : clientBody, headers, method: 'POST' },
+          createResponse()
+        )
+
+        const sent = JSON.parse(provider.mock.calls[0][1].body)
+        expect(sent).not.toHaveProperty('max_tokens')
+        expect(sent.max_completion_tokens).toBe(
+          Math.min(fields.max_completion_tokens ?? fields.max_tokens ?? 4096, 4096)
+        )
+        if (fields.temperature === undefined) expect(sent).not.toHaveProperty('temperature')
+        else expect(sent.temperature).toBe(fields.temperature)
+      }
+    ),
+    { numRuns: 120 }
+  )
+})
+
+// The route answered every site (CORS `*`) with any model on the owner's key.
+it('the OS63 chat proxy spends the key only for its own page, on its own model', async () => {
+  vi.stubEnv('OPENAI_API_KEY', 'test-key')
+  const provider = vi.fn().mockImplementation(async () => new Response('', { status: 200 }))
+  vi.stubGlobal('fetch', provider)
+  const send = async (requestHeaders, body) => {
+    const response = createResponse()
+    await handler({ body, headers: requestHeaders, method: 'POST' }, response)
+    return response
+  }
+  const messages = [{ content: 'Hi', role: 'user' }]
+
+  for (const origin of [
+    undefined,
+    'null',
+    'https://evil.example',
+    'https://os.example.evil.example',
+  ]) {
+    const response = await send({ host: 'os.example', origin }, { messages })
+    expect(response.status).toHaveBeenCalledWith(403)
+    expect(response.setHeader).not.toHaveBeenCalled()
+  }
+  expect((await send(headers, {})).status).toHaveBeenCalledWith(400)
+  const long = [{ content: 'x'.repeat(200_000), role: 'user' }]
+  expect((await send(headers, { messages: long })).status).toHaveBeenCalledWith(413)
+  expect(provider).not.toHaveBeenCalled()
+
+  await send(headers, { messages, model: 'an-expensive-model' })
+  expect(JSON.parse(provider.mock.calls[0][1].body).model).toBe('gpt-5.5')
+})

@@ -1,0 +1,16 @@
+# Prettier honours .gitignore only for files it finds by walking, not for explicit paths.
+node_modules/
+dist/
+release/
+coverage/
+storybook-static/
+.turbo/
+pnpm-lock.yaml
+
+# GENERATED: the generator re-emits these.
+**/*.gen.ts
+**/*.generated.ts
+
+# CONTENT, NOT CODE: Prettier escapes MDX expression comments, which breaks the build.
+*.md
+*.mdx

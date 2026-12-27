@@ -1,0 +1,115 @@
+import { describe, expect, it } from 'vitest'
+import type { AppDefinition } from '../../../core/types'
+import { useWindowManager } from './window-manager'
+
+function resetWindowManager() {
+  useWindowManager.setState({
+    apps: new Map(),
+    focusedWindowId: null,
+    hasRestoredWindowSession: true,
+    isOverviewOpen: false,
+    nextZIndex: 100,
+    recentApps: [],
+    recentAppSnapshots: [],
+    recentDocuments: [],
+    windows: new Map(),
+  })
+}
+
+function createFixedSizeApp(id: string): AppDefinition {
+  return {
+    component: () => null,
+    description: `${id} app`,
+    id,
+    icon: 'appWindow',
+    isMaximizable: false,
+    isResizable: false,
+    name: id,
+  }
+}
+
+describe('offsetWindows', () => {
+  it('moves free windows, keeps maximized ones in place, and never goes above the stage', () => {
+    resetWindowManager()
+    const manager = useWindowManager.getState()
+    for (const id of ['floating-app', 'maximized-app']) {
+      manager.registerApp({ ...createFixedSizeApp(id), isMaximizable: true })
+    }
+    const free = manager.launchApp('floating-app')?.id ?? ''
+    const maximized = manager.launchApp('maximized-app')?.id ?? ''
+    manager.moveWindow(free, { x: 60, y: 30 })
+    manager.maximizeWindow(maximized)
+    const maximizedPosition = useWindowManager.getState().windows.get(maximized)?.position
+
+    manager.offsetWindows(40)
+    expect(useWindowManager.getState().windows.get(free)?.position).toEqual({ x: 60, y: 70 })
+    expect(useWindowManager.getState().windows.get(maximized)?.position).toEqual(maximizedPosition)
+
+    manager.offsetWindows(-100)
+    expect(useWindowManager.getState().windows.get(free)?.position).toEqual({ x: 60, y: 0 })
+  })
+})
+
+describe('window manager maximize/snap constraints', () => {
+  it('does not maximize or snap a non-maximizable window via any path', () => {
+    resetWindowManager()
+    const manager = useWindowManager.getState()
+
+    manager.registerApp(createFixedSizeApp('calculator'))
+    const win = manager.launchApp('calculator')
+    const id = win?.id ?? ''
+    expect(useWindowManager.getState().windows.get(id)?.state).toBe('normal')
+
+    // Title-bar double-click / button delegate to toggleMaximize.
+    useWindowManager.getState().toggleMaximize(id)
+    expect(useWindowManager.getState().windows.get(id)?.state).toBe('normal')
+
+    // Drag-to-top edge delegates to maximizeWindow.
+    useWindowManager.getState().maximizeWindow(id)
+    expect(useWindowManager.getState().windows.get(id)?.state).toBe('normal')
+
+    // Drag-to-side edge delegates to snapWindow.
+    useWindowManager.getState().snapWindow(id, 'left')
+    expect(useWindowManager.getState().windows.get(id)?.state).toBe('normal')
+  })
+
+  it('still maximizes a normal (maximizable) window', () => {
+    resetWindowManager()
+    const manager = useWindowManager.getState()
+
+    manager.registerApp({ ...createFixedSizeApp('finder'), isMaximizable: true })
+    const win = manager.launchApp('finder')
+    const id = win?.id ?? ''
+
+    useWindowManager.getState().toggleMaximize(id)
+    expect(useWindowManager.getState().windows.get(id)?.state).toBe('maximized')
+  })
+})
+
+describe('launchApp', () => {
+  it('keeps launched app content out of window state', () => {
+    resetWindowManager()
+    const manager = useWindowManager.getState()
+
+    manager.registerApp(createFixedSizeApp('primary'))
+
+    const launchedWindow = manager.launchApp('primary', { source: 'test' })
+
+    expect(launchedWindow?.content).toBeUndefined()
+    expect(launchedWindow?.metadata.appProps).toEqual({ source: 'test' })
+  })
+
+  it('gives a window its own props, also when the app was last closed maximized', () => {
+    resetWindowManager()
+    const manager = useWindowManager.getState()
+    manager.registerApp({ ...createFixedSizeApp('viewer'), isMaximizable: true })
+
+    const first = manager.launchApp('viewer', { file: 'a.png' })?.id ?? ''
+    manager.maximizeWindow(first)
+    manager.closeWindow(first)
+
+    expect(manager.launchApp('viewer', { file: 'b.png' })?.metadata.appProps).toEqual({
+      file: 'b.png',
+    })
+  })
+})

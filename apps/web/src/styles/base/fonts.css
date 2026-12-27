@@ -1,0 +1,47 @@
+/* Typography System - Centralized text styling and font configuration */
+
+/*
+ * Geist, Geist Mono, Brawler, Doto and Instrument Serif are all loaded from
+ * Google Fonts (see the <link> in index.html) — no self-hosted @font-face for
+ * them. Only Departure Mono (not on Google Fonts) stays local.
+ */
+
+/* Pixel display → Doto (Google Fonts). The local Geist Pixel faces were removed
+   (only --font-pixel was ever consumed; the pixel font axis now resolves to Doto). */
+
+@font-face {
+  font-family: 'Departure Mono';
+  src:
+    url('/fonts/DepartureMono/DepartureMono-Regular.woff2') format('woff2'),
+    url('/fonts/DepartureMono/DepartureMono-Regular.woff') format('woff');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Font Variables and Typography Scale */
+
+/* instrument-serif uses @theme (not @theme inline) so the generated
+   utility class references var(--font-instrument-serif) instead of
+   inlining the value. This lets updateCSSVariables override the
+   variable at runtime when the user selects a non-sans font —
+   all 30+ font-instrument-serif usages follow automatically. */
+@theme {
+  --font-instrument-serif: 'Instrument Serif', serif;
+}
+
+@theme inline {
+  --font-departure-mono: 'Departure Mono', monospace;
+  --font-digital: 'Doto', Consolas, Monaco, 'Courier New', monospace;
+
+  --font-pixel: 'Doto', monospace;
+}
+
+/* Base Typography Styles */
+@layer base {
+  /* Doto Variable Font Configuration */
+  .font-digital {
+    font-family: 'Doto', Consolas, Monaco, 'Courier New', monospace;
+    font-variation-settings: 'ROND' var(--doto-rounded, 100);
+  }
+}

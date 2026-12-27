@@ -1,0 +1,46 @@
+name: Setup workspace
+description: Install pnpm + Node, restore the pnpm cache, install dependencies
+
+# Assumes the caller has already run actions/checkout. Optional registry-url /
+# scope inputs let publish workflows reuse this action and still write the
+# per-registry auth .npmrc that changesets/npm publish need.
+
+inputs:
+  node-version:
+    description: Node.js version
+    default: '22'
+  registry-url:
+    description: Registry URL to configure for auth (e.g. for publishing)
+    required: false
+    default: ''
+  scope:
+    description: npm scope to associate with the registry (e.g. "@atom63")
+    required: false
+    default: ''
+  install:
+    description: >-
+      Run `pnpm install`. Set to 'false' for jobs that only need pnpm and Node
+      on PATH — a job that shells out to `pnpm list` to read the workspace does
+      not need the dependency tree, and installing it there sits on the
+      critical path of everything downstream.
+    required: false
+    default: 'true'
+
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10
+
+    - uses: actions/setup-node@v6
+      with:
+        node-version: ${{ inputs.node-version }}
+        registry-url: ${{ inputs.registry-url }}
+        scope: ${{ inputs.scope }}
+        # Cache the pnpm store only when this job installs. Without an install
+        # the store directory never exists, so on a cache miss (any lockfile
+        # change) the post-job save fails the job.
+        cache: ${{ inputs.install != 'false' && 'pnpm' || '' }}
+
+    - if: inputs.install != 'false'
+      run: pnpm install --frozen-lockfile
+      shell: bash

@@ -1,0 +1,898 @@
+import { castDraft, enableMapSet } from 'immer'
+import type { StoreApi, UseBoundStore } from 'zustand'
+import { create } from 'zustand'
+import { immer } from 'zustand/middleware/immer'
+import { readWindowConstraintArea } from '../../../core/constants/layout'
+import { getAppLaunchOrigin } from '../../../core/launch-origin'
+import { shouldMountWindow } from '../../../core/mount-policy'
+import type {
+  AppDefinition,
+  LaunchAppOptions,
+  Position,
+  RecentAppEntry,
+  RecentDocumentEntry,
+  RecentDocumentKind,
+  Size,
+  Window,
+  WindowConfig,
+  WindowMenus,
+} from '../../../core/types'
+import {
+  calculateSnapBounds,
+  clampWindowDragPosition,
+  type SnapDirection,
+} from '../../../core/window-behavior'
+import {
+  compactWindowZIndexes,
+  getNextWindowZIndex,
+  WINDOW_Z_BASE,
+  WINDOW_Z_CEILING,
+} from '../../../core/window-layers'
+import { resolveAppPreview } from '../../../core/window-preview'
+import {
+  DEFAULT_MAX_SIZE,
+  DEFAULT_MIN_SIZE,
+  DEFAULT_WINDOW_SIZE,
+  getCascadePosition,
+  getCenterPosition,
+  getMobileWindowSize,
+  isMobileViewport,
+} from './window-manager-layout'
+import { loadWindowState, saveWindowState } from './window-manager-persistence'
+import {
+  loadPinnedAppIds,
+  loadRecents,
+  type RecentAppSnapshot,
+  savePinnedAppIds,
+  saveRecents,
+} from './window-manager-recents'
+import { useWindowScrollStore } from './window-scroll-store'
+import {
+  loadWindowSession,
+  type PersistedDesktopSession,
+  queueWindowSessionSave,
+} from './window-session-persistence'
+
+// Enable MapSet support in Immer for Map usage in state
+enableMapSet()
+
+export interface WindowManagerState {
+  // App registry
+  apps: Map<string, AppDefinition>
+  focusedWindowId: string | null
+  hasRestoredWindowSession: boolean
+  isOverviewOpen: boolean
+  nextZIndex: number
+  recentApps: RecentAppEntry[]
+  recentDocuments: RecentDocumentEntry[]
+  recentAppSnapshots: RecentAppSnapshot[]
+  // State
+  windows: Map<string, Window>
+}
+
+interface WindowManagerActions {
+  adjustWindowsToViewport: () => void
+  /** Move free-floating windows vertically, e.g. to hold their place on screen
+   *  when the shell chrome above the window stage changes height. */
+  offsetWindows: (deltaY: number) => void
+
+  // Utility
+  closeAllWindows: () => void
+  closeWindow: (windowId: string) => void
+  focusWindow: (windowId: string) => void
+  getAllApps: () => AppDefinition[]
+  getApp: (appId: string) => AppDefinition | undefined
+  getRecentDocuments: () => RecentDocumentEntry[]
+
+  // Getters
+  getWindow: (windowId: string) => Window | undefined
+  getWindows: () => Window[]
+  closeOverview: () => void
+
+  // App launching
+  launchApp: (
+    appId: string,
+    props?: Record<string, unknown>,
+    options?: LaunchAppOptions
+  ) => Window | null
+  maximizeWindow: (windowId: string) => void
+  minimizeWindow: (windowId: string) => void
+  moveWindow: (windowId: string, position: Position) => void
+  openOverview: () => void
+
+  // Window management
+  openWindow: (config: WindowConfig) => Window
+  // App registry
+  registerApp: (app: AppDefinition) => void
+
+  // Window manipulation
+  resizeWindow: (windowId: string, size: Size) => void
+  restoreWindow: (windowId: string) => void
+  restoreWindowSession: () => void
+  setAppPinned: (appId: string, isPinned: boolean) => void
+  setWindowMenus: (windowId: string, menus: WindowMenus) => void
+  selectOverviewWindow: (windowId: string) => void
+  snapWindow: (windowId: string, direction: SnapDirection) => void
+  toggleMaximize: (windowId: string) => void
+  toggleOverview: () => void
+}
+
+export type WindowManagerStore = WindowManagerState & WindowManagerActions
+
+const persistedRecents = loadRecents()
+
+const defaultState: WindowManagerState = {
+  windows: new Map(),
+  focusedWindowId: null,
+  hasRestoredWindowSession: false,
+  isOverviewOpen: false,
+  nextZIndex: WINDOW_Z_BASE,
+  apps: new Map(),
+  recentApps: [],
+  recentDocuments: persistedRecents.documents,
+  recentAppSnapshots: persistedRecents.apps,
+}
+
+const MAX_RECENT_APPS = 8
+const MAX_RECENT_DOCUMENTS = 12
+const persistedPinnedAppIds = loadPinnedAppIds()
+
+function getCurrentPinnedAppIds(state: WindowManagerState): string[] {
+  return Array.from(state.apps.values())
+    .filter(app => app.isPinned)
+    .map(app => app.id)
+}
+
+function persistRecents(state: WindowManagerState): void {
+  saveRecents(state.recentAppSnapshots, state.recentDocuments)
+}
+
+function hydrateRecentApps(state: WindowManagerState): void {
+  state.recentApps = state.recentAppSnapshots
+    .map(snapshot => {
+      const app = state.apps.get(snapshot.appId)
+      if (!app) {
+        return null
+      }
+
+      return {
+        appId: app.id,
+        name: app.name,
+        icon: app.icon,
+        lastOpenedAt: snapshot.lastOpenedAt,
+      } satisfies RecentAppEntry
+    })
+    .filter(entry => entry !== null)
+    .slice(0, MAX_RECENT_APPS)
+}
+
+function getPersistedDesktopSession(state: WindowManagerState): PersistedDesktopSession {
+  return {
+    focusedWindowId: state.focusedWindowId,
+    drawerScopes: loadWindowSession()?.desktop.drawerScopes ?? [],
+  }
+}
+
+function queueSessionSave(state: WindowManagerState): void {
+  queueWindowSessionSave(state, getPersistedDesktopSession(state))
+}
+
+/** The window in front of the ones on the desktop, or none. */
+function getTopWindowId(state: WindowManagerState, exceptId?: string): string | null {
+  const [top] = Array.from(state.windows.values())
+    .filter(window => shouldMountWindow(window) && window.id !== exceptId)
+    .sort((a, b) => b.zIndex - a.zIndex)
+  return top?.id ?? null
+}
+
+function compactWindowStackIfNeeded(state: WindowManagerState): void {
+  if (state.nextZIndex < WINDOW_Z_CEILING) {
+    return
+  }
+
+  const compacted = compactWindowZIndexes(Array.from(state.windows.values()))
+  for (const window of compacted) {
+    const stateWindow = state.windows.get(window.id)
+    if (stateWindow) {
+      stateWindow.zIndex = window.zIndex
+    }
+  }
+
+  state.nextZIndex = WINDOW_Z_BASE + compacted.length
+}
+
+const DOCUMENT_APP_KINDS: Record<string, RecentDocumentKind> = {
+  document: 'document',
+  preview: 'image',
+  'mdx-viewer': 'markdown',
+}
+
+function recordRecentApp(state: WindowManagerState, app: AppDefinition): void {
+  const entry: RecentAppEntry = {
+    appId: app.id,
+    name: app.name,
+    icon: app.icon,
+    lastOpenedAt: new Date(),
+  }
+
+  state.recentApps = [entry, ...state.recentApps.filter(recent => recent.appId !== app.id)].slice(
+    0,
+    MAX_RECENT_APPS
+  )
+  state.recentAppSnapshots = [
+    { appId: app.id, lastOpenedAt: entry.lastOpenedAt },
+    ...state.recentAppSnapshots.filter(recent => recent.appId !== app.id),
+  ].slice(0, MAX_RECENT_APPS)
+  persistRecents(state)
+}
+
+function getPrimaryDocumentUrl(appId: string, props: Record<string, unknown>): string | undefined {
+  if (appId === 'preview') {
+    const images = props.images
+    if (Array.isArray(images)) {
+      const firstImage = images[0]
+      if (typeof firstImage === 'string') {
+        return firstImage
+      }
+      if (
+        firstImage &&
+        typeof firstImage === 'object' &&
+        'src' in firstImage &&
+        typeof firstImage.src === 'string'
+      ) {
+        return firstImage.src
+      }
+    }
+  }
+
+  if (appId === 'mdx-viewer' && typeof props.markdownUrl === 'string') {
+    return props.markdownUrl
+  }
+
+  if (typeof props.src === 'string') {
+    return props.src
+  }
+
+  return undefined
+}
+
+function recordRecentDocument(
+  state: WindowManagerState,
+  appId: string,
+  props: Record<string, unknown>
+): void {
+  const kind = DOCUMENT_APP_KINDS[appId]
+  if (!kind) {
+    return
+  }
+
+  const url = getPrimaryDocumentUrl(appId, props)
+  if (!url) {
+    return
+  }
+
+  const title = resolveAppPreview(state.apps.get(appId), props).title || url
+  const entry: RecentDocumentEntry = {
+    id: `${appId}:${url}`,
+    appId,
+    kind,
+    title,
+    url,
+    lastOpenedAt: new Date(),
+  }
+
+  state.recentDocuments = [
+    entry,
+    ...state.recentDocuments.filter(recent => recent.id !== entry.id),
+  ].slice(0, MAX_RECENT_DOCUMENTS)
+  persistRecents(state)
+}
+
+export const useWindowManager: UseBoundStore<StoreApi<WindowManagerStore>> =
+  create<WindowManagerStore>()(
+    immer((set, get) => ({
+      ...defaultState,
+
+      // App registry
+      registerApp: (app: AppDefinition) => {
+        set(state => {
+          state.apps.set(app.id, {
+            ...app,
+            isPinned: persistedPinnedAppIds ? persistedPinnedAppIds.includes(app.id) : app.isPinned,
+          })
+          hydrateRecentApps(state)
+        })
+      },
+
+      getApp: (appId: string) => {
+        return get().apps.get(appId)
+      },
+
+      getAllApps: () => {
+        return Array.from(get().apps.values())
+      },
+
+      openOverview: () => {
+        set(state => {
+          state.isOverviewOpen = true
+        })
+      },
+
+      closeOverview: () => {
+        set(state => {
+          state.isOverviewOpen = false
+        })
+      },
+
+      toggleOverview: () => {
+        set(state => {
+          state.isOverviewOpen = !state.isOverviewOpen
+        })
+      },
+
+      selectOverviewWindow: (windowId: string) => {
+        get().focusWindow(windowId)
+        get().closeOverview()
+      },
+
+      getRecentDocuments: () => {
+        return get().recentDocuments
+      },
+
+      // Window management
+      openWindow: (config: WindowConfig) => {
+        const currentState = get()
+        const app = currentState.apps.get(config.appId)
+
+        // Check if app is singleton and already open
+        if (app?.isSingleton) {
+          const existingWindow = Array.from(currentState.windows.values()).find(
+            w => w.appId === config.appId
+          )
+          if (existingWindow) {
+            get().focusWindow(existingWindow.id)
+            return existingWindow
+          }
+        }
+
+        // Generate window ID
+        const windowId =
+          config.id || `window-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
+
+        // Try to load persisted state for this app
+        const persistedState = loadWindowState(config.appId)
+
+        // Determine size (persisted > config > app default > default)
+        let size = persistedState?.size || config.size || app?.defaultSize || DEFAULT_WINDOW_SIZE
+        const minSize = config.minSize || app?.minSize || DEFAULT_MIN_SIZE
+        const maxSize = config.maxSize || app?.maxSize || DEFAULT_MAX_SIZE
+
+        // On mobile, adjust window size to fit viewport
+        const isMobile = isMobileViewport()
+        if (isMobile) {
+          size = getMobileWindowSize(size, minSize)
+        }
+
+        // Determine position (persisted > config > cascade/center)
+        let position: Position
+        if (persistedState?.position && !isMobile) {
+          // Don't use persisted position on mobile
+          position = persistedState.position
+        } else if (!config.position || config.position === 'cascade') {
+          // On mobile, always center instead of cascade
+          position = isMobile ? getCenterPosition(size) : getCascadePosition()
+        } else if (config.position === 'center') {
+          position = getCenterPosition(size)
+        } else {
+          position = config.position
+        }
+
+        // Determine state (persisted > config > normal)
+        const windowState =
+          (persistedState?.state !== 'minimized' ? persistedState?.state : undefined) ||
+          config.state ||
+          'normal'
+
+        // Create window
+        const window: Window = {
+          id: windowId,
+          appId: config.appId,
+          title: config.title,
+          position,
+          size,
+          minSize,
+          maxSize,
+          state: windowState,
+          zIndex: WINDOW_Z_BASE,
+          isResizable: config.isResizable ?? true,
+          isDraggable: config.isDraggable ?? true,
+          isClosable: config.isClosable ?? true,
+          isMinimizable: config.isMinimizable ?? true,
+          isMaximizable: config.isMaximizable ?? true,
+          launchOrigin: config.launchOrigin,
+          content: config.content,
+          metadata: { ...config.metadata, ...persistedState?.metadata },
+          menus: config.menus || [],
+          mountPolicy: config.mountPolicy ?? app?.mountPolicy ?? 'unmount-minimized',
+        }
+
+        set(state => {
+          compactWindowStackIfNeeded(state)
+          window.zIndex = getNextWindowZIndex(state.nextZIndex)
+          state.windows.set(windowId, castDraft(window))
+          state.focusedWindowId = windowId
+          state.nextZIndex = window.zIndex
+          if (app) {
+            recordRecentApp(state, app)
+            const props = config.metadata?.appProps
+            if (props && typeof props === 'object') {
+              recordRecentDocument(state, config.appId, props as Record<string, unknown>)
+            }
+          }
+        })
+
+        queueSessionSave(get())
+        return window
+      },
+
+      closeWindow: (windowId: string) => {
+        set(state => {
+          state.windows.delete(windowId)
+
+          // Update focused window
+          if (state.focusedWindowId === windowId) {
+            state.focusedWindowId = getTopWindowId(state)
+          }
+        })
+
+        // Clear scroll position for this window
+        useWindowScrollStore.getState().clearScrollPosition(windowId)
+        queueSessionSave(get())
+      },
+
+      focusWindow: (windowId: string) => {
+        set(state => {
+          const window = state.windows.get(windowId)
+          if (!window) return
+
+          // Restore if minimized
+          if (window.state === 'minimized') {
+            window.state = 'normal'
+          }
+
+          // Update z-index
+          compactWindowStackIfNeeded(state)
+          window.zIndex = getNextWindowZIndex(state.nextZIndex)
+          state.nextZIndex = window.zIndex
+          state.focusedWindowId = windowId
+
+          const app = state.apps.get(window.appId)
+          if (app) {
+            recordRecentApp(state, app)
+          }
+        })
+        queueSessionSave(get())
+      },
+
+      minimizeWindow: (windowId: string) => {
+        set(state => {
+          const window = state.windows.get(windowId)
+          if (!window) return
+
+          window.state = 'minimized'
+
+          saveWindowState(window)
+
+          // Focus next window
+          if (state.focusedWindowId === windowId) {
+            state.focusedWindowId = getTopWindowId(state, windowId)
+          }
+        })
+        queueSessionSave(get())
+      },
+
+      maximizeWindow: (windowId: string) => {
+        set(state => {
+          const window = state.windows.get(windowId)
+          if (!window) return
+
+          // Fixed-size utility windows (isMaximizable: false) must never enter
+          // the maximized state, regardless of which path triggers it.
+          if (!window.isMaximizable) {
+            return
+          }
+
+          // Store current position/size for restore
+          if (window.state === 'normal') {
+            window.metadata.restorePosition = { ...window.position }
+            window.metadata.restoreSize = { ...window.size }
+          }
+
+          // Calculate desktop area dimensions
+          // The desktop area is the main container (flex-1) between title bar and dock
+          const { width: desktopWidth, height: desktopHeight } = readWindowConstraintArea()
+
+          window.state = 'maximized'
+          window.position = { x: 0, y: 0 }
+          window.size = { width: desktopWidth, height: desktopHeight }
+
+          saveWindowState(window)
+        })
+        queueSessionSave(get())
+      },
+
+      toggleMaximize: (windowId: string) => {
+        const window = get().windows.get(windowId)
+        if (!window) {
+          return
+        }
+
+        if (window.state === 'maximized' || window.state === 'snapped') {
+          get().restoreWindow(windowId)
+        } else {
+          get().maximizeWindow(windowId)
+        }
+      },
+
+      restoreWindow: (windowId: string) => {
+        set(state => {
+          const window = state.windows.get(windowId)
+          if (!window) return
+
+          // Extract values from Immer proxies BEFORE they're revoked
+          const restorePos = window.metadata.restorePosition
+            ? { ...(window.metadata.restorePosition as Position) }
+            : null
+          const restoreSize = window.metadata.restoreSize
+            ? { ...(window.metadata.restoreSize as Size) }
+            : null
+
+          // Restore from metadata if available
+          if (restorePos) {
+            window.position = restorePos
+          }
+
+          if (restoreSize) {
+            window.size = restoreSize
+          }
+
+          // Clear metadata
+          window.metadata.restorePosition = undefined
+          window.metadata.restoreSize = undefined
+          window.metadata.snapDirection = undefined
+
+          window.state = 'normal'
+
+          // Save to localStorage (metadata cleared after restore)
+          saveWindowState(window)
+        })
+        queueSessionSave(get())
+      },
+
+      snapWindow: (windowId: string, direction: SnapDirection) => {
+        set(state => {
+          const window = state.windows.get(windowId)
+          if (!window) return
+
+          // Snapping tiles/resizes the window to a screen region. Fixed-size,
+          // non-maximizable utility windows (Calculator, About) opt out of it.
+          if (!window.isMaximizable) {
+            return
+          }
+
+          // Store current position/size for restore if not already snapped/maximized
+          if (window.state === 'normal') {
+            window.metadata.restorePosition = { ...window.position }
+            window.metadata.restoreSize = { ...window.size }
+          }
+
+          // Update state to snapped and track direction for viewport adjustment
+          window.state = 'snapped'
+          window.metadata.snapDirection = direction
+
+          const bounds = calculateSnapBounds(direction)
+          window.position = bounds.position
+          window.size = bounds.size
+
+          saveWindowState(window)
+        })
+        queueSessionSave(get())
+      },
+
+      resizeWindow: (windowId: string, size: Size) => {
+        set(state => {
+          const window = state.windows.get(windowId)
+          if (!window?.isResizable) {
+            return
+          }
+
+          // Clamp to min/max size
+          window.size = {
+            width: Math.max(window.minSize.width, Math.min(size.width, window.maxSize.width)),
+            height: Math.max(window.minSize.height, Math.min(size.height, window.maxSize.height)),
+          }
+
+          saveWindowState(window)
+        })
+        queueSessionSave(get())
+      },
+
+      moveWindow: (windowId: string, position: Position) => {
+        set(state => {
+          const window = state.windows.get(windowId)
+          if (!window?.isDraggable) {
+            return
+          }
+
+          window.position = clampWindowDragPosition(position, window.size, {
+            isMobile: isMobileViewport(),
+          })
+          if (window.state === 'snapped') {
+            window.state = 'normal'
+            window.metadata.snapDirection = undefined
+            window.metadata.restorePosition = undefined
+            window.metadata.restoreSize = undefined
+          }
+
+          saveWindowState(window)
+        })
+        queueSessionSave(get())
+      },
+
+      setAppPinned: (appId: string, isPinned: boolean) => {
+        set(state => {
+          const app = state.apps.get(appId)
+          if (!app) {
+            return
+          }
+
+          app.isPinned = isPinned
+          savePinnedAppIds(getCurrentPinnedAppIds(state))
+        })
+      },
+
+      setWindowMenus: (windowId: string, menus: WindowMenus) => {
+        set(state => {
+          const window = state.windows.get(windowId)
+          if (!window) return
+
+          window.menus = castDraft(menus)
+        })
+      },
+
+      // Getters
+      getWindow: (windowId: string) => {
+        return get().windows.get(windowId)
+      },
+
+      getWindows: () => {
+        return Array.from(get().windows.values())
+      },
+
+      // App launching
+      launchApp: (
+        appId: string,
+        props: Record<string, unknown> = {},
+        options: LaunchAppOptions = {}
+      ) => {
+        const app = get().getApp(appId)
+        if (!app) {
+          return null
+        }
+
+        // Check if a window with the same app and content already exists
+        const existingWindow = Array.from(get().windows.values()).find(window => {
+          if (window.appId !== appId) return false
+
+          const windowProps = window.metadata.appProps as Record<string, unknown> | undefined
+          if (!windowProps) return false
+
+          // For MDX: same contentType and contentSlug = same window
+          if (appId === 'mdx-viewer') {
+            return (
+              windowProps.contentType === props.contentType &&
+              windowProps.contentSlug === props.contentSlug
+            )
+          }
+
+          // For Preview: same images = same window
+          if (appId === 'preview') {
+            const existingImages = windowProps.images as string[] | undefined
+            const newImages = props.images as string[] | undefined
+            if (existingImages && newImages) {
+              return existingImages[0] === newImages[0]
+            }
+          }
+
+          return false
+        })
+
+        // If found, focus the existing window instead of creating a new one
+        if (existingWindow) {
+          set(state => {
+            recordRecentDocument(state, appId, props)
+          })
+          get().focusWindow(existingWindow.id)
+          return existingWindow
+        }
+
+        // Generate window ID first
+        const windowId = `window-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
+        const windowTitle = resolveAppPreview(app, props).title
+
+        return get().openWindow({
+          id: windowId,
+          appId,
+          title: windowTitle,
+          size: app.defaultSize,
+          position: app.defaultPosition,
+          minSize: app.minSize,
+          maxSize: app.maxSize,
+          isClosable: app.isClosable,
+          isDraggable: app.isDraggable,
+          isMaximizable: app.isMaximizable,
+          isMinimizable: app.isMinimizable,
+          isResizable: app.isResizable,
+          launchOrigin: options.launchOrigin ?? getAppLaunchOrigin(appId),
+          metadata: {
+            appProps: props, // Store props for duplicate detection
+          },
+        })
+      },
+
+      restoreWindowSession: () => {
+        const currentState = get()
+        if (currentState.hasRestoredWindowSession || currentState.windows.size > 0) {
+          set(state => {
+            state.hasRestoredWindowSession = true
+          })
+          return
+        }
+
+        const session = loadWindowSession()
+        if (!session || session.windows.length === 0) {
+          set(state => {
+            state.hasRestoredWindowSession = true
+          })
+          return
+        }
+
+        const restoredWindows: Window[] = []
+        const isMobile = isMobileViewport()
+
+        for (const snapshot of session.windows) {
+          const app = currentState.apps.get(snapshot.appId)
+          if (!app?.session?.restore) {
+            continue
+          }
+
+          const minSize = app.minSize || DEFAULT_MIN_SIZE
+          const maxSize = app.maxSize || DEFAULT_MAX_SIZE
+          const size = isMobile ? getMobileWindowSize(snapshot.size, minSize) : snapshot.size
+          const position = isMobile
+            ? getCenterPosition(size)
+            : clampWindowDragPosition(snapshot.position, size, { isMobile })
+          const preview = resolveAppPreview(app, snapshot.props)
+
+          restoredWindows.push({
+            id: snapshot.id,
+            appId: snapshot.appId,
+            title: preview.title || snapshot.title || app.name,
+            position,
+            size,
+            minSize,
+            maxSize,
+            state: snapshot.state,
+            zIndex: snapshot.zIndex,
+            isResizable: app.isResizable ?? true,
+            isDraggable: app.isDraggable ?? true,
+            isClosable: app.isClosable ?? true,
+            isMinimizable: app.isMinimizable ?? true,
+            isMaximizable: app.isMaximizable ?? true,
+            metadata: {
+              ...snapshot.metadata,
+              appProps: snapshot.props,
+            },
+            menus: [],
+            mountPolicy: app.mountPolicy ?? 'unmount-minimized',
+          })
+        }
+
+        set(state => {
+          state.hasRestoredWindowSession = true
+
+          for (const win of restoredWindows) {
+            state.windows.set(win.id, castDraft(win))
+            state.nextZIndex = Math.max(state.nextZIndex, win.zIndex + 1)
+          }
+
+          const focusedWindow = session.desktop.focusedWindowId
+            ? state.windows.get(session.desktop.focusedWindowId)
+            : undefined
+
+          if (focusedWindow && focusedWindow.state !== 'minimized') {
+            state.focusedWindowId = focusedWindow.id
+          } else {
+            state.focusedWindowId = getTopWindowId(state)
+          }
+        })
+      },
+
+      // Utility
+      closeAllWindows: () => {
+        set(state => {
+          state.windows.clear()
+          state.focusedWindowId = null
+        })
+
+        // Clear all scroll positions
+        useWindowScrollStore.getState().clearAllScrollPositions()
+        queueSessionSave(get())
+      },
+
+      offsetWindows: deltaY => {
+        if (deltaY === 0) return
+
+        set(state => {
+          for (const window of state.windows.values()) {
+            const restorePosition = window.metadata.restorePosition as Position | undefined
+            if (restorePosition) {
+              window.metadata.restorePosition = {
+                x: restorePosition.x,
+                y: Math.max(0, restorePosition.y + deltaY),
+              }
+            }
+
+            if (window.state === 'normal' || window.state === 'minimized') {
+              window.position = {
+                x: window.position.x,
+                y: Math.max(0, window.position.y + deltaY),
+              }
+            }
+          }
+        })
+        queueSessionSave(get())
+      },
+
+      adjustWindowsToViewport: () => {
+        set(state => {
+          const { width: desktopWidth, height: desktopHeight } = readWindowConstraintArea()
+
+          for (const window of state.windows.values()) {
+            if (window.state === 'maximized') {
+              // Update maximized windows to fit new viewport
+              window.position = { x: 0, y: 0 }
+              window.size = { width: desktopWidth, height: desktopHeight }
+            } else if (window.state === 'snapped') {
+              // Update snapped windows to fit new viewport using stored direction
+              const direction =
+                (window.metadata.snapDirection as SnapDirection | undefined) ??
+                (window.position.x > 0 ? 'right' : 'left')
+              Object.assign(window, calculateSnapBounds(direction))
+            } else if (window.state === 'normal') {
+              // Constrain window size to fit within viewport if it's too large
+              const maxWidth = Math.min(window.size.width, desktopWidth)
+              const maxHeight = Math.min(window.size.height, desktopHeight)
+
+              if (window.size.width !== maxWidth || window.size.height !== maxHeight) {
+                window.size = { width: maxWidth, height: maxHeight }
+              }
+
+              // Position constraints differ by viewport type
+              const clampedPosition = clampWindowDragPosition(window.position, window.size, {
+                isMobile: isMobileViewport(),
+              })
+
+              if (
+                window.position.x !== clampedPosition.x ||
+                window.position.y !== clampedPosition.y
+              ) {
+                window.position = clampedPosition
+                saveWindowState(window)
+              }
+            }
+          }
+        })
+      },
+    }))
+  )

@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <!-- SEO. The web app manifest is written by vite-plugin-pwa. -->
+    <title>OS63 | ATOM63</title>
+    <meta
+      name="description"
+      content="OS63 — A web-based desktop environment by ATOM63, exploring spatial UI, window management, and expressive desktop interactions."
+    />
+    <meta
+      name="keywords"
+      content="ATOM63, web desktop, desktop environment, spatial UI, window management"
+    />
+    <meta name="author" content="ATOM63" />
+    <meta name="robots" content="index, follow" />
+    <meta name="theme-color" content="#000000" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://os.atom63.io" />
+    <meta property="og:title" content="OS63 — Web Desktop by ATOM63" />
+    <meta
+      property="og:description"
+      content="OS63 — A web-based desktop environment by ATOM63, exploring spatial UI, window management, and expressive desktop interactions."
+    />
+    <meta property="og:image" content="https://os.atom63.io/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="OS63" />
+    <meta property="og:site_name" content="ATOM63" />
+    <meta property="og:locale" content="en_US" />
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="OS63 — Web Desktop by ATOM63" />
+    <meta
+      name="twitter:description"
+      content="OS63 — A web-based desktop environment by ATOM63, exploring spatial UI, window management, and expressive desktop interactions."
+    />
+    <meta name="twitter:image" content="https://os.atom63.io/og.png" />
+    <meta name="twitter:site" content="@atom63_" />
+    <meta name="twitter:creator" content="@atom63_" />
+
+    <!-- Favicons -->
+    <link rel="icon" href="/favicons/favicon.ico" sizes="32x32" />
+    <link rel="icon" type="image/svg+xml" href="/favicons/favicon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/favicons/apple-touch-icon.png" />
+
+    <!-- Preconnect to API domains -->
+    <link rel="preconnect" href="https://api.open-meteo.com" />
+
+    <!-- Google Fonts: Geist + Geist Mono + Brawler + Doto + Instrument Serif (non-blocking) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Brawler:wght@400;700&family=Doto:wght@100..900&family=Geist:wght@100..900&family=Geist+Mono:wght@100..900&family=Instrument+Serif:ital,wght@0,400;0,600;1,400;1,600&display=swap"
+      rel="stylesheet"
+      media="print"
+      onload="this.media = 'all'"
+    />
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=Brawler:wght@400;700&family=Doto:wght@100..900&family=Geist:wght@100..900&family=Geist+Mono:wght@100..900&family=Instrument+Serif:ital,wght@0,400;0,600;1,400;1,600&display=swap"
+        rel="stylesheet"
+      />
+    </noscript>
+    <!-- Stale bundle detection: reload if cached index.html references missing JS bundles -->
+    <script>
+      ;(function () {
+        var reloadKey = 'os63:stale-reload'
+
+        // After a successful recovery redirect (?_cb= present), clear the
+        // cooldown flag so listeners get a fresh attempt.
+        try {
+          if (window.location.search.indexOf('_cb=') !== -1) {
+            sessionStorage.removeItem(reloadKey)
+          }
+        } catch (e) {}
+
+        var isReloading = false
+
+        // <script> tag load errors (capture phase)
+        window.addEventListener(
+          'error',
+          function (event) {
+            if (isReloading) return
+            var target = event.target || event.srcElement
+            if (target && target.tagName === 'SCRIPT') {
+              var src = target.src || ''
+              if (src.indexOf('/assets/') !== -1 && src.indexOf('.js') !== -1) {
+                triggerStaleReload()
+              }
+            }
+          },
+          true
+        )
+
+        // Dynamic import / module failures
+        window.addEventListener('unhandledrejection', function (event) {
+          if (isReloading) return
+          var reason = event.reason
+          if (!reason) return
+          var message = reason.message || String(reason)
+          var stack = reason.stack || ''
+          var isModuleError =
+            message.indexOf('dynamically imported module') !== -1 ||
+            message.indexOf('Loading module') !== -1 ||
+            message.indexOf('module script failed') !== -1 ||
+            message.indexOf('Unable to preload CSS') !== -1
+          var isAssetError =
+            (message.indexOf('/assets/') !== -1 && message.indexOf('.js') !== -1) ||
+            (stack.indexOf('/assets/') !== -1 && stack.indexOf('.js') !== -1)
+          if (isModuleError || isAssetError) {
+            triggerStaleReload()
+          }
+        })
+
+        function triggerStaleReload() {
+          if (isReloading) return
+          // Reload loop guard (shared keys with reload-guard.ts)
+          var countKey = 'os63:reload-count'
+          var windowKey = 'os63:reload-window-start'
+          try {
+            var now = Date.now()
+            var count = parseInt(sessionStorage.getItem(countKey) || '0', 10)
+            var wStart = parseInt(sessionStorage.getItem(windowKey) || '0', 10)
+            if (wStart && now - wStart <= 60000 && count >= 3) return
+            if (!wStart || now - wStart > 60000) {
+              sessionStorage.setItem(windowKey, String(now))
+              sessionStorage.setItem(countKey, '1')
+            } else {
+              sessionStorage.setItem(countKey, String(count + 1))
+            }
+          } catch (e) {}
+          // Cooldown check (10s)
+          try {
+            var lastReload = sessionStorage.getItem(reloadKey)
+            if (lastReload && Date.now() - parseInt(lastReload, 10) < 10000) return
+          } catch (e) {}
+          isReloading = true
+          try {
+            sessionStorage.setItem(reloadKey, String(Date.now()))
+          } catch (e) {}
+          // Clear caches and SW, then reload
+          if (window.caches) {
+            caches
+              .keys()
+              .then(function (names) {
+                return Promise.all(
+                  names.map(function (n) {
+                    return caches.delete(n)
+                  })
+                )
+              })
+              .then(doReload)
+              .catch(doReload)
+          } else {
+            doReload()
+          }
+        }
+
+        function doReload() {
+          if (navigator.serviceWorker) {
+            navigator.serviceWorker
+              .getRegistration()
+              .then(function (reg) {
+                if (reg) reg.unregister().then(forceReload).catch(forceReload)
+                else forceReload()
+              })
+              .catch(forceReload)
+          } else {
+            forceReload()
+          }
+        }
+
+        function forceReload() {
+          var url = new URL(window.location.href)
+          url.searchParams.set('_cb', Date.now())
+          window.location.replace(url.toString())
+        }
+      })()
+    </script>
+    <!-- Prevent mobile scrolling and ensure full viewport height -->
+    <style>
+      html,
+      body {
+        position: fixed;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        overscroll-behavior: none;
+        -webkit-overflow-scrolling: touch;
+        touch-action: none;
+      }
+
+      #root {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+      }
+
+      /* Prevent pull-to-refresh on mobile */
+      body {
+        overscroll-behavior-y: contain;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- vite-plugins/boot-splash.ts puts the boot logo in here -->
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

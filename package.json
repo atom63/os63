@@ -1,0 +1,54 @@
+{
+  "name": "os63-workspace",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "packageManager": "pnpm@11.28.6",
+  "engines": {
+    "pnpm": ">=11"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @os63/app dev",
+    "storybook": "pnpm --filter @atom63/storybook dev",
+    "build": "turbo run build",
+    "build:web": "turbo run build --filter=@os63/app...",
+    "build:storybook": "turbo run build --filter=@atom63/storybook...",
+    "assets:wallpapers": "node scripts/optimize-wallpapers.mjs",
+    "assets:icons": "node scripts/optimize-icons.mjs",
+    "test": "turbo run test",
+    "test:os63-apps": "node scripts/check-os63-common-apps.mjs",
+    "test:window-perf": "node scripts/check-os63-window-perf.mjs",
+    "test:window-perf:agent": "OS63_PERF_APP_BUTTON='Open Agent Chat' OS63_PERF_APP_SLOT=agent-chat-app OS63_PERF_WINDOWS=1 OS63_PERF_EXPECT_APP_INSTANCES=1 OS63_PERF_EXPECT_FRAMES=2 OS63_PERF_MAX_ELEMENTS=1400 OS63_PERF_MAX_LAUNCH_MS=4500 node scripts/check-os63-window-perf.mjs",
+    "test:window-perf:mobile": "OS63_PERF_VIEWPORT_WIDTH=390 OS63_PERF_VIEWPORT_HEIGHT=844 OS63_PERF_WINDOWS=4 OS63_PERF_MAX_ELEMENTS=1800 OS63_PERF_MAX_LAUNCH_MS=4500 node scripts/check-os63-window-perf.mjs",
+    "check": "turbo run lint typecheck test build && pnpm check:guards && pnpm format:check",
+    "check:guards": "pnpm check:lockfile-registry && pnpm check:app-consumption && pnpm check:token-usage && pnpm check:z-index && pnpm check:regressions && pnpm check:ratchets && pnpm check:large-files && pnpm test:os63-apps",
+    "check:lockfile-registry": "node scripts/check-lockfile-registry.mjs",
+    "check:app-consumption": "node scripts/check-app-consumption.mjs",
+    "check:token-usage": "node scripts/check-token-usage.mjs",
+    "check:z-index": "node scripts/check-z-index.mjs",
+    "check:regressions": "node scripts/check-regressions.mjs",
+    "check:ratchets": "node scripts/check-ratchets.mjs",
+    "check:large-files": "node scripts/media/check-large-files.mjs",
+    "lint": "turbo run lint",
+    "lint:atom63-baseline": "node scripts/atom63-lint-baseline.mjs",
+    "typecheck": "turbo run typecheck",
+    "format": "prettier --write --cache .",
+    "format:check": "prettier --check --cache .",
+    "prepare": "husky"
+  },
+  "lint-staged": {
+    "*": "prettier --write --cache --ignore-unknown"
+  },
+  "devDependencies": {
+    "@atom63/cli": "0.1.0-beta.43",
+    "husky": "^9.1.7",
+    "lint-staged": "17.7.0",
+    "playwright": "1.65.2",
+    "prettier": "^3.10.2",
+    "prettier-plugin-tailwindcss": "0.8.1",
+    "sharp": "^0.35.5",
+    "tailwindcss": "catalog:",
+    "turbo": "2.11.14",
+    "typescript": "catalog:"
+  }
+}

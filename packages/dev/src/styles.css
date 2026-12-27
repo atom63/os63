@@ -1,0 +1,283 @@
+/*
+ * The debug overlays and the debug settings page. Import it beside `DevTools` and
+ * `DebugSettings`, so it loads with them and not with the app.
+ */
+
+.a63-dev-layer,
+.a63-dev-key {
+  --dev-spacing-margin: color-mix(in oklab, var(--a63-category-orange) 45%, transparent);
+  --dev-spacing-border: color-mix(in oklab, var(--a63-category-yellow) 45%, transparent);
+  --dev-spacing-padding: color-mix(in oklab, var(--a63-category-green) 45%, transparent);
+  --dev-spacing-content: color-mix(in oklab, var(--a63-category-blue) 35%, transparent);
+  --dev-spacing-gap: color-mix(in oklab, var(--a63-category-purple) 45%, transparent);
+  --dev-spacing-gap-hatch: repeating-linear-gradient(
+    45deg,
+    var(--dev-spacing-gap) 0 3px,
+    transparent 3px 6px
+  );
+  --dev-grid: var(--a63-category-red);
+  --dev-flex: var(--a63-category-cyan);
+  --dev-page: var(--a63-category-fuchsia);
+  --dev-container: var(--a63-category-amber);
+  --dev-section: var(--a63-category-emerald);
+}
+
+/* Above every layer of the page; a panel with the debug settings can sit at --a63-layer-max. */
+.a63-dev-layer {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--a63-layer-max) - 1);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Each box draws its band as its own border, so the translucent colours never overlap. */
+.a63-dev-layer [data-band] {
+  position: absolute;
+  box-sizing: border-box;
+  border: 0 solid transparent;
+}
+
+.a63-dev-layer [data-band] > [data-band] {
+  inset: 0;
+}
+
+.a63-dev-layer [data-band='margin'] {
+  border-color: var(--dev-spacing-margin);
+}
+
+.a63-dev-layer [data-band='border'] {
+  border-color: var(--dev-spacing-border);
+}
+
+.a63-dev-layer [data-band='padding'] {
+  border-color: var(--dev-spacing-padding);
+}
+
+.a63-dev-layer [data-band='content'] {
+  background: var(--dev-spacing-content);
+}
+
+.a63-dev-layer [data-band='gap'] {
+  background: var(--dev-spacing-gap-hatch);
+}
+
+/* The marks over the whole page: a line per element, tinted columns inside a grid. */
+.a63-dev-layer [data-mark],
+.a63-dev-layer [data-mark-label] {
+  position: absolute;
+  box-sizing: border-box;
+}
+
+.a63-dev-layer [data-mark='grid'] {
+  border: 1px solid color-mix(in oklab, var(--dev-grid) 70%, transparent);
+}
+
+.a63-dev-layer [data-mark='column'] {
+  background: color-mix(in oklab, var(--dev-grid) 16%, transparent);
+  border-inline: 1px solid color-mix(in oklab, var(--dev-grid) 40%, transparent);
+}
+
+.a63-dev-layer [data-mark='flex'] {
+  border: 1px dashed color-mix(in oklab, var(--dev-flex) 80%, transparent);
+}
+
+.a63-dev-layer [data-mark='page'] {
+  border: 2px solid var(--dev-page);
+}
+
+.a63-dev-layer [data-mark='container'] {
+  border-inline: 2px solid var(--dev-container);
+}
+
+.a63-dev-layer [data-mark='section'] {
+  border: 1px solid var(--dev-section);
+}
+
+.a63-dev-layer [data-mark='target'] {
+  border: 1px solid var(--a63-category-blue);
+}
+
+/* Each kind keeps its name in a corner of its own, so names of boxes that share an edge do not
+   cover each other. */
+.a63-dev-layer [data-mark-label] {
+  display: flex;
+  align-items: flex-start;
+  padding: 4px;
+}
+
+.a63-dev-layer [data-mark-label='section'] {
+  justify-content: flex-end;
+}
+
+.a63-dev-layer [data-mark-label='container'] {
+  justify-content: center;
+}
+
+/* Beside the box, so the name does not cover the text it holds. */
+.a63-dev-layer [data-mark-label][data-outside] {
+  justify-content: flex-start;
+}
+
+.a63-dev-layer [data-mark-label][data-outside] > [data-chip] {
+  transform: translateX(calc(-100% - 8px));
+}
+
+.a63-dev-layer [data-mark-label='grid'] {
+  align-items: flex-end;
+}
+
+.a63-dev-layer [data-mark-label='page'] {
+  --dev-chip-ring: var(--dev-page);
+}
+
+.a63-dev-layer [data-mark-label='container'] {
+  --dev-chip-ring: var(--dev-container);
+}
+
+.a63-dev-layer [data-mark-label='section'] {
+  --dev-chip-ring: var(--dev-section);
+}
+
+.a63-dev-layer [data-mark-label='grid'] {
+  --dev-chip-ring: var(--dev-grid);
+}
+
+.a63-dev-layer [data-chip] {
+  padding: 2px 4px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--a63-on-media-foreground);
+  white-space: nowrap;
+  background: var(--a63-on-media-surface-strong);
+  backdrop-filter: blur(4px);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 0 0 1px var(--dev-chip-ring, var(--a63-on-media-border));
+}
+
+.a63-dev-layer [data-chip='value'] {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+.a63-dev-layer [data-chip='info'] {
+  position: absolute;
+  line-height: 16px;
+  --dev-chip-x: 0;
+  --dev-chip-y: 0;
+
+  transform: translate(var(--dev-chip-x), var(--dev-chip-y));
+}
+
+.a63-dev-layer [data-row-label] {
+  color: var(--a63-on-media-muted-foreground);
+  mix-blend-mode: var(--a63-on-media-muted-blend);
+}
+
+.a63-dev-layer [data-align-x='right'] {
+  --dev-chip-x: -100%;
+}
+
+.a63-dev-layer [data-align-y='above'] {
+  --dev-chip-y: -100%;
+}
+
+/* A word of a tool's colour legend: a small sample of what the tool draws. */
+.a63-dev-key {
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+}
+
+.a63-dev-key[data-key='margin'] {
+  background: color-mix(in oklab, var(--dev-spacing-margin) 50%, transparent);
+}
+
+.a63-dev-key[data-key='border'] {
+  background: color-mix(in oklab, var(--dev-spacing-border) 50%, transparent);
+}
+
+.a63-dev-key[data-key='padding'] {
+  background: color-mix(in oklab, var(--dev-spacing-padding) 50%, transparent);
+}
+
+.a63-dev-key[data-key='content'] {
+  background: color-mix(in oklab, var(--dev-spacing-content) 50%, transparent);
+}
+
+.a63-dev-key[data-key='gap'] {
+  --dev-key-gap: color-mix(in oklab, var(--dev-spacing-gap) 50%, transparent);
+
+  background: repeating-linear-gradient(45deg, var(--dev-key-gap) 0 3px, transparent 3px 6px);
+}
+
+.a63-dev-viewport {
+  position: relative;
+  height: 26px;
+}
+
+.a63-dev-viewport-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(var(--a63-text-secondary) 0 0) 0 / var(--dev-viewport-at) 100%
+    no-repeat var(--a63-surface-muted);
+}
+
+.a63-dev-viewport-tick {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: var(--dev-viewport-at);
+  display: flex;
+  align-items: flex-end;
+  color: var(--a63-text-secondary);
+  font-size: 11px;
+  line-height: 14px;
+  translate: -50% 0;
+}
+
+.a63-dev-viewport-tick::before {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 50%;
+  width: 1px;
+  height: 10px;
+  background: currentColor;
+  content: '';
+}
+
+.a63-dev-viewport-tick[data-current] {
+  color: var(--a63-text-primary);
+  font-weight: 500;
+}
+
+/* The outlines' own colours, from `@atom63/styles/utils/debug`. */
+.a63-dev-key[data-key='interactive'] {
+  border: 1px solid var(--debug-interactive);
+}
+
+.a63-dev-key[data-key='text'] {
+  border: 1px solid var(--debug-text);
+}
+
+.a63-dev-key[data-key='media'] {
+  border: 1px solid var(--debug-media);
+}
+
+.a63-dev-key[data-key='warning'] {
+  border: 1px solid var(--debug-warning);
+}
+
+.a63-dev-key[data-key='layout'] {
+  border: 1px dashed var(--debug-layout);
+}
+
+/* The debug outlines are for the page: keep them off the panel that holds the switches and off the
+ * layers, focus rings aside. */
+.debug-mode
+  :is(
+    .a63-debug-settings,
+    [role='dialog']:has(.a63-debug-settings),
+    .a63-dev-layer,
+    :is(.a63-debug-settings, [role='dialog']:has(.a63-debug-settings), .a63-dev-layer) *
+  ):not(:focus-visible) {
+  outline: none !important;
+}

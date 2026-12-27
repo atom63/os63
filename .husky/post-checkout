@@ -1,0 +1,32 @@
+#!/usr/bin/env sh
+
+# Only run on branch checkout (not file checkout)
+# $3 is 1 for branch checkout, 0 for file checkout
+[ "$3" != "1" ] && exit 0
+
+# `git worktree add` and a fresh clone report the previous HEAD as the null SHA.
+# There is no "before" tree to diff against, so skip rather than let diff-tree
+# abort with `fatal: bad object` — a non-zero exit here fails the whole
+# `git worktree add`.
+case "$1" in *[!0]*) ;; *) exit 0;; esac
+
+CHANGED=$(git diff-tree -r --name-only "$1" "$2")
+
+if echo "$CHANGED" | grep -qE '(^|/)package\.json$|pnpm-lock\.yaml$'; then
+  echo "📦 Dependencies changed — running pnpm install --frozen-lockfile..."
+  # Frozen on purpose. A bare `pnpm install` REWRITES pnpm-lock.yaml, and on a
+  # machine that installs through a corporate npm mirror that rewrite is
+  # unrepairable: every tarball URL is repointed at the mirror and the sha512
+  # integrity hashes are downgraded to the mirror's sha1 shasums. This hook fires
+  # automatically on branch switches, so it must only ever install what is
+  # already committed. See the Dependencies section of AGENTS.md.
+  #
+  # A failed install must not wedge the checkout itself, so warn and exit clean:
+  # the merged manifests and lockfile disagree, which is for the developer to
+  # resolve deliberately, not for a hook to paper over.
+  CI=true pnpm install --frozen-lockfile || {
+    echo "⚠️  pnpm install --frozen-lockfile failed — package.json and pnpm-lock.yaml disagree."
+    echo "   Resolve it deliberately; do not run a bare \`pnpm install\` on a mirror-restricted machine."
+    exit 0
+  }
+fi

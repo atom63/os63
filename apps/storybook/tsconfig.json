@@ -1,0 +1,22 @@
+{
+  "extends": "@atom63/tsconfig/react-app.json",
+  "compilerOptions": {
+    // Storybook 11's server docgen finds a story's `meta.component` file through
+    // these paths, not the Vite aliases in .storybook/main.ts; without them it
+    // resolves package exports to unbuilt `dist` and the Controls panel loses its
+    // props tables. Covered: @atom63/agent-chat/react, @atom63/os63/windowing, and
+    // @os63/widgets with all its subpaths (host lives under
+    // src/foundation). Add an entry when a story's component comes from
+    // another package subpath.
+    "paths": {
+      "@/*": ["../web/src/*"],
+      "@atom63/agent-chat/react": ["../../packages/agent/src/react/index.ts"],
+      "@atom63/os63/windowing": ["../../packages/os63/src/windowing/index.ts"],
+      "@os63/widgets": ["../../packages/widgets/src/index.ts"],
+      "@os63/widgets/host": ["../../packages/widgets/src/foundation/host/index.ts"],
+      "@os63/widgets/*": ["../../packages/widgets/src/*/index.ts"]
+    },
+    "types": ["node", "vite/client"]
+  },
+  "include": [".storybook", "stories", "../../packages/icons/src", "vite-env.d.ts"]
+}

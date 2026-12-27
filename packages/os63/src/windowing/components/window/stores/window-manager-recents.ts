@@ -1,0 +1,50 @@
+import { createOs63Storage } from '../../../../core/storage'
+import type { RecentDocumentEntry } from '../../../core/types'
+
+export interface RecentAppSnapshot {
+  appId: string
+  lastOpenedAt: Date
+}
+
+type Stored<T> = Omit<T, 'lastOpenedAt'> & { lastOpenedAt: string }
+
+const recentsStorage = createOs63Storage<{
+  apps?: Array<Stored<RecentAppSnapshot>>
+  documents?: Array<Stored<RecentDocumentEntry>>
+}>('window-recents', { version: 1, legacyKeys: ['os63-window-recents-v1'] })
+
+const pinsStorage = createOs63Storage<string[]>('dock-pins', {
+  version: 1,
+  legacyKeys: ['os63-dock-pins-v1'],
+})
+
+const toStored = <T extends { lastOpenedAt: Date }>(entry: T) => ({
+  ...entry,
+  lastOpenedAt: entry.lastOpenedAt.toISOString(),
+})
+
+const fromStored = <T extends { lastOpenedAt: string }>(entry: T) => ({
+  ...entry,
+  lastOpenedAt: new Date(entry.lastOpenedAt),
+})
+
+export function loadRecents(): { apps: RecentAppSnapshot[]; documents: RecentDocumentEntry[] } {
+  const stored = recentsStorage.read()
+  return {
+    apps: (stored?.apps ?? []).map(fromStored),
+    documents: (stored?.documents ?? []).map(fromStored),
+  }
+}
+
+export function saveRecents(apps: RecentAppSnapshot[], documents: RecentDocumentEntry[]): void {
+  recentsStorage.write({ apps: apps.map(toStored), documents: documents.map(toStored) })
+}
+
+export function loadPinnedAppIds(): string[] | null {
+  const ids: unknown = pinsStorage.read()
+  return Array.isArray(ids) ? ids.filter(id => typeof id === 'string') : null
+}
+
+export const savePinnedAppIds = pinsStorage.write
+export const clearPinnedAppIds = pinsStorage.remove
+export const clearRecents = recentsStorage.remove

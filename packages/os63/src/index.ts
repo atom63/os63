@@ -1,0 +1,18 @@
+export * from './agent'
+export { AssetPreloader } from './components/asset-preloader'
+export { DesktopWallpaperFallback } from './components/desktop/desktop-wallpaper-fallback'
+export { AppIconRealistic } from './components/desktop/items/icons'
+export * from './core/constants'
+export type * from './core/desktop-item-types'
+export { isImageCached, preloadImage } from './core/image-cache'
+export { Os63Provider, useOs63 } from './provider'
+export type { IconTheme } from './provider'
+export { useNotesStore, type Note } from './stores/notes-store'
+export {
+  BOOT_FLAG_KEY,
+  LOCK_SESSION_KEY,
+  selectIsDesktopReady,
+  useShellSession,
+} from './stores/shell-session-store'
+export * from './windowing/components/window'
+export type * from './windowing/core/types'

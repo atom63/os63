@@ -1,0 +1,5 @@
+{
+  "no-inline-style": {
+    "src/logo/app-logo.tsx": 2
+  }
+}

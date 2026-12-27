@@ -1,0 +1,38 @@
+{
+  "internal-primitive": {
+    "stories/os63/widget-story-helpers.tsx": 1
+  },
+  "internal-token": {
+    ".storybook/preview.ts": 1
+  },
+  "no-component-override": {
+    "stories/os63/window-drawer.stories.tsx": 2
+  },
+  "no-inline-style": {
+    ".storybook/decorators.tsx": 2,
+    "stories/craft-demos/connected-panel-demo.stories.tsx": 1,
+    "stories/craft-demos/panel-demo.stories.tsx": 1,
+    "stories/os63/widget-story-helpers.tsx": 4,
+    "stories/os63/widget-visual-audit.stories.tsx": 3
+  },
+  "no-raw-control": {
+    "stories/icons/icons.stories.tsx": 2,
+    "stories/os63/content.stories.tsx": 1
+  },
+  "no-raw-value": {
+    "stories/icons/icons.stories.tsx": 1,
+    "stories/os63/common-apps.stories.tsx": 2,
+    "stories/os63/weather.stories.tsx": 1,
+    "stories/os63/widget-chrome.stories.tsx": 2,
+    "stories/os63/widget-story-helpers.tsx": 1,
+    "stories/os63/widget-visual-audit.stories.tsx": 2,
+    "stories/os63/window-drawer.stories.tsx": 1,
+    "stories/windowing/shared.tsx": 1
+  },
+  "no-reach-in-selector": {
+    "stories/icons/icons.stories.tsx": 4
+  },
+  "token-role": {
+    "stories/os63/agent-chrome.stories.tsx": 2
+  }
+}

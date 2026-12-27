@@ -1,0 +1,84 @@
+{
+  "name": "@os63/widgets",
+  "version": "0.3.1",
+  "private": true,
+  "type": "module",
+  "description": "OS63 widget views and the widget host chrome, on the @atom63/ui-react/widgets foundation",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "typescript": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./host": {
+      "typescript": "./src/foundation/host/index.ts",
+      "types": "./dist/foundation/host/index.d.ts",
+      "import": "./dist/foundation/host/index.js"
+    },
+    "./sticky-note": {
+      "typescript": "./src/sticky-note/index.ts",
+      "types": "./dist/sticky-note/index.d.ts",
+      "import": "./dist/sticky-note/index.js"
+    },
+    "./weather": {
+      "typescript": "./src/weather/index.ts",
+      "types": "./dist/weather/index.d.ts",
+      "import": "./dist/weather/index.js"
+    },
+    "./local-time": {
+      "typescript": "./src/local-time/index.ts",
+      "types": "./dist/local-time/index.d.ts",
+      "import": "./dist/local-time/index.js"
+    },
+    "./location": {
+      "typescript": "./src/location/index.ts",
+      "types": "./dist/location/index.d.ts",
+      "import": "./dist/location/index.js"
+    }
+  },
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "NODE_OPTIONS=--max-old-space-size=8192 tsup",
+    "dev": "tsup --watch",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . --cache --max-warnings 0",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@atom63/icons": "workspace:*",
+    "@atom63/styles": "0.1.0-beta.52",
+    "@atom63/ui-react": "^0.2.0-beta.68",
+    "clsx": "^2.1.1",
+    "date-fns": "^4.4.0",
+    "motion": "^15.0.1",
+    "tailwind-merge": "^3.7.3"
+  },
+  "peerDependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@atom63/eslint-config": "workspace:*",
+    "@atom63/tsconfig": "workspace:*",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/jest-dom": "catalog:",
+    "@testing-library/react": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "eslint": "10.16.0",
+    "jsdom": "catalog:",
+    "motion": "^15.0.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tsup": "^9.0.0",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

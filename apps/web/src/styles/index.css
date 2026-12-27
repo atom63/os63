@@ -1,0 +1,184 @@
+@import 'tailwindcss';
+
+@import '@atom63/styles';
+@import '@atom63/styles/fonts/go';
+@import '@atom63/styles/os/layers';
+@import '@atom63/styles/tailwind';
+@import '@atom63/styles/compat/shadcn';
+@import '@atom63/styles/utils/debug';
+/* os63 chrome consumes the DS --a63-* system directly (surface/overlay contracts + semantics);
+   the --theme-* indirection has been fully removed. */
+/* Deck theme presets only — NEVER import @atom63/slides/theme-defaults here.
+   That file writes light Modern tokens onto `:root` and a global border-color
+   base rule, which stomps OS63 aqua/retro/terminal chrome after @atom63/styles. */
+@import '@atom63/slides/themes';
+@import '@atom63/ui-react/recipes.css';
+@import '@atom63/ui-react/desktop.css';
+@import '@atom63/ui-react/widgets.css';
+@import '@atom63/ui-react/widgets/tailwind.css';
+@import '@atom63/mdx/styles/a63.css';
+@import './base/index.css';
+
+/* Slide chrome tokens, scoped to the player so decks inherit OS63 semantics
+   (and `[data-slides-theme]` presets can still override the palette). */
+[data-slide-app] {
+  --theme-slide-bg: var(--background);
+  --theme-slide-stage-bg: color-mix(in oklch, var(--muted) 70%, var(--border) 30%);
+  --theme-slide-stage-slide-ring: color-mix(in oklch, var(--foreground) 8%, transparent);
+  --theme-slide-toolbar-bg: color-mix(in oklch, var(--muted) 38%, transparent);
+  --theme-slide-toolbar-border: color-mix(in oklch, var(--border) 64%, transparent);
+  --theme-slide-statusbar-bg: color-mix(in oklch, var(--muted) 20%, transparent);
+  --theme-slide-statusbar-border: color-mix(in oklch, var(--border) 50%, transparent);
+  --theme-slide-sidebar-bg: color-mix(in oklch, var(--muted) 30%, transparent);
+  --theme-slide-sidebar-border: color-mix(in oklch, var(--border) 50%, transparent);
+  --theme-slide-surface: var(--card);
+  --theme-slide-rule-color: color-mix(in oklch, var(--foreground) 25%, transparent);
+  --theme-slide-rule-width: 1px;
+  --theme-slide-accent: var(--primary);
+  --theme-slide-accent-foreground: var(--primary-foreground);
+  --theme-slide-muted: var(--muted-foreground);
+  --theme-slide-code-bg: var(--card);
+  --theme-slide-code-border: color-mix(in oklch, var(--foreground) 10%, transparent);
+  --theme-slide-quote-color: color-mix(in oklch, var(--foreground) 90%, transparent);
+}
+/* Scan local workspace packages that contribute Tailwind class names */
+@source '../../node_modules/@atom63/slides/dist/**/*.js';
+/* DS components (@atom63/ui-react) — the theme AppearancePanel controls use
+   inline Tailwind arbitrary utilities (e.g. data-[state=checked]:border-[var(--a63-action-primary)]),
+   so their classes only compile if this tree is scanned. */
+@source '../../node_modules/@atom63/ui-react/dist/**/*.js';
+@source '../../../../packages/agent/src/react/**/*.{ts,tsx}';
+@source '../../../../packages/dev/src/**/*.{ts,tsx}';
+@source '../../../../packages/widgets/src/**/*.{ts,tsx}';
+@source '../../../../packages/os63/src/**/*.{ts,tsx}';
+
+@custom-variant light (&:not(.dark *));
+@custom-variant dark (&:is(.dark *));
+@custom-variant os63-macos (&:where([data-os63-system="macos"] *));
+@custom-variant os63-windows (&:where([data-os63-system="windows"] *));
+@custom-variant os63-modern (&:where([data-os63-ui-theme="modern"] *));
+@custom-variant os63-aqua (&:where([data-os63-ui-theme="aqua"] *));
+@custom-variant os63-retro (&:where([data-os63-ui-theme="retro"] *));
+@custom-variant os63-terminal (&:where([data-os63-ui-theme="terminal"] *));
+@custom-variant os63-wallpaper-image (&:where([data-os63-wallpaper="image"] *));
+@custom-variant os63-wallpaper-none (&:where([data-os63-wallpaper="none"] *));
+
+/* shadcn base layer styles */
+@layer base {
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--border, currentColor);
+  }
+
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    @apply overflow-x-hidden overscroll-none;
+  }
+
+  #root {
+    @apply min-h-dvh overflow-x-hidden overscroll-none;
+  }
+
+  body {
+    @apply bg-background text-foreground min-h-dvh overflow-x-hidden overscroll-none;
+    /* Font axis: applyPersonalization sets [data-a63-font], which resolves this token. */
+    font-family: var(--a63-font-app, var(--font-family-sans));
+    /* The pixel font (Retro) is too thin at 400, so the font axis sets its own normal weight. */
+    font-weight: var(--font-weight-normal);
+  }
+}
+
+@layer components {
+  .os63-icon-plate {
+    --icon-plate-shadow:
+      var(--shadow-md), inset 0px 2px 2px rgba(255, 255, 255, 0.25),
+      inset 0px 1px 0.5px rgba(0, 0, 0, 0.25), inset 0px -2px 2px rgba(0, 0, 0, 0.15);
+    --icon-plate-border: none;
+    --icon-plate-radius: var(--radius-xl);
+    /* A rim of light along the top edge that ends above the glyph (which starts at 20%),
+       so it never lightens the plate behind the glyph and costs it contrast. */
+    --icon-plate-highlight: linear-gradient(
+      to bottom,
+      color-mix(in oklch, var(--a63-on-media-foreground) 25%, transparent),
+      transparent 20%
+    );
+  }
+
+  .os63-settings-personalization,
+  .os63-settings-personalization [data-slot='personalization-panel'],
+  .os63-settings-personalization [data-slot='personalization-section'],
+  .os63-settings-personalization [data-slot='theme-range-control'] {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .os63-settings-personalization [data-slot='segment-control'] {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .os63-settings-personalization [data-slot='segment-control-list'] {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .os63-settings-personalization [data-slot='segment-control-item'] {
+    width: auto;
+    min-width: 0;
+    flex: 1 1 0;
+  }
+
+  .os63-settings-personalization
+    [data-slot='segment-control-list'][data-variant='icon']
+    [data-slot='segment-control-item'] {
+    aspect-ratio: auto;
+    min-width: 2rem;
+  }
+
+  .os63-settings-personalization [data-slot='segment-control-label'] {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  [data-slot='wallpaper-thumbnail'] {
+    isolation: isolate;
+  }
+
+  /* Preserve wallpaper luminance; apply accent via blend instead of flat wash. */
+  [data-slot='wallpaper-tint-overlay'] {
+    background: color-mix(
+      in oklch,
+      var(--primary) calc(var(--surface-tint-effective, 0) * 0.4%),
+      transparent
+    );
+  }
+
+  @supports (mix-blend-mode: color) {
+    [data-slot='wallpaper-tint-overlay'] {
+      background-color: var(--primary);
+      mix-blend-mode: color;
+      opacity: calc(var(--surface-tint-effective, 0) * var(--wallpaper-tint-strength));
+    }
+
+    :root {
+      --wallpaper-tint-strength: 0.0055;
+    }
+
+    .dark [data-slot='wallpaper-tint-overlay'] {
+      mix-blend-mode: soft-light;
+      opacity: calc(var(--surface-tint-effective, 0) * var(--wallpaper-tint-strength));
+    }
+
+    :root.dark {
+      --wallpaper-tint-strength: 0.004;
+    }
+  }
+}
