@@ -10,11 +10,24 @@ import {
   WindowDrawerFooter,
   WindowScrollArea,
 } from '@/os/components/window'
-import { VFS_CHANGE_EVENT } from '@/services/vfs'
+import {
+  getEditMenuItems,
+  getFileCommands,
+  getFileContextMenu,
+  getFolderContextMenu,
+  openFile,
+  renameFile,
+  useFileActions,
+} from '@/os/files/file-actions'
+import { startFileDrag, useFileDrop } from '@/os/files/file-drag'
+import { useVfs } from '@/services/use-vfs'
+import { getVfsFolderByPath, getVfsItemById, VFS_TRASH_ID } from '@/services/vfs'
+import { cn } from '@atom63/os63/windowing'
 import { SIDEBAR_OVERLAY_BREAKPOINT } from '@atom63/os63/windowing/constants'
 import type { WindowMenus } from '@atom63/os63/windowing/types'
 import { Button, platformCommands } from '@atom63/ui-react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { AppCommand } from '@atom63/ui-react/desktop'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { closeWindowCommand } from '@/os/apps/common'
 import {
   FileGridView,
@@ -28,6 +41,20 @@ import {
 } from './components'
 import { type FileSystemItem, formatFileSize, getFolderByPath, getParentPath } from './file-system'
 
+/** Where a folder is now: it may have a new name or place, or be gone since the window went there. */
+function findPath({ folderId, path }: NavigationState): string {
+  const folder = folderId ? getVfsItemById(folderId) : null
+  if (folder) return folder.path
+  let found = path
+  while (found !== '/' && !getFolderByPath(found)) found = getParentPath(found)
+  return found
+}
+
+const getPlace = (path: string): NavigationState => ({
+  folderId: getVfsFolderByPath(path)?.id,
+  path,
+})
+
 interface FinderAppProps {
   appId: string
   /** The folder the window opens on. */
@@ -36,13 +63,15 @@ interface FinderAppProps {
 }
 
 export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProps) {
-  const [vfsVersion, setVfsVersion] = useState(0)
+  const files = useVfs()
   const [viewMode, setViewMode] = useState<ViewMode>('grid')
-  const [navigation, setNavigation] = useState<NavigationState>({ path })
-  const [navigationHistory, setNavigationHistory] = useState<NavigationState[]>([{ path }])
+  const [navigation, setNavigation] = useState(() => getPlace(path))
+  const [navigationHistory, setNavigationHistory] = useState(() => [getPlace(path)])
   const [historyIndex, setHistoryIndex] = useState(0)
   const [isOverlay, setIsOverlay] = useState(false)
   const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(new Set())
+  const [renamingId, setRenamingId] = useState<string | null>(null)
+  const copiedIds = useFileActions(state => state.copiedIds)
   const containerRef = useRef<HTMLDivElement>(null)
 
   // Scroll persistence for nested scroll container
@@ -50,18 +79,12 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
   const contentScrollRef = useWindowScroll<HTMLDivElement>(windowId, isFocused)
 
   // Get window manager for launching apps
-  const { launchApp, focusWindow } = useWindowManager()
+  const { launchApp } = useWindowManager()
   const drawerScope = getWindowDrawerScope(windowId)
   const activeDrawer = useWindowDrawerStore(state => state.drawers.get(drawerScope) ?? null)
   const openDrawer = useWindowDrawerStore(state => state.openDrawer)
   const closeDrawer = useWindowDrawerStore(state => state.closeDrawer)
   const isInspectorVisible = activeDrawer === 'finder-inspector'
-
-  useEffect(() => {
-    const handleVfsChange = () => setVfsVersion(version => version + 1)
-    window.addEventListener(VFS_CHANGE_EVENT, handleVfsChange)
-    return () => window.removeEventListener(VFS_CHANGE_EVENT, handleVfsChange)
-  }, [])
 
   // Get sidebar state from store
   const isSidebarVisible = useWindowUIStore(state => state.sidebarStates[windowId] ?? true)
@@ -70,20 +93,17 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
   const setSidebarWidth = useWindowUIStore(state => state.setSidebarWidth)
 
   // Get current folder and its contents
-  const currentFolder = useMemo(
-    () => getFolderByPath(navigation.path),
-    [navigation.path, vfsVersion]
-  )
+  const currentPath = findPath(navigation)
+  const currentFolder = getFolderByPath(currentPath)
+  const folderId = getVfsFolderByPath(currentPath)?.id ?? null
+  const { dropProps, isDropTarget } = useFileDrop(folderId)
   const currentItems = currentFolder?.children ?? []
-  const selectedItems = useMemo(
-    () => currentItems.filter(item => selectedIds.has(item.id)),
-    [currentItems, selectedIds]
-  )
+  const selectedItems = currentItems.filter(item => selectedIds.has(item.id))
 
   // Navigation with history tracking
   const navigateTo = useCallback(
     (newPath: string) => {
-      const newState: NavigationState = { path: newPath }
+      const newState = getPlace(newPath)
       // Add to history
       setNavigationHistory(prev => {
         const newHistory = prev.slice(0, historyIndex + 1)
@@ -105,13 +125,15 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
     openDrawer(drawerScope, 'finder-inspector')
   }, [closeDrawer, drawerScope, isInspectorVisible, openDrawer])
 
-  // Drag-and-drop handler (scaffolding only — no VFS mutation)
-  const handleDrop = useCallback(
-    (draggedItem: { id: string; name: string; path: string; type: string }, targetPath: string) => {
-      console.info(`[Finder] Move ${draggedItem.path} → ${targetPath}`)
-    },
-    []
-  )
+  // Dragging one of the selected files takes them all along.
+  const handleDragStart = (event: React.DragEvent, id: string) => {
+    startFileDrag(event, selectedIds.has(id) ? selectedItems.map(item => item.id) : [id])
+  }
+
+  const handleRenamed = (id: string, name: string | null) => {
+    setRenamingId(null)
+    if (name !== null) renameFile(id, name)
+  }
 
   // Context menu handlers
   const handleCopyName = useCallback((item: FileSystemItem) => {
@@ -131,48 +153,6 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
     [drawerScope, isInspectorVisible, openDrawer]
   )
 
-  // Helper to open different file types
-  const openPdf = (url: string, name?: string) => {
-    const docWindow = launchApp('document', {
-      src: url,
-      title: name,
-    })
-    if (docWindow) {
-      requestAnimationFrame(() => focusWindow(docWindow.id))
-    }
-  }
-
-  const openImage = (url: string, name?: string) => {
-    const window = launchApp('preview', {
-      images: [url],
-      initialIndex: 0,
-      title: name,
-    })
-    if (window) {
-      requestAnimationFrame(() => focusWindow(window.id))
-    }
-  }
-
-  const openMarkdown = (url: string, name?: string) => {
-    const mdWindow = launchApp('mdx-viewer', {
-      markdownUrl: url,
-      title: name,
-    })
-    if (mdWindow) {
-      requestAnimationFrame(() => focusWindow(mdWindow.id))
-    }
-  }
-
-  const openSlides = (slug: string, name?: string) => {
-    const slidesWindow = launchApp('slides', {
-      slug,
-      title: name,
-    })
-    if (slidesWindow) {
-      requestAnimationFrame(() => focusWindow(slidesWindow.id))
-    }
-  }
-
   // Handle item open (double-click)
   const handleItemOpen = (item: FileSystemItem) => {
     if (item.type === 'folder') {
@@ -180,30 +160,11 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
       return
     }
 
-    if (!item.url) return
-
-    switch (item.type) {
-      case 'pdf':
-        openPdf(item.url, item.name)
-        break
-      case 'image':
-        openImage(item.url, item.name)
-        break
-      case 'markdown':
-        openMarkdown(item.url, item.name)
-        break
-      case 'presentation': {
-        const slug = item.url.replace('slides://', '')
-        openSlides(slug, item.name)
-        break
-      }
-      default:
-        break
-    }
+    openFile(item)
   }
 
   // Several files open side by side; a folder opens in this window, so only on its own.
-  const handleItemsOpen = (items: FileSystemItem[]) => {
+  const handleItemsOpen = (items: readonly FileSystemItem[]) => {
     for (const item of items) {
       if (items.length === 1 || item.type !== 'folder') handleItemOpen(item)
     }
@@ -211,11 +172,11 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
 
   // Navigate up one level
   const handleNavigateUp = useCallback(() => {
-    if (navigation.path !== '/') {
-      const parentPath = getParentPath(navigation.path)
+    if (currentPath !== '/') {
+      const parentPath = getParentPath(currentPath)
       navigateTo(parentPath)
     }
-  }, [navigation.path, navigateTo])
+  }, [currentPath, navigateTo])
 
   // History navigation
   const handleGoBack = useCallback(() => {
@@ -295,43 +256,78 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
 
   const selectedItem = selectedItems.length === 1 ? selectedItems[0] : undefined
 
+  const commands = getFileCommands({
+    copiedIds,
+    folderId,
+    items: selectedItems,
+    onOpen: handleItemsOpen,
+    onRename: setRenamingId,
+    onSelect: ids => setSelectedIds(new Set(ids)),
+    snapshot: files,
+  })
+
+  const infoCommand: AppCommand = {
+    id: 'get-info',
+    label: 'Get Info',
+    keys: platformCommands.properties,
+    disabled: !selectedItem,
+    run: () => {
+      if (selectedItem) handleGetInfo(selectedItem)
+    },
+  }
+  const copyNameCommand: AppCommand = {
+    id: 'copy-name',
+    label: 'Copy Name',
+    disabled: !selectedItem,
+    run: () => {
+      if (selectedItem) handleCopyName(selectedItem)
+    },
+  }
+  const viewCommands: AppCommand[] = [
+    {
+      id: 'as-icons',
+      label: 'as Icons',
+      checked: viewMode === 'grid',
+      run: () => setViewMode('grid'),
+    },
+    {
+      id: 'as-list',
+      label: 'as List',
+      checked: viewMode === 'list',
+      run: () => setViewMode('list'),
+    },
+  ]
+
   // Finder's commands: the menus, the shortcuts and the command palette all come from here.
   const menus: WindowMenus = [
     {
       id: 'file',
       label: 'File',
       items: [
-        { id: 'new-window', label: 'New Window', keys: 'Mod+N' },
         {
-          id: 'open',
-          label: 'Open',
-          keys: platformCommands.open,
-          disabled: selectedItems.length === 0,
-          run: () => handleItemsOpen(selectedItems),
+          id: 'new-window',
+          label: 'New Window',
+          keys: 'Mod+N',
+          run: () => void launchApp('finder'),
         },
+        commands.newFolder,
+        commands.open,
         closeWindowCommand(windowId),
         'separator',
-        {
-          id: 'get-info',
-          label: 'Get Info',
-          keys: platformCommands.properties,
-          disabled: !selectedItem,
-          run: () => {
-            if (selectedItem) handleGetInfo(selectedItem)
-          },
-        },
+        infoCommand,
+        commands.rename,
+        commands.duplicate,
+        'separator',
+        commands.trash,
+        commands.deleteForever,
+        commands.emptyTrash,
       ],
     },
     {
       id: 'edit',
       label: 'Edit',
       items: [
-        { id: 'undo', label: 'Undo', keys: platformCommands.undo },
-        { id: 'redo', label: 'Redo', keys: platformCommands.redo },
-        'separator',
-        { id: 'cut', label: 'Cut', keys: platformCommands.cut },
-        { id: 'copy', label: 'Copy', keys: platformCommands.copy },
-        { id: 'paste', label: 'Paste', keys: platformCommands.paste },
+        ...getEditMenuItems(commands),
         {
           id: 'select-all',
           label: 'Select All',
@@ -344,18 +340,7 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
       id: 'view',
       label: 'View',
       items: [
-        {
-          id: 'as-icons',
-          label: 'as Icons',
-          checked: viewMode === 'grid',
-          run: () => setViewMode('grid'),
-        },
-        {
-          id: 'as-list',
-          label: 'as List',
-          checked: viewMode === 'list',
-          run: () => setViewMode('list'),
-        },
+        ...viewCommands,
         'separator',
         {
           id: 'show-sidebar',
@@ -395,12 +380,18 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
           id: 'enclosing-folder',
           label: 'Enclosing Folder',
           keys: platformCommands.parentFolder,
-          disabled: navigation.path === '/',
+          disabled: currentPath === '/',
           run: handleNavigateUp,
         },
         'separator',
         { id: 'home', label: 'Home', keys: 'Shift+Mod+H', run: () => navigateTo('/') },
-        { id: 'documents', label: 'Documents', run: () => navigateTo('/Documents') },
+        { id: 'desktop', label: 'Desktop', keys: 'Shift+Mod+D', run: () => navigateTo('/Desktop') },
+        {
+          id: 'documents',
+          label: 'Documents',
+          keys: 'Shift+Mod+O',
+          run: () => navigateTo('/Documents'),
+        },
       ],
     },
   ]
@@ -411,7 +402,7 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
     <div className="relative flex h-full overflow-hidden" ref={containerRef}>
       {/* Sidebar */}
       <FinderSidebar
-        currentPath={navigation.path}
+        currentPath={currentPath}
         isOverlay={isOverlay}
         isVisible={isSidebarVisible}
         onClose={handleCloseSidebar}
@@ -427,7 +418,7 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
         <FinderToolbar
           canGoBack={canGoBack}
           canGoForward={canGoForward}
-          currentPath={navigation.path}
+          currentPath={currentPath}
           isInspectorVisible={isInspectorVisible}
           isSidebarVisible={isSidebarVisible}
           onGoBack={handleGoBack}
@@ -445,33 +436,50 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
           viewportClassName="flex flex-col *:shrink-0 *:grow"
           viewportRef={contentScrollRef}
         >
-          <FinderEmptyContextMenu onSetViewMode={setViewMode} viewMode={viewMode}>
-            {viewMode === 'grid' ? (
-              <FileGridView
-                items={currentItems}
-                onCopyName={handleCopyName}
-                onDrop={handleDrop}
-                onGetInfo={handleGetInfo}
-                onOpen={handleItemsOpen}
-                onSelectedIdsChange={setSelectedIds}
-                selectedIds={selectedIds}
-              />
-            ) : (
-              <FileListView
-                items={currentItems}
-                onCopyName={handleCopyName}
-                onDrop={handleDrop}
-                onGetInfo={handleGetInfo}
-                onOpen={handleItemsOpen}
-                onSelectedIdsChange={setSelectedIds}
-                selectedIds={selectedIds}
-              />
-            )}
+          <FinderEmptyContextMenu
+            items={
+              folderId === VFS_TRASH_ID
+                ? getFolderContextMenu(commands, folderId)
+                : [...getFolderContextMenu(commands, folderId), 'separator', ...viewCommands]
+            }
+            onOpen={() => setSelectedIds(new Set())}
+          >
+            <div
+              {...dropProps}
+              className={cn(
+                'flex min-h-full flex-col *:grow',
+                isDropTarget && 'outline-ring outline-2 -outline-offset-2 outline-solid'
+              )}
+            >
+              {viewMode === 'grid' ? (
+                <FileGridView
+                  items={currentItems}
+                  getMenu={() => getFileContextMenu(commands, [infoCommand, copyNameCommand])}
+                  onDragStart={handleDragStart}
+                  onRenamed={handleRenamed}
+                  renamingId={renamingId}
+                  onOpen={handleItemsOpen}
+                  onSelectedIdsChange={setSelectedIds}
+                  selectedIds={selectedIds}
+                />
+              ) : (
+                <FileListView
+                  items={currentItems}
+                  getMenu={() => getFileContextMenu(commands, [infoCommand, copyNameCommand])}
+                  onDragStart={handleDragStart}
+                  onRenamed={handleRenamed}
+                  renamingId={renamingId}
+                  onOpen={handleItemsOpen}
+                  onSelectedIdsChange={setSelectedIds}
+                  selectedIds={selectedIds}
+                />
+              )}
+            </div>
           </FinderEmptyContextMenu>
         </WindowScrollArea>
 
         {/* Fixed Status Bar */}
-        <FinderStatusBar currentPath={navigation.path} itemCount={currentItems.length} />
+        <FinderStatusBar currentPath={currentPath} itemCount={currentItems.length} />
       </div>
       <WindowDrawer
         description="Selected item metadata and quick actions."
@@ -486,7 +494,7 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
         title="Inspector"
       >
         <WindowDrawerContent>
-          <FinderInspector items={selectedItems} path={navigation.path} />
+          <FinderInspector items={selectedItems} path={currentPath} />
         </WindowDrawerContent>
         <WindowDrawerFooter>
           <Button onClick={() => closeDrawer(drawerScope)} size="sm" tone="muted" variant="ghost">

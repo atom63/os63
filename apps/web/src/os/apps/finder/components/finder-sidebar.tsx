@@ -7,7 +7,9 @@ import {
   WindowSidebar,
 } from '@/os/components/window'
 import type { IconName } from '@atom63/icons/icons'
-import { getSidebarFolders } from '../file-system'
+import { useFileDrop } from '@/os/files/file-drag'
+import { cn } from '@atom63/os63/windowing'
+import { type FileSystemItem, getSidebarFolders } from '../file-system'
 import { getVirtualFolderByPath } from '../virtual-folder-registry'
 
 interface FinderSidebarProps {
@@ -83,16 +85,35 @@ export function FinderSidebar({
       <WindowScrollArea viewportRef={sidebarScrollRef}>
         <SidebarSection title="Locations">
           {rootFolders.map(folder => (
-            <SidebarItem
-              icon={getFolderIcon(folder)}
-              isSelected={currentPath === folder.path || currentPath.startsWith(`${folder.path}/`)}
-              key={folder.id}
-              label={folder.name}
-              onClick={() => handleItemClick(folder.path)}
-            />
+            <SidebarPlace folder={folder} key={folder.id}>
+              <SidebarItem
+                icon={getFolderIcon(folder)}
+                isSelected={
+                  currentPath === folder.path || currentPath.startsWith(`${folder.path}/`)
+                }
+                label={folder.name}
+                onClick={() => handleItemClick(folder.path)}
+              />
+            </SidebarPlace>
           ))}
         </SidebarSection>
       </WindowScrollArea>
     </WindowSidebar>
+  )
+}
+
+/** A place in the sidebar takes the files that are dropped on it. */
+function SidebarPlace({ children, folder }: { children: React.ReactNode; folder: FileSystemItem }) {
+  const { dropProps, isDropTarget } = useFileDrop(folder.appId ? null : folder.id)
+  return (
+    <div
+      {...dropProps}
+      className={cn(
+        'rounded-sm',
+        isDropTarget && 'outline-ring outline-2 -outline-offset-2 outline-solid'
+      )}
+    >
+      {children}
+    </div>
   )
 }

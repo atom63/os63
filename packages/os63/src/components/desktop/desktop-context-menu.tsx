@@ -26,6 +26,8 @@ import { useDesktopItemsStore } from '../../stores/desktop-items-store'
 import { clearOs63ShellStorage } from '../../stores/shell-reset'
 import { getAllWidgets, isDesktopWidget } from '../../widgets/registry'
 import { useWindowManager } from '../../windowing'
+import { AppContextMenuItems } from '../files/app-context-menu-items'
+import { desktopFileActions } from './use-desktop-menus'
 
 interface DesktopContextMenuProps {
   children: React.ReactNode
@@ -33,7 +35,7 @@ interface DesktopContextMenuProps {
 
 export function DesktopContextMenu({ children }: DesktopContextMenuProps) {
   const [showRefreshDialog, setShowRefreshDialog] = useState(false)
-  const { theme, wallpaperConfig } = useOs63()
+  const { desktopFiles, theme, wallpaperConfig } = useOs63()
   const launchApp = useWindowManager(state => state.launchApp)
   const addWidgetInstance = useDesktopItemsStore(state => state.addWidgetInstance)
 
@@ -76,6 +78,13 @@ export function DesktopContextMenu({ children }: DesktopContextMenuProps) {
       <ContextMenu>
         <ContextMenuTrigger render={children as React.ReactElement} />
         <ContextMenuContent className="w-56">
+          {desktopFiles && (
+            <>
+              <AppContextMenuItems items={desktopFiles.getDesktopMenu(desktopFileActions)} />
+              <ContextMenuSeparator />
+            </>
+          )}
+
           {/* Add Widget submenu */}
           {desktopWidgets.length > 0 && (
             <ContextMenuSub>

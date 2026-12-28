@@ -1,6 +1,7 @@
 import { isAppPutAway } from '@/config/apps.metadata'
 import { getAllSlideDecks } from '@/os/apps/slides/slides-content'
 import {
+  getSystemFiles,
   getVfsFolderByPath,
   listVfsSidebarFolders,
   type VfsFileType,
@@ -49,24 +50,10 @@ if (!isAppPutAway('slides')) {
   })
 }
 
-// Pictures that come with the system. They are added when the folder is read, never saved, so the
-// files people have in Pictures stay as they are.
-const systemPictures: FileSystemItem[] = [
-  { id: 'daybreak-light', name: 'Daybreak Light.webp', file: 'atom63-daybreak-light.webp' },
-  { id: 'daybreak-dark', name: 'Daybreak Dark.webp', file: 'atom63-daybreak-dark.webp' },
-].map(({ id, name, file }) => ({
-  id: `system-picture-${id}`,
-  modified: '2026-12-27',
-  name,
-  path: `/Pictures/${name}`,
-  thumbnail: `/wallpaper/abstract/${file}`,
-  type: 'image',
-  url: `/wallpaper/abstract/${file}`,
-}))
-
-function withSystemPictures(item: FileSystemItem): FileSystemItem {
-  if (item.path !== '/Pictures') return item
-  return { ...item, children: [...(item.children ?? []), ...systemPictures] }
+function withSystemFiles(item: FileSystemItem): FileSystemItem {
+  const systemFiles = getSystemFiles(item.path)
+  if (systemFiles.length === 0) return item
+  return { ...item, children: [...(item.children ?? []), ...systemFiles] }
 }
 
 /**
@@ -95,10 +82,10 @@ export function getFolderByPath(path: string): FileSystemItem | null {
     }))
     return {
       ...folder,
-      children: [...virtualItems, ...(folder.children ?? []).map(withSystemPictures)],
+      children: [...virtualItems, ...(folder.children ?? []).map(withSystemFiles)],
     }
   }
-  return folder && withSystemPictures(folder)
+  return folder && withSystemFiles(folder)
 }
 
 /**

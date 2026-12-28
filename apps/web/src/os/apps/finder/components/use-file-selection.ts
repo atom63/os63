@@ -11,6 +11,18 @@ interface UseFileSelectionOptions {
   selectedIds: ReadonlySet<string>
 }
 
+/** Gives a file the focus back after its name was edited. */
+export function focusFile(list: HTMLElement | null, id: string): void {
+  requestAnimationFrame(() => {
+    const active = document.activeElement
+    // The person already pressed something else.
+    if (active !== document.body && !list?.contains(active)) return
+    list
+      ?.querySelector<HTMLElement>(`[data-file-id="${CSS.escape(id)}"]`)
+      ?.focus({ preventScroll: true })
+  })
+}
+
 const LIST_KEYS = new Set(['ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'End', 'Home'])
 
 /** Selecting files with the habits of the chosen system, for as long as the window is in front. */

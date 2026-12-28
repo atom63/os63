@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { getMaxGridColumns, getMaxGridRows } from '../core/constants/desktop-grid'
 import { registerWidgets } from '../widgets/registry'
 import type { WidgetDefinition } from '../widgets/types'
 import { loadCatalogOrder } from './catalog-order-storage'
-import { useDesktopItemsStore } from './desktop-items-store'
+import { getFileItemId, useDesktopItemsStore } from './desktop-items-store'
 
 // jsdom provides globalThis.localStorage as a stub object without setItem/getItem.
 // Replace it with an in-memory implementation so storage helpers work in tests.
@@ -272,5 +273,53 @@ describe('removeUnregisteredWidgets', () => {
     removeUnregisteredWidgets()
 
     expect([...useDesktopItemsStore.getState().items.keys()]).toEqual(['desktop-notes', kept?.id])
+  })
+})
+
+describe('files on the desktop', () => {
+  const place = (fileId: string) =>
+    useDesktopItemsStore.getState().items.get(getFileItemId(fileId))?.position
+
+  it('gives new files places from the top right down, and forgets files that are gone', () => {
+    const { syncFiles } = useDesktopItemsStore.getState()
+    syncFiles(['a', 'b'])
+    const first = place('a')
+    expect(first?.y).toBe(0)
+    expect(place('b')).toEqual({ x: first?.x, y: 1 })
+    syncFiles(['b'])
+    expect(place('a')).toBeUndefined()
+    expect(place('b')).toEqual({ x: first?.x, y: 1 })
+  })
+
+  it('puts a file back where it was when it returns', () => {
+    const { placeFile, syncFiles } = useDesktopItemsStore.getState()
+    syncFiles(['c'])
+    placeFile('c', { x: 1, y: 2 })
+    expect(place('c')).toEqual({ x: 1, y: 2 })
+    syncFiles([])
+    syncFiles(['c'])
+    expect(place('c')).toEqual({ x: 1, y: 2 })
+  })
+
+  it('still sets up a first desktop that already has files', () => {
+    const { initializeDefaults, syncFiles } = useDesktopItemsStore.getState()
+    syncFiles(['d'])
+    initializeDefaults([{ appId: 'finder', id: 'app', position: { x: 0, y: 0 }, type: 'app' }])
+    expect(useDesktopItemsStore.getState().items.has('app')).toBe(true)
+    expect(place('d')).toBeDefined()
+    initializeDefaults([{ appId: 'notes', id: 'later', position: { x: 0, y: 1 }, type: 'app' }])
+    expect(useDesktopItemsStore.getState().items.has('later')).toBe(false)
+  })
+
+  it('shows a file that had no room as soon as there is some', () => {
+    const { syncFiles } = useDesktopItemsStore.getState()
+    const cells = getMaxGridColumns() * getMaxGridRows()
+    const ids = Array.from({ length: cells + 1 }, (_, index) => `full-${index}`)
+    const isHidden = () =>
+      useDesktopItemsStore.getState().items.get(getFileItemId(`full-${cells}`))?.hidden
+    syncFiles(ids)
+    expect(isHidden()).toBe(true)
+    syncFiles(ids.slice(1))
+    expect(isHidden()).toBe(false)
   })
 })

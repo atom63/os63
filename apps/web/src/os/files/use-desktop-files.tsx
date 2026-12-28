@@ -1,0 +1,106 @@
+import { useVfs } from '@/services/use-vfs'
+import { VFS_DESKTOP_ID, type VfsItem } from '@/services/vfs'
+import type { DesktopFileActions, DesktopFilesConfig } from '@atom63/os63'
+import { useWindowManager } from '@atom63/os63/windowing/components'
+import type { AppCommand } from '@atom63/ui-react/desktop'
+import { useMemo } from 'react'
+import {
+  type FileCommands,
+  getEditMenuItems,
+  getFileCommands,
+  getFileContextMenu,
+  getFolderContextMenu,
+  openFile,
+  renameFile,
+  useFileActions,
+} from './file-actions'
+import { dropFiles, endFileDrag, getFileDropEffect, startFileDrag } from './file-drag'
+import { FileIcon } from './file-icon'
+
+const goTo = (id: string, label: string, path: string, keys?: string): AppCommand => ({
+  id,
+  keys,
+  label,
+  run: () => void useWindowManager.getState().launchApp('finder', { path }),
+})
+
+/** The files in Finder's Desktop folder, as the desktop shows them, with Finder's commands. */
+export function useDesktopFiles(): DesktopFilesConfig {
+  const snapshot = useVfs()
+  const copiedIds = useFileActions(state => state.copiedIds)
+  const items = useMemo(
+    () => snapshot.root.children?.find(({ id }) => id === VFS_DESKTOP_ID)?.children ?? [],
+    [snapshot.root]
+  )
+  const files = useMemo(
+    () =>
+      items.map(item => ({
+        icon: <FileIcon item={item} />,
+        id: item.id,
+        isFolder: item.type === 'folder',
+        name: item.name,
+      })),
+    [items]
+  )
+
+  return useMemo(() => {
+    const find = (id: string | null): VfsItem | undefined => items.find(item => item.id === id)
+    const getCommands = (id: string | null, { rename }: DesktopFileActions): FileCommands => {
+      const item = find(id)
+      return getFileCommands({
+        copiedIds,
+        folderId: VFS_DESKTOP_ID,
+        items: item ? [item] : [],
+        onOpen: opened => opened.forEach(openFile),
+        onRename: rename,
+        onSelect: () => {},
+        snapshot,
+      })
+    }
+    return {
+      files,
+      getDesktopMenu: actions => getFolderContextMenu(getCommands(null, actions), VFS_DESKTOP_ID),
+      getDropEffect: (event, folderId) => getFileDropEffect(event, folderId ?? VFS_DESKTOP_ID),
+      getFileMenu: (fileId, actions) => getFileContextMenu(getCommands(fileId, actions)),
+      getMenus: (selectedId, actions) => {
+        const commands = getCommands(selectedId, actions)
+        return [
+          {
+            id: 'file',
+            items: [
+              goTo('new-window', 'New Finder Window', '/', 'Mod+N'),
+              commands.newFolder,
+              commands.open,
+              'separator',
+              commands.rename,
+              commands.duplicate,
+              'separator',
+              commands.trash,
+              commands.emptyTrash,
+            ],
+            label: 'File',
+          },
+          { id: 'edit', items: getEditMenuItems(commands), label: 'Edit' },
+          {
+            id: 'go',
+            items: [
+              goTo('home', 'Home', '/', 'Shift+Mod+H'),
+              goTo('desktop', 'Desktop', '/Desktop', 'Shift+Mod+D'),
+              goTo('documents', 'Documents', '/Documents', 'Shift+Mod+O'),
+              goTo('trash', 'Trash', '/Trash'),
+            ],
+            label: 'Go',
+          },
+        ]
+      },
+      onDragEnd: endFileDrag,
+      onDragStart: (event, fileId) => startFileDrag(event, [fileId]),
+      onDrop: (event, folderId) => dropFiles(event, folderId ?? VFS_DESKTOP_ID),
+      onOpen: fileId => {
+        const item = find(fileId)
+        if (item) openFile(item)
+      },
+      onRename: renameFile,
+    }
+  }, [copiedIds, files, items, snapshot])
+}

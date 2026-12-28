@@ -5,6 +5,8 @@ import { defaultDesktopItems } from '@/config/desktop-defaults'
 import { defaultWidgetCatalogOrder, widgets } from '@/config/widgets'
 import { useTheme } from '@/contexts/theme-context'
 import { Wallpaper, WallpaperTintOverlay } from '@/os/apps/settings/appearance/wallpaper'
+import { FileDialogs } from '@/os/files/file-dialogs'
+import { useDesktopFiles } from '@/os/files/use-desktop-files'
 import useOs63RootAttributes from '@/os/root-attributes'
 import '@/stores/location-store'
 import { usePersonalizationStore } from '@/stores/personalization-store'
@@ -85,6 +87,7 @@ export function Os63DesktopShell({ routeLaunch }: Os63DesktopShellProps) {
   const colorScheme = isDark ? 'dark' : 'light'
   const wallpaperSrc = getCurrentWallpaperSrc(colorScheme)
   const wallpaperTone = useImageTopTone(wallpaperSrc)
+  const desktopFiles = useDesktopFiles()
 
   useOs63RootAttributes({
     colorScheme,
@@ -99,6 +102,7 @@ export function Os63DesktopShell({ routeLaunch }: Os63DesktopShellProps) {
       apps={apps}
       defaultDesktopItems={defaultDesktopItems}
       desktopAppId="finder"
+      desktopFiles={desktopFiles}
       defaultWidgetCatalogOrder={[...defaultWidgetCatalogOrder]}
       iconStyle={iconStyle}
       iconTheme={iconTheme}
@@ -135,6 +139,7 @@ export function Os63DesktopShell({ routeLaunch }: Os63DesktopShellProps) {
         ]}
       />
       <ShellOrchestrator />
+      <FileDialogs />
       {routeLaunch ? <RouteLaunchEffect request={routeLaunch} /> : null}
     </Os63Provider>
   )

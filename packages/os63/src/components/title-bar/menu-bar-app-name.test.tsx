@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Os63Provider } from '../../provider'
@@ -73,6 +73,15 @@ describe('MenuBarAppName', () => {
     expect(screen.getByRole('button', { name: 'Finder' })).toBeTruthy()
     await userEvent.click(screen.getByRole('menuitem', { name: 'File' }))
     await userEvent.click(await screen.findByRole('menuitem', { name: 'New Finder Window' }))
+    expect(useWindowManager.getState().windows.size).toBe(1)
+  })
+
+  it('goes back to the menus of the desktop when the desktop comes in front', () => {
+    setViewportWidth(1280)
+    renderMenuBar()
+    expect(screen.queryByRole('menuitem', { name: 'File' })).toBeNull()
+    act(() => useWindowManager.getState().focusDesktop())
+    expect(screen.getByRole('menuitem', { name: 'File' })).toBeTruthy()
     expect(useWindowManager.getState().windows.size).toBe(1)
   })
 })

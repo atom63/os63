@@ -14,6 +14,7 @@ import {
   pixelToGrid,
 } from '../../../core/constants/desktop-grid'
 import { useIsMobile } from '../../../core/hooks/use-mobile'
+import { useOs63 } from '../../../provider'
 import { useDesktopItemsStore } from '../../../stores/desktop-items-store'
 import { useWindowManager } from '../../../windowing'
 import { useWindowConstraintArea } from '../../../windowing/core/hooks/use-window-constraint-area'
@@ -25,9 +26,16 @@ import {
   useWidgetDnd,
 } from '../widgets'
 import { DesktopItem } from './desktop-item'
-import { AppIcon, StackIcon } from './icons'
+import { AppIcon, FileIcon, StackIcon } from './icons'
 import type { DesktopItemPosition, DesktopItemSize, DesktopItem as DesktopItemType } from './types'
-import { getItemSize, getWidgetGridSize, isAppItem, isStackItem, isWidgetItem } from './types'
+import {
+  getItemSize,
+  getWidgetGridSize,
+  isAppItem,
+  isFileItem,
+  isStackItem,
+  isWidgetItem,
+} from './types'
 
 interface DropPreview {
   isValid: boolean
@@ -66,6 +74,7 @@ export function DesktopItemsLayer() {
   const reorderCatalog = useDesktopItemsStore(state => state.reorderCatalog)
   const getOrderedCatalogIds = useDesktopItemsStore(state => state.getOrderedCatalogIds)
   const itemsMap = useDesktopItemsStore(state => state.items)
+  const selectedItemId = useDesktopItemsStore(state => state.selectedItemId)
   const apps = useWindowManager(state => state.apps)
   const isMobile = useIsMobile()
   const { insets } = useWindowConstraintArea()
@@ -81,6 +90,7 @@ export function DesktopItemsLayer() {
     return allItems.filter(item => {
       // Always exclude hidden items
       if (item.hidden) return false
+      if (item.type === 'file') return true
       // An icon of an app that is put away stays saved and shows again with the app
       if (item.type !== 'widget' && !apps.has(item.appId)) return false
       // On mobile, exclude widgets (they're in the drawer)
@@ -222,6 +232,70 @@ export function DesktopItemsLayer() {
     [clearSelection]
   )
 
+  // Files are dragged with the browser's own drag and drop, so they can go to and come from windows.
+  const { desktopFiles } = useOs63()
+  const files = useMemo(
+    () => new Map((desktopFiles?.files ?? []).map(file => [file.id, file])),
+    [desktopFiles?.files]
+  )
+  const placeFile = useDesktopItemsStore(state => state.placeFile)
+  const syncFiles = useDesktopItemsStore(state => state.syncFiles)
+  const selectItem = useDesktopItemsStore(state => state.selectItem)
+  const focusDesktop = useWindowManager(state => state.focusDesktop)
+  const draggedFile = useRef<{ grab: { x: number; y: number }; id: string } | null>(null)
+
+  // A file that leaves the desktop takes its icon along, and then no drag end comes. The next drag
+  // starts afresh, before the icon it starts on notes itself.
+  useEffect(() => {
+    const forget = () => {
+      draggedFile.current = null
+    }
+    window.addEventListener('dragstart', forget, true)
+    return () => window.removeEventListener('dragstart', forget, true)
+  }, [])
+
+  /** The cell a dropped file goes to: where its icon is, or the pointer for one from a window. */
+  const getDropCell = (event: React.DragEvent) => {
+    const bounds = event.currentTarget.getBoundingClientRect()
+    const half = DESKTOP_GRID.CELL_SIZE / 2
+    const grab = draggedFile.current?.grab ?? { x: half, y: half }
+    return pixelToGrid(event.clientX - bounds.left - grab.x, event.clientY - bounds.top - grab.y)
+  }
+
+  const handleFileDragOver = (event: React.DragEvent) => {
+    // A folder on the desktop takes them.
+    if (event.defaultPrevented) return
+    const effect = desktopFiles?.getDropEffect(event, null)
+    if (!effect && !draggedFile.current) return
+    event.preventDefault()
+    event.dataTransfer.dropEffect = effect ?? 'move'
+  }
+
+  const handleFileDrop = (event: React.DragEvent) => {
+    if (!desktopFiles || event.defaultPrevented) return
+    const cell = getDropCell(event)
+    if (desktopFiles.getDropEffect(event, null)) {
+      event.preventDefault()
+      newFileCell.current = cell
+      desktopFiles.onDrop(event, null)
+      return
+    }
+    if (!draggedFile.current) return
+    event.preventDefault()
+    placeFile(draggedFile.current.id, cell)
+  }
+
+  // Runs before the desktop's own effect places the files that came some other way.
+  const newFileCell = useRef<DesktopItemPosition | null>(null)
+  useEffect(() => {
+    if (!newFileCell.current || !desktopFiles) return
+    syncFiles(
+      desktopFiles.files.map(file => file.id),
+      newFileCell.current
+    )
+    newFileCell.current = null
+  }, [desktopFiles, syncFiles])
+
   // gridToPixel called once per dropPreview change instead of twice inline
   const dropPreviewStyle = useMemo(() => {
     if (!dropPreview) return null
@@ -240,6 +314,7 @@ export function DesktopItemsLayer() {
 
   return (
     /* Desktop items container - excludes title bar and dock areas */
+    // eslint-disable-next-line jsx-a11y/interactive-supports-focus -- its options take the focus
     <div
       aria-label="Desktop items"
       className="duration-normal ease-emphasized pointer-events-auto absolute inset-x-0 transition-all motion-reduce:transition-none"
@@ -249,7 +324,15 @@ export function DesktopItemsLayer() {
           clearSelection()
         }
       }}
-      onMouseDown={handleDesktopClick}
+      onDragOver={handleFileDragOver}
+      onDrop={handleFileDrop}
+      onMouseDown={event => {
+        handleDesktopClick(event)
+        // A drop that was called off in a dialog leaves no place for the next file.
+        newFileCell.current = null
+        // A press on a widget is for the widget; the desktop comes in front for its own items.
+        if (event.target === event.currentTarget) focusDesktop()
+      }}
       ref={containerRef}
       role="listbox"
       style={{
@@ -270,9 +353,36 @@ export function DesktopItemsLayer() {
         />
       )}
 
-      {items.map(item => (
-        <DesktopItem item={item} key={item.id} />
-      ))}
+      {items.map(item => {
+        if (!isFileItem(item)) return <DesktopItem item={item} key={item.id} />
+        const file = files.get(item.fileId)
+        if (!file || !desktopFiles) return null
+        const { x, y } = gridToPixel(item.position.x, item.position.y)
+        return (
+          // eslint-disable-next-line atom63/no-inline-style -- its cell on the grid
+          <div className="absolute" key={item.id} style={{ left: x, top: y }}>
+            <FileIcon
+              config={desktopFiles}
+              file={file}
+              isSelected={selectedItemId === item.id}
+              onDragEnd={() => {
+                draggedFile.current = null
+              }}
+              onDragStart={event => {
+                const box = event.currentTarget.getBoundingClientRect()
+                draggedFile.current = {
+                  grab: { x: event.clientX - box.left, y: event.clientY - box.top },
+                  id: file.id,
+                }
+              }}
+              onSelect={() => {
+                selectItem(item.id)
+                focusDesktop()
+              }}
+            />
+          </div>
+        )
+      })}
     </div>
   )
 }
