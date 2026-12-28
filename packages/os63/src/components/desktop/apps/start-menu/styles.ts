@@ -1,4 +1,4 @@
-import { cn } from '../../../core/cn'
+import { cn } from '../../../../core/cn'
 
 export const appCenterListItemClass = cn(
   'flex min-h-12 min-w-0 items-center gap-3 rounded-lg px-2.5 py-2 text-start text-sm',

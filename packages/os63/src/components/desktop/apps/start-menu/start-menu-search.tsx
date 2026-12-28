@@ -1,9 +1,9 @@
 import { Icons } from '@atom63/icons/icons'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@atom63/ui-react'
 import type { RefObject } from 'react'
-import { cn } from '../../../core/cn'
+import { cn } from '../../../../core/cn'
 
-interface AppsSearchProps {
+interface StartMenuSearchProps {
   className?: string
   inputRef: RefObject<HTMLInputElement | null>
   onQueryChange: (query: string) => void
@@ -11,13 +11,13 @@ interface AppsSearchProps {
   query: string
 }
 
-export function AppsSearch({
+export function StartMenuSearch({
   className,
   inputRef,
   onQueryChange,
   onSubmit,
   query,
-}: AppsSearchProps) {
+}: StartMenuSearchProps) {
   return (
     <InputGroup
       className={cn('bg-background/60 min-w-0 rounded-full', className)}

@@ -43,12 +43,14 @@ interface SearchText {
   text: string
 }
 
+type Findable = Pick<SearchItem, 'keywords' | 'title'>
+
 // Letters are folded once an item, not once a key: a note can be long.
-const searchTexts = new WeakMap<SearchItem, SearchText>()
+const searchTexts = new WeakMap<Findable, SearchText>()
 
 const getParts = (text: string) => text.split(/[^\p{L}\p{N}]+/u)
 
-function getSearchText(item: SearchItem): SearchText {
+function getSearchText(item: Findable): SearchText {
   const known = searchTexts.get(item)
   if (known) return known
   const name = foldText(item.title)
@@ -61,7 +63,7 @@ function getSearchText(item: SearchItem): SearchText {
 const isShort = (word: string) => /^[\p{Script=Latin}\p{N}]{1,2}$/u.test(word)
 
 /** How well an item fits, from 0 for not at all to 5 for the title itself. */
-function getScore(item: SearchItem, words: readonly string[]): number {
+function getScore(item: Findable, words: readonly string[]): number {
   const { name, nameParts, text } = getSearchText(item)
   const phrase = words.join(' ')
   if (name === phrase) return 5
@@ -79,20 +81,23 @@ function getScore(item: SearchItem, words: readonly string[]): number {
     : 0
 }
 
+/** What a query finds, the best fit first. Equal fits keep the order of `items`. */
+export function findItems<Item extends Findable>(items: readonly Item[], query: string): Item[] {
+  const words = getSearchWords(query)
+  if (words.length === 0) return []
+  return items
+    .map(item => ({ item, score: getScore(item, words) }))
+    .filter(({ score }) => score > 0)
+    .sort((a, b) => b.score - a.score)
+    .map(({ item }) => item)
+}
+
 /**
  * What a query finds: the best fit first, on its own, then the rest under their headings, in the order
  * the headings first appear in `items`.
  */
 export function searchItems(items: readonly SearchItem[], query: string): SearchItemGroup[] {
-  const words = getSearchWords(query)
-  if (words.length === 0) return []
-  const found = items
-    .map(item => ({ item, score: getScore(item, words) }))
-    .filter(({ score }) => score > 0)
-    // A stable sort, so equal fits keep the order of `items`.
-    .sort((a, b) => b.score - a.score)
-    .map(({ item }) => item)
-  const [topHit, ...rest] = found
+  const [topHit, ...rest] = findItems(items, query)
   if (!topHit) return []
   const labels = new Set(items.map(({ group }) => group))
   return [

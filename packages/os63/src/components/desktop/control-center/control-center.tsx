@@ -1,7 +1,7 @@
 import { type IconName, Icons } from '@atom63/icons/icons'
 import { Slider } from '@atom63/ui-react'
 import { motion } from 'motion/react'
-import { type KeyboardEvent, type ReactNode, useEffect, useRef } from 'react'
+import { type KeyboardEvent, type ReactNode, useRef } from 'react'
 import { cn } from '../../../core/cn'
 import { useBattery } from '../../../core/hooks/use-battery'
 import { useIsOnline } from '../../../core/hooks/use-connection'
@@ -12,6 +12,7 @@ import {
   useQuickSettingsStore,
 } from '../../../stores/quick-settings-store'
 import { FlyoutPanel } from '../flyout-panel/flyout-panel'
+import { useFocusWhileOpen } from '../flyout-panel/use-focus-while-open'
 
 /** Each control is a piece of glass of its own, over whatever is behind it. */
 const GLASS =
@@ -126,23 +127,9 @@ function SliderTile({ children, label }: { children: ReactNode; label: string })
   )
 }
 
-/** Takes the keyboard while it is open, and gives it back to where it was. */
-function useFocusWhileOpen() {
-  const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const before = document.activeElement
-    ref.current?.focus({ preventScroll: true })
-    return () => {
-      // The focus went with the panel. If it is somewhere else, the person moved it.
-      const isLost = document.activeElement === document.body
-      if (isLost && before instanceof HTMLElement) before.focus({ preventScroll: true })
-    }
-  }, [])
-  return ref
-}
-
 function Controls({ onClose }: { onClose: () => void }) {
-  const ref = useFocusWhileOpen()
+  const ref = useRef<HTMLDivElement>(null)
+  useFocusWhileOpen(ref)
   const { theme } = useOs63()
   const isOnline = useIsOnline()
   const battery = useBattery()

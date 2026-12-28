@@ -5,10 +5,10 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@atom63/ui-react'
-import { useShellSession } from '../../../stores/shell-session-store'
+import { useShellSession } from '../../../../stores/shell-session-store'
 import { appCenterIconButtonClass } from './styles'
 
-export function AppsFooter() {
+export function StartMenuFooter() {
   const lock = useShellSession(state => state.lock)
   const reboot = useShellSession(state => state.reboot)
 

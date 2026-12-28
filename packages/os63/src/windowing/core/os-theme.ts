@@ -17,14 +17,8 @@ export interface OsLauncherBehavior {
 }
 
 export interface OsAppCenterBehavior {
-  defaultView: 'category' | 'grid' | 'list'
-  showAllApps: boolean
-  showPinned: boolean
-  showRecommended: boolean
-  showSearch: boolean
   triggerPlacement: 'dock' | 'taskbar-start'
   variant: 'apps' | 'start-menu'
-  width: 'compact' | 'menu' | 'wide'
 }
 
 export interface OsSystemBehavior {
@@ -69,14 +63,8 @@ export const OS_SYSTEM_REGISTRY = {
       'macOS-style shell architecture with floating Dock, Apps, and traffic-light controls.',
     behavior: {
       appCenter: {
-        defaultView: 'category',
-        showAllApps: true,
-        showPinned: true,
-        showRecommended: false,
-        showSearch: true,
         triggerPlacement: 'dock',
         variant: 'apps',
-        width: 'wide',
       },
       controlSide: 'left',
       dockPresence: 'floating',
@@ -107,14 +95,8 @@ export const OS_SYSTEM_REGISTRY = {
     description: 'Windows-style shell architecture with taskbar, Start menu, and caption controls.',
     behavior: {
       appCenter: {
-        defaultView: 'grid',
-        showAllApps: true,
-        showPinned: true,
-        showRecommended: true,
-        showSearch: true,
         triggerPlacement: 'taskbar-start',
         variant: 'start-menu',
-        width: 'menu',
       },
       controlSide: 'right',
       dockPresence: 'taskbar',

@@ -1,24 +1,26 @@
-import type { OsAppCenterBehavior } from '../../../windowing/core/os-theme'
-import type { AppDefinition, RecentDocumentEntry } from '../../../windowing/core/types'
-import { AppsIcon } from './apps-icon'
+import { getElementLaunchOrigin } from '../../../../windowing'
+import type {
+  AppDefinition,
+  LaunchOriginRect,
+  RecentDocumentEntry,
+} from '../../../../windowing/core/types'
+import { AppsIcon } from '../apps-icon'
 import { appCenterListItemClass } from './styles'
-import { resolveAppIconName } from './utils'
+import { resolveAppIconName } from '../utils'
 
-interface AppsRecommendedProps {
+interface StartMenuRecommendedProps {
   apps: AppDefinition[]
-  behavior: OsAppCenterBehavior
   documents: RecentDocumentEntry[]
-  onLaunchApp: (app: AppDefinition, event: React.MouseEvent<HTMLButtonElement>) => void
+  onLaunchApp: (app: AppDefinition, launchOrigin?: LaunchOriginRect) => void
   onLaunchDocument: (appId: string) => void
 }
 
-export function AppsRecommended({
+export function StartMenuRecommended({
   apps,
-  behavior,
   documents,
   onLaunchApp,
   onLaunchDocument,
-}: AppsRecommendedProps) {
+}: StartMenuRecommendedProps) {
   return (
     <div
       className="grid grid-cols-1 gap-2 sm:grid-cols-2"
@@ -31,14 +33,12 @@ export function AppsRecommended({
           data-launch-origin-source="app-center"
           data-slot="os-app-center-recommended-item"
           key={`recent-app-${app.id}`}
-          onClick={event => onLaunchApp(app, event)}
+          onClick={event =>
+            onLaunchApp(app, getElementLaunchOrigin(event.currentTarget, 'app-center'))
+          }
           type="button"
         >
-          <AppsIcon
-            appId={app.id}
-            iconName={resolveAppIconName(app.icon)}
-            variant={behavior.variant}
-          />
+          <AppsIcon appId={app.id} iconName={resolveAppIconName(app.icon)} variant="start-menu" />
           <span className="min-w-0 flex-1">
             <span
               className="block truncate text-[0.8125rem] leading-5 font-medium"
@@ -63,7 +63,7 @@ export function AppsRecommended({
           onClick={() => onLaunchDocument(document.appId)}
           type="button"
         >
-          <AppsIcon appId={document.appId} iconName="appDocument" variant={behavior.variant} />
+          <AppsIcon appId={document.appId} iconName="appDocument" variant="start-menu" />
           <span className="min-w-0 flex-1">
             <span
               className="block truncate text-[0.8125rem] leading-5 font-medium"
