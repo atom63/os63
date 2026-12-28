@@ -1,6 +1,7 @@
 import fc from 'fast-check'
-import { afterEach, expect, it, vi } from 'vitest'
-import handler from './completions.js'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+
+let handler
 
 function createResponse() {
   return {
@@ -16,7 +17,14 @@ const headers = { host: 'os.example', origin: 'https://os.example' }
 
 const optional = arbitrary => fc.option(arbitrary, { nil: undefined })
 
+// The rate limit counts in module memory: every test starts with a fresh server instance.
+beforeEach(async () => {
+  vi.resetModules()
+  handler = (await import('./completions.js')).default
+})
+
 afterEach(() => {
+  vi.useRealTimers()
   vi.unstubAllEnvs()
   vi.unstubAllGlobals()
 })
@@ -40,13 +48,18 @@ it('#337 the OS63 chat proxy never forwards max_tokens or an unasked temperature
         { requiredKeys: [] }
       ),
       fc.boolean(),
-      async (fields, asString) => {
+      fc.ipV4(),
+      async (fields, asString, visitor) => {
         const provider = vi.fn().mockResolvedValue(new Response('', { status: 200 }))
         vi.stubGlobal('fetch', provider)
         const clientBody = { messages: [{ content: 'Hi', role: 'user' }], ...fields }
 
         await handler(
-          { body: asString ? JSON.stringify(clientBody) : clientBody, headers, method: 'POST' },
+          {
+            body: asString ? JSON.stringify(clientBody) : clientBody,
+            headers: { ...headers, 'x-forwarded-for': visitor },
+            method: 'POST',
+          },
           createResponse()
         )
 
@@ -92,4 +105,32 @@ it('the OS63 chat proxy spends the key only for its own page, on its own model',
 
   await send(headers, { messages, model: 'an-expensive-model' })
   expect(JSON.parse(provider.mock.calls[0][1].body).model).toBe('gpt-5.5')
+})
+
+// One script with a forged origin could spend the balance as fast as the provider answered.
+it('the OS63 chat proxy limits each visitor and all visitors together, then starts over', async () => {
+  vi.useFakeTimers()
+  vi.stubEnv('OPENAI_API_KEY', 'test-key')
+  const provider = vi.fn().mockImplementation(async () => new Response('', { status: 200 }))
+  vi.stubGlobal('fetch', provider)
+  const send = async visitor => {
+    const response = createResponse()
+    const body = { messages: [{ content: 'Hi', role: 'user' }] }
+    const requestHeaders = { ...headers, 'x-forwarded-for': visitor }
+    await handler({ body, headers: requestHeaders, method: 'POST' }, response)
+    return response
+  }
+
+  for (let call = 0; call < 40; call += 1) await send('198.51.100.1')
+  expect(provider).toHaveBeenCalledTimes(30)
+  const refused = await send('198.51.100.1')
+  expect(refused.status).toHaveBeenCalledWith(429)
+  expect(refused.setHeader).toHaveBeenCalledWith('Retry-After', '600')
+
+  for (let call = 0; call < 300; call += 1) await send(`203.0.113.${call}`)
+  expect(provider).toHaveBeenCalledTimes(200)
+
+  vi.advanceTimersByTime(10 * 60_000)
+  await send('198.51.100.1')
+  expect(provider).toHaveBeenCalledTimes(201)
 })
