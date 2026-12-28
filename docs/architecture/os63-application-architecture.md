@@ -64,7 +64,7 @@ component binding.
 The metadata entry is the app's system identity:
 
 - `id`: stable app id used by routes, windows, recents, and storage.
-- `name`: display name for dock, app center, command palette, and windows.
+- `name`: display name for dock, app center, Spotlight, and windows.
 - `description`: one-line system description.
 - `icon`: Atom63 icon token or React node.
 - `category`: system, creative, media, tool, game, utility, or content.
@@ -161,7 +161,7 @@ Future contract:
 - Apps register command handlers by `windowId`.
 - The focused window receives global commands such as undo, redo, save, export,
   duplicate, play/pause, and stop.
-- Command availability can flow into menu bars and command palette.
+- Command availability can flow into menu bars and Spotlight.
 - App-specific undo stacks remain inside app modules.
 
 This gives apps a predictable undo/redo contract while keeping OS63
@@ -196,7 +196,7 @@ Constraints OS63 holds regardless of what any reference desktop does:
 The application architecture is working when:
 
 - The app catalog is easy to scan without importing heavy app UI.
-- Every app can be launched from App Center, Dock, route, and command palette.
+- Every app can be launched from App Center, Dock, route, and Spotlight.
 - Creative/media apps lazy-load their heavy dependencies.
 - User-created files can move between Finder, creative apps, and preview apps.
 - Recents and session restore use serializable launch props.

@@ -8,6 +8,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SettingsApp } from '.'
+import { useRequestedSection } from './open-settings'
 
 let root: Root
 let windowId = ''
@@ -171,6 +172,15 @@ describe('Settings', () => {
     expect(useLocationStore.getState().cityId).not.toBeNull()
     await press(document.querySelector<HTMLElement>('[role="switch"]') ?? undefined)
     expect(useLocationStore.getState().cityId).toBeNull()
+  })
+
+  it('goes to the page Spotlight asks for, open or not', async () => {
+    useRequestedSection.setState({ section: 'dock' })
+    await open(360)
+    expect(getText()).toContain('Magnification')
+    act(() => useRequestedSection.setState({ section: 'about' }))
+    await settle()
+    expect(getText()).not.toContain('Magnification')
   })
 
   it('brings back what a reset took', async () => {

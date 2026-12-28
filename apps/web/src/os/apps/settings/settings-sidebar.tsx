@@ -1,5 +1,4 @@
-import { type IconName, Icons } from '@atom63/icons/icons'
-import { cn } from '@atom63/os63/windowing'
+import { Icons } from '@atom63/icons/icons'
 import {
   SearchField,
   Sidebar,
@@ -13,65 +12,12 @@ import {
   SidebarProvider,
 } from '@atom63/ui-react'
 import { useState } from 'react'
-
-export type SettingsSectionId =
-  'about' | 'appearance' | 'atom63' | 'dock' | 'location' | 'wallpaper'
-
-export interface SettingsSectionInfo {
-  /** The colour of the tile behind the icon. */
-  className: string
-  icon: IconName
-  id: SettingsSectionId
-  /** What is on the page, for the search. */
-  keywords: string
-  label: string
-}
-
-export const SETTINGS_SECTIONS: readonly SettingsSectionInfo[] = [
-  {
-    className: 'bg-category-blue',
-    icon: 'sun',
-    id: 'appearance',
-    keywords: 'mode light dark auto accent color text size icon style vivid graphite',
-    label: 'Appearance',
-  },
-  {
-    className: 'bg-category-neutral',
-    icon: 'appWindow',
-    id: 'dock',
-    keywords: 'dock size magnification hide minimize animate indicators taskbar',
-    label: 'Desktop & Dock',
-  },
-  {
-    className: 'bg-category-cyan',
-    icon: 'image',
-    id: 'wallpaper',
-    keywords: 'background picture desktop',
-    label: 'Wallpaper',
-  },
-  {
-    className: 'bg-category-green',
-    icon: 'location',
-    id: 'location',
-    keywords: 'city time zone weather',
-    label: 'Location',
-  },
-  {
-    className: 'bg-category-violet',
-    icon: 'palette',
-    id: 'atom63',
-    keywords:
-      'design system theme modern aqua retro terminal surface tint radius font icons system reset',
-    label: 'Atom63',
-  },
-  {
-    className: 'bg-category-gray',
-    icon: 'info',
-    id: 'about',
-    keywords: 'version source code credits',
-    label: 'About',
-  },
-]
+import {
+  SETTINGS_SECTIONS,
+  type SettingsSectionId,
+  type SettingsSectionInfo,
+} from './settings-sections'
+import { SettingsTile } from './settings-tile'
 
 const matches = ({ keywords, label }: SettingsSectionInfo, query: string) => {
   const text = `${label} ${keywords}`.toLowerCase()
@@ -109,7 +55,6 @@ export function SettingsSidebar({ isPage = false, onSelect, section }: SettingsS
             <SidebarGroupContent>
               <SidebarMenu>
                 {found.map(({ className, icon, id, label }) => {
-                  const Icon = Icons[icon]
                   const isCurrent = !isPage && id === section
                   return (
                     <SidebarMenuItem key={id}>
@@ -120,15 +65,7 @@ export function SettingsSidebar({ isPage = false, onSelect, section }: SettingsS
                         data-section={id}
                         onClick={() => onSelect(id)}
                       >
-                        <span
-                          aria-hidden
-                          className={cn(
-                            'flex size-5 shrink-0 items-center justify-center rounded-sm text-(--a63-on-media-foreground)',
-                            className
-                          )}
-                        >
-                          <Icon className="size-3.5" />
-                        </span>
+                        <SettingsTile className={className} icon={icon} />
                         <span className="flex-1">{label}</span>
                         {isPage && (
                           <span aria-hidden className="text-muted-foreground">

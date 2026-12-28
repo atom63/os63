@@ -135,7 +135,7 @@ export interface AppDefinition {
   // Dock behavior
   isClosable?: boolean
   isDraggable?: boolean
-  /** Opened by the system or by another app: the launcher and the command palette don't list it. */
+  /** Opened by the system or by another app: the launcher and Spotlight don't list it. */
   isHelper?: boolean
   /**
    * Whether the window can enter maximized OR snapped geometry. Default `true`.
@@ -177,5 +177,5 @@ export interface AppProps {
   windowId: string
 }
 
-/** The commands of a window, which its menus, shortcuts and the command palette all read. */
+/** The commands of a window, which its menus, shortcuts and Spotlight all read. */
 export type WindowMenus = AppMenu[]

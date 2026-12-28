@@ -7,6 +7,7 @@ import { useTheme } from '@/contexts/theme-context'
 import { Wallpaper, WallpaperTintOverlay } from '@/os/apps/settings/appearance/wallpaper'
 import { FileDialogs } from '@/os/files/file-dialogs'
 import { useDesktopFiles } from '@/os/files/use-desktop-files'
+import { getSearchItems } from '@/os/search-items'
 import useOs63RootAttributes from '@/os/root-attributes'
 import '@/stores/location-store'
 import { usePersonalizationStore } from '@/stores/personalization-store'
@@ -101,6 +102,7 @@ export function Os63DesktopShell({ routeLaunch }: Os63DesktopShellProps) {
       desktopAppId="finder"
       desktopFiles={desktopFiles}
       defaultWidgetCatalogOrder={[...defaultWidgetCatalogOrder]}
+      getSearchItems={getSearchItems}
       iconStyle={iconStyle}
       iconTheme={iconTheme}
       setSystem={setOSSystem}

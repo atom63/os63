@@ -452,7 +452,7 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
     ],
   }
 
-  // Finder's commands: the menus, the shortcuts and the command palette all come from here.
+  // Finder's commands: the menus, the shortcuts and Spotlight all come from here.
   const menus: WindowMenus = [
     {
       id: 'file',
