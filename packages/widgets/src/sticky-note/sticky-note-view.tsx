@@ -68,7 +68,9 @@ function StickyNoteSurface({
       <StickyNoteFold />
 
       <textarea
+        aria-label={data.onOpen ? 'Sticky note, opens in Notes' : 'Sticky note'}
         className={cn(
+          data.onOpen && 'cursor-pointer',
           'relative z-0 size-full resize-none bg-transparent',
           'text-[color-mix(in_oklch,var(--a63-category-yellow)_25%,var(--a63-paper-foreground))]',
           'placeholder:text-[color-mix(in_oklch,var(--a63-category-yellow)_58%,var(--a63-paper-foreground))]',
@@ -80,8 +82,15 @@ function StickyNoteSurface({
         data-slot="sticky-note-textarea"
         onBlur={onBlur}
         onChange={e => data.onChange(e.target.value)}
+        onClick={data.onOpen}
         onFocus={onFocus}
+        onKeyDown={event => {
+          if (event.key !== 'Enter' || !data.onOpen) return
+          event.preventDefault()
+          data.onOpen()
+        }}
         placeholder="Write a note..."
+        readOnly={Boolean(data.onOpen)}
         ref={textareaRef}
         style={ruledPaperStyle(size)}
         value={data.content}

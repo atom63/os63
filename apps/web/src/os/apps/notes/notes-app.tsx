@@ -1,102 +1,196 @@
-import { Icons } from '@/lib/icons'
-import { AppEmptyState, closeWindowCommand, CommonAppShell } from '@/os/apps/common'
+import { closeWindowCommand } from '@/os/apps/common'
+import { NarrowPage } from '@/os/apps/common/narrow-page'
+import { useIsNarrowWindow } from '@/os/apps/common/use-is-narrow-window'
+import { Icons } from '@atom63/icons/icons'
+import { getNoteText, isBlankSticky, useNotesStore } from '@atom63/os63'
+import { cn } from '@atom63/os63/windowing'
 import {
-  ToolbarButtonGroup,
-  ToolbarSearchInput,
+  ToolbarSidebarButton,
   useWindowMenu,
-  WindowToolbar,
-} from '@atom63/os63/windowing'
-import { type Note, useNotesStore } from '@atom63/os63'
-import { Button, Input, platformCommands, Textarea } from '@atom63/ui-react'
+  WindowChrome,
+  WindowSidebar,
+} from '@atom63/os63/windowing/components'
+import { SIDEBAR_OVERLAY_BREAKPOINT } from '@atom63/os63/windowing/constants'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  Button,
+  platformCommands,
+  SearchField,
+  Toolbar,
+  ToolbarButton,
+  ToolbarGroup,
+} from '@atom63/ui-react'
+import { type Editor, useEditorState } from '@tiptap/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
+import { canEdit, NoteEditor, UnknownNote } from './components/note-editor'
+import { NoteList } from './components/note-list'
+import { NoteTools } from './components/note-tools'
+import { NOTES_FOLDERS, type NotesFolderId, NotesSidebar } from './components/notes-sidebar'
+import { ALL_FORMATS, LINE_FORMATS, LIST_FORMATS, TEXT_FORMATS, write } from './note-formats'
+
+/** Narrower than this, the list and the note do not fit side by side. */
+const LIST_AND_NOTE_WIDTH = 560
 
 interface NotesAppProps {
   appId: string
   windowId: string
 }
 
-function formatTimestamp(value: number): string {
-  return new Date(value).toLocaleString(undefined, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  })
-}
-
-const optionId = (id: string) => `notes-option-${id}`
-
-export function NotesApp({ appId: _appId, windowId }: NotesAppProps) {
+export function NotesApp({ windowId }: NotesAppProps) {
   const notes = useNotesStore(state => state.notes)
   const selectedId = useNotesStore(state => state.selectedId)
   const create = useNotesStore(state => state.create)
-  const update = useNotesStore(state => state.update)
-  const remove = useNotesStore(state => state.remove)
+  const erase = useNotesStore(state => state.erase)
+  const restore = useNotesStore(state => state.restore)
   const select = useNotesStore(state => state.select)
+  const trash = useNotesStore(state => state.trash)
+  const update = useNotesStore(state => state.update)
+
+  const folder: NotesFolderId = useNotesStore(state => state.isDeletedShown) ? 'deleted' : 'notes'
+  const showFolder = useNotesStore(state => state.showFolder)
 
   const [query, setQuery] = useState('')
+  const [editor, setEditor] = useState<Editor | null>(null)
+  const [focusedNoteId, setFocusedNoteId] = useState<string | null>(null)
+  const [eraseId, setEraseId] = useState<string | null>(null)
   const searchRef = useRef<HTMLInputElement>(null)
 
-  // Frozen display order: snapshot of ids captured whenever selection changes,
-  // so editing (which bumps updatedAt) doesn't reorder the sidebar mid-typing.
-  const [frozenOrder, setFrozenOrder] = useState<string[]>(() => notes.map(note => note.id))
+  const containerRef = useRef<HTMLDivElement>(null)
+  const isNarrowOrUnknown = useIsNarrowWindow(containerRef, LIST_AND_NOTE_WIDTH)
+  const isNarrow = isNarrowOrUnknown === true
+  const isOverlay = useIsNarrowWindow(containerRef, SIDEBAR_OVERLAY_BREAKPOINT) === true
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true)
+  const [isOverlayOpen, setIsOverlayOpen] = useState(false)
+  const isSidebarVisible = isOverlay ? isOverlayOpen : isSidebarOpen
+  // Only a narrow window goes from the list to a note and back.
+  const [isNoteOpen, setIsNoteOpen] = useState(false)
+  // A wide window shows the note, so narrowing it stays there.
+  if (isNarrowOrUnknown === false && !isNoteOpen) setIsNoteOpen(true)
+  const [canSlide, setCanSlide] = useState(false)
+
+  const isOpenRequested = useNotesStore(state => state.isOpenRequested)
   useEffect(() => {
-    setFrozenOrder(useNotesStore.getState().notes.map(note => note.id))
-  }, [selectedId])
+    if (!isOpenRequested) return
+    setIsNoteOpen(true)
+    useNotesStore.setState({ isOpenRequested: false })
+  }, [isOpenRequested])
 
-  const orderedNotes = useMemo(() => {
-    const byId = new Map(notes.map(note => [note.id, note]))
-    const frozenSet = new Set(frozenOrder)
-    const ordered = frozenOrder
-      .map(id => byId.get(id))
-      .filter((note): note is Note => note !== undefined)
-    // Append any notes not in the frozen snapshot (e.g. freshly created).
-    for (const note of notes) {
-      if (!frozenSet.has(note.id)) {
-        ordered.unshift(note)
-      }
-    }
-    return ordered
-  }, [notes, frozenOrder])
+  const inFolder = (id: NotesFolderId) =>
+    notes.filter(
+      entry =>
+        Boolean(entry.deletedAt) === (id === 'deleted') &&
+        (entry.id === selectedId || !isBlankSticky(entry))
+    )
+  const folderNotes = inFolder(folder)
+  const words = query.trim().toLowerCase()
+  const listed = words
+    ? folderNotes.filter(note => getNoteText(note.doc).toLowerCase().includes(words))
+    : folderNotes
+  // Not only among the results: a word changed during a search must not close the note.
+  const note = folderNotes.find(({ id }) => id === selectedId) ?? null
+  const isDeleted = folder === 'deleted'
+  const isPageOpen = isNoteOpen && note !== null
+  const isListOnly = isNarrow && !isPageOpen
 
-  const visibleNotes = useMemo(() => {
-    const normalized = query.trim().toLowerCase()
-    if (!normalized) {
-      return orderedNotes
-    }
-    // With an active query, bypass the frozen-order snapshot: filtered results
-    // render in canonical updatedAt-desc order.
-    return notes.filter(note => `${note.title} ${note.body}`.toLowerCase().includes(normalized))
-  }, [orderedNotes, notes, query])
+  // In a narrow window the control that had the focus goes away with its side.
+  const backRef = useRef<HTMLButtonElement>(null)
+  const listRef = useRef<HTMLDivElement>(null)
+  const wasPageOpen = useRef(isPageOpen)
+  useEffect(() => {
+    if (wasPageOpen.current === isPageOpen) return
+    wasPageOpen.current = isPageOpen
+    if (!isNarrow) return
+    const target = isPageOpen
+      ? backRef.current
+      : (listRef.current?.querySelector<HTMLElement>('[role="listbox"]') ?? searchRef.current)
+    target?.focus()
+  }, [isNarrow, isPageOpen])
 
-  const draft = notes.find(note => note.id === selectedId) ?? null
+  const isReadable = useMemo(() => note !== null && canEdit(note.doc), [note])
+  const editable = note && !isDeleted ? editor : null
+  const formats =
+    useEditorState({
+      editor: editable,
+      selector: ({ editor: current }) =>
+        current ? ALL_FORMATS.filter(({ isOn }) => isOn(current)).map(({ id }) => id) : [],
+    }) ?? []
 
-  const handleListKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
-      return
-    }
-    event.preventDefault()
-    const index = visibleNotes.findIndex(note => note.id === selectedId)
-    const delta = event.key === 'ArrowDown' ? 1 : -1
-    const next = visibleNotes[index + delta]
-    if (next) {
-      select(next.id)
-    }
+  const selectNote = (id: string) => {
+    setFocusedNoteId(null)
+    select(id)
+  }
+  const openNote = (id: string) => {
+    selectNote(id)
+    setCanSlide(true)
+    setIsNoteOpen(true)
+  }
+  const goToFolder = (id: NotesFolderId) => {
+    showFolder(id === 'deleted')
+    setQuery('')
+    setIsOverlayOpen(false)
+    setIsNoteOpen(false)
+  }
+  const createNote = () => {
+    setQuery('')
+    const id = create()
+    openNote(id)
+    setFocusedNoteId(id)
+  }
+  /** Takes the open note out of the list, and goes to the one that takes its place. */
+  const leaveNote = (id: string, leave: (id: string) => void) => {
+    const index = listed.findIndex(entry => entry.id === id)
+    const next = listed[index + 1] ?? listed[index - 1]
+    leave(id)
+    select(next?.id ?? null)
+    setCanSlide(true)
+    setIsNoteOpen(false)
   }
 
+  const deleteNote = () => {
+    if (!note) return
+    if (isDeleted) setEraseId(note.id)
+    else leaveNote(note.id, trash)
+  }
+
+  const formatItems = (group: typeof ALL_FORMATS | typeof LINE_FORMATS) =>
+    group.map(format => ({
+      checked: formats.includes(format.id),
+      disabled: !editable,
+      id: format.id,
+      keys: format.keys,
+      label: format.label,
+      run: () => {
+        if (editable) format.run(editable)
+      },
+    }))
   useWindowMenu(windowId, [
     {
       id: 'file',
       label: 'File',
       items: [
-        { id: 'new-note', label: 'New Note', keys: 'Mod+N', run: () => create() },
+        { id: 'new-note', label: 'New Note', keys: 'Mod+N', run: createNote },
         closeWindowCommand(windowId),
         'separator',
         {
           id: 'delete-note',
-          label: 'Delete Note',
-          // No keys: a deleted note cannot be brought back yet.
-          disabled: !selectedId,
+          label: isDeleted ? 'Delete Forever…' : 'Delete Note',
+          disabled: !note,
+          run: deleteNote,
+        },
+        {
+          id: 'recover-note',
+          label: 'Recover Note',
+          disabled: !note || !isDeleted,
           run: () => {
-            if (selectedId) remove(selectedId)
+            if (note) leaveNote(note.id, restore)
           },
         },
       ],
@@ -106,133 +200,210 @@ export function NotesApp({ appId: _appId, windowId }: NotesAppProps) {
       label: 'Edit',
       items: [
         {
+          id: 'undo',
+          label: 'Undo',
+          keys: platformCommands.undo,
+          disabled: !editable,
+          run: () => {
+            if (editable) write(editable).undo().run()
+          },
+        },
+        {
+          id: 'redo',
+          label: 'Redo',
+          keys: platformCommands.redo,
+          disabled: !editable,
+          run: () => {
+            if (editable) write(editable).redo().run()
+          },
+        },
+        'separator',
+        {
           id: 'find',
           label: 'Find',
           keys: platformCommands.find,
-          run: () => searchRef.current?.focus(),
+          run: () => {
+            // In a narrow window the field is out of reach until the list is back.
+            flushSync(() => setIsNoteOpen(false))
+            searchRef.current?.focus()
+          },
         },
+      ],
+    },
+    {
+      id: 'format',
+      label: 'Format',
+      items: [
+        ...formatItems(LINE_FORMATS),
+        'separator',
+        ...formatItems(LIST_FORMATS),
+        'separator',
+        ...formatItems(TEXT_FORMATS),
+      ],
+    },
+    {
+      id: 'view',
+      label: 'View',
+      items: [
+        ...NOTES_FOLDERS.map(({ id, label }) => ({
+          checked: folder === id,
+          id,
+          label,
+          run: () => goToFolder(id),
+        })),
       ],
     },
   ])
 
-  const toolbar = (
-    <WindowToolbar
-      left={
-        <ToolbarButtonGroup size="sm">
-          <Button onClick={() => create()} size="sm" type="button">
-            <Icons.plus className="size-4" />
-            New
-          </Button>
-        </ToolbarButtonGroup>
-      }
-      middle={
-        <ToolbarSearchInput
-          ariaLabel="Search notes"
-          inputRef={searchRef}
-          onChange={setQuery}
-          placeholder="Search notes"
-          value={query}
-        />
-      }
-      right={
-        <ToolbarButtonGroup>
-          <Button
-            aria-label="Delete note"
-            disabled={!selectedId}
-            onClick={() => selectedId && remove(selectedId)}
-            size="icon-sm"
-            type="button"
-            tone="muted"
-            variant="ghost"
-          >
-            <Icons.trash2 className="size-4" />
-          </Button>
-        </ToolbarButtonGroup>
-      }
+  const sidebar = (
+    <NotesSidebar
+      counts={{ deleted: inFolder('deleted').length, notes: inFolder('notes').length }}
+      folder={folder}
+      onSelect={goToFolder}
     />
   )
+  const emptyText = words ? 'No results' : isDeleted ? 'No deleted notes' : 'No notes'
 
   return (
-    <CommonAppShell data-slot="notes-app" toolbar={toolbar}>
-      <div className="grid h-full min-h-0 grid-cols-1 sm:grid-cols-[16rem_1fr]">
-        <aside
-          className="border-border/50 min-h-0 overflow-auto border-b sm:border-e sm:border-b-0"
-          data-slot="notes-list"
-        >
-          {visibleNotes.length === 0 ? (
-            <AppEmptyState description="Create a note or change your search." title="No notes" />
-          ) : (
-            <div
-              aria-activedescendant={selectedId ? optionId(selectedId) : undefined}
-              aria-label="Notes"
-              className="divide-border/50 divide-y focus:outline-none"
-              onKeyDown={handleListKeyDown}
-              role="listbox"
-              tabIndex={0}
-            >
-              {visibleNotes.map(note => (
-                <button
-                  aria-selected={note.id === selectedId}
-                  className="hover:bg-accent focus-visible:outline-ring data-[selected=true]:bg-accent block w-full px-4 py-3 text-start transition-colors focus-visible:outline-2 focus-visible:outline-solid"
-                  data-selected={note.id === selectedId}
-                  id={optionId(note.id)}
-                  key={note.id}
-                  onClick={() => select(note.id)}
-                  role="option"
-                  tabIndex={-1}
-                  type="button"
+    <div className="relative flex h-full overflow-hidden" data-slot="notes-app" ref={containerRef}>
+      <WindowChrome
+        isSidebarOpen={isSidebarVisible && !isOverlay}
+        leading={
+          isNarrow &&
+          isPageOpen && (
+            <Toolbar aria-label="Navigation">
+              <ToolbarGroup aria-label="Back">
+                <ToolbarButton
+                  aria-label="Back to the list"
+                  onClick={() => {
+                    setCanSlide(true)
+                    setIsNoteOpen(false)
+                  }}
+                  ref={backRef}
+                  size="icon"
                 >
-                  <div className="truncate text-sm font-medium">{note.title}</div>
-                  <div className="text-muted-foreground truncate text-xs">
-                    {note.body || 'No additional text'}
-                  </div>
-                  <div className="text-muted-foreground/60 mt-1 flex items-center gap-1 text-xs">
-                    <Icons.clock className="size-3" />
-                    {formatTimestamp(note.updatedAt)}
-                  </div>
-                </button>
-              ))}
-            </div>
-          )}
-        </aside>
-        <section className="min-h-0 p-4" data-slot="notes-editor">
-          {draft ? (
-            <div className="flex h-full min-h-0 flex-col gap-3">
-              <Input
-                aria-label="Note title"
-                className="border-0 px-0 text-xl font-semibold shadow-none focus-visible:ring-0"
-                onBlur={event => {
-                  if (event.target.value.trim() === '') {
-                    update(draft.id, { title: 'Untitled' })
-                  }
-                }}
-                onChange={event => update(draft.id, { title: event.target.value })}
-                value={draft.title}
-              />
-              <Textarea
-                aria-label="Note body"
-                className="min-h-0 flex-1 resize-none border-0 px-0 shadow-none focus-visible:ring-0"
-                onChange={event => update(draft.id, { body: event.target.value })}
-                value={draft.body}
-              />
-              <div className="text-muted-foreground/60 text-xs">
-                Edited {formatTimestamp(draft.updatedAt)}
-              </div>
-            </div>
-          ) : (
-            <AppEmptyState
-              action={
-                <Button onClick={() => create()} type="button">
-                  <Icons.plus className="size-4" />
-                  New note
-                </Button>
-              }
-              description="Create a local note to start writing."
-              title="No note selected"
+                  <Icons.chevronLeft aria-hidden />
+                </ToolbarButton>
+              </ToolbarGroup>
+            </Toolbar>
+          )
+        }
+        sidebar={sidebar}
+        sidebarTool={
+          !(isNarrow && isPageOpen) && (
+            <ToolbarSidebarButton
+              isVisible={isSidebarVisible}
+              onToggle={() => {
+                if (isOverlay) setIsOverlayOpen(!isOverlayOpen)
+                else setIsSidebarOpen(!isSidebarOpen)
+              }}
             />
-          )}
-        </section>
+          )
+        }
+        title={NOTES_FOLDERS.find(({ id }) => id === folder)?.label}
+        tools={
+          <NoteTools
+            canDelete={note !== null}
+            editor={editable}
+            formats={formats}
+            isListOnly={isListOnly}
+            onCreate={createNote}
+            onDelete={deleteNote}
+          />
+        }
+      />
+
+      {isOverlay && (
+        <WindowSidebar
+          isOverlay
+          isVisible={isOverlayOpen}
+          onClose={() => setIsOverlayOpen(false)}
+          width={208}
+        >
+          {sidebar}
+        </WindowSidebar>
+      )}
+
+      <div
+        className={cn(
+          'flex min-h-0 flex-col',
+          isNarrow
+            ? 'absolute inset-0 isolate'
+            : 'w-60 shrink-0 border-e [border-color:var(--a63-border-subtle)]'
+        )}
+        inert={isNarrow && isPageOpen}
+        ref={listRef}
+      >
+        <div className="p-2 pb-0">
+          <SearchField
+            aria-label="Search notes"
+            onValueChange={setQuery}
+            placeholder="Search"
+            ref={searchRef}
+            value={query}
+            variant="filled"
+          />
+        </div>
+        <NoteList
+          emptyText={emptyText}
+          notes={listed}
+          onOpen={(id, withFocus) => {
+            // In a narrow window the page is out of reach until it is open.
+            flushSync(() => openNote(id))
+            if (withFocus) editable?.view.focus()
+          }}
+          onSelect={selectNote}
+          selectedId={note?.id ?? null}
+        />
       </div>
-    </CommonAppShell>
+
+      <NarrowPage canSlide={canSlide} isNarrow={isNarrow} isOpen={isPageOpen}>
+        {note && isDeleted && (
+          <div className="gap-item flex shrink-0 flex-wrap items-center border-b [border-color:var(--a63-border-subtle)] px-3 py-2">
+            <p className="text-muted-foreground min-w-0 flex-1 text-xs">
+              Recover this note to write in it.
+            </p>
+            <Button onClick={() => leaveNote(note.id, restore)} size="sm" type="button">
+              Recover
+            </Button>
+          </div>
+        )}
+        {note && !isReadable && <UnknownNote note={note} />}
+        {note && isReadable && (
+          <NoteEditor
+            startsFocused={focusedNoteId === note.id}
+            isEditable={!isDeleted}
+            key={note.id}
+            note={note}
+            onChange={doc => update(note.id, doc)}
+            onEditor={setEditor}
+          />
+        )}
+      </NarrowPage>
+
+      <AlertDialog
+        onOpenChange={isOpen => {
+          if (!isOpen) setEraseId(null)
+        }}
+        open={eraseId !== null}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete this note forever?</AlertDialogTitle>
+            <AlertDialogDescription>You can’t undo this.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                if (eraseId) leaveNote(eraseId, erase)
+              }}
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
   )
 }

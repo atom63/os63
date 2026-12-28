@@ -1,39 +1,26 @@
+import { getNoteText, isPlainNote, type Note, selectStickyNote, useNotesStore } from '@atom63/os63'
+import { useWindowManager } from '@atom63/os63/windowing/components'
 import { StickyNoteView } from '@os63/widgets'
-import { useEffect, useState } from 'react'
 import type { WidgetProps } from './types'
 
-const STORAGE_KEY = 'atom63-sticky-notes'
-
-interface StickyNoteWidgetProps extends WidgetProps {
-  noteId?: string
+function openInNotes(note: Note) {
+  useNotesStore.getState().open(note.id)
+  useWindowManager.getState().launchApp('notes')
 }
 
-export function StickyNoteWidget({ noteId = 'default', size }: StickyNoteWidgetProps) {
-  const [content, setContent] = useState('')
+/** A note of Notes, on the desktop. One with formatting is written in Notes, so none of it is lost here. */
+export function StickyNoteWidget({ size }: WidgetProps) {
+  const note = useNotesStore(selectStickyNote)
+  const writeSticky = useNotesStore(state => state.writeSticky)
 
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY)
-      const notes = stored ? JSON.parse(stored) : {}
-      setContent(notes[noteId] || '')
-    } catch {
-      // ignore
-    }
-  }, [noteId])
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      try {
-        const stored = localStorage.getItem(STORAGE_KEY)
-        const notes = stored ? JSON.parse(stored) : {}
-        notes[noteId] = content
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(notes))
-      } catch {
-        // ignore
-      }
-    }, 500)
-    return () => clearTimeout(timer)
-  }, [content, noteId])
-
-  return <StickyNoteView data={{ content, onChange: setContent }} size={size} />
+  return (
+    <StickyNoteView
+      data={{
+        content: note ? getNoteText(note.doc) : '',
+        onChange: writeSticky,
+        onOpen: note && !isPlainNote(note.doc) ? () => openInNotes(note) : undefined,
+      }}
+      size={size}
+    />
+  )
 }
