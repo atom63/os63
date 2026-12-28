@@ -1,6 +1,6 @@
 import { execSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
 import type { Plugin } from 'vite'
+import packageJson from '../package.json' with { type: 'json' }
 
 /**
  * Build manifest structure
@@ -12,25 +12,15 @@ interface BuildManifest {
 }
 
 /**
- * Get git commit hash
+ * The commit this build was made from, so rebuilding one commit is not a new version.
  */
-function getGitHash(): string {
+export function getBuildHash(env: Record<string, string | undefined> = process.env): string {
+  const commit = env.VERCEL_GIT_COMMIT_SHA || env.GITHUB_SHA
+  if (commit) return commit.slice(0, 12)
   try {
-    return execSync('git rev-parse --short HEAD').toString().trim()
+    return execSync('git rev-parse HEAD', { encoding: 'utf8' }).trim().slice(0, 12)
   } catch {
     return 'dev'
-  }
-}
-
-/**
- * Get package version from package.json
- */
-function getPackageVersion(): string {
-  try {
-    const packageJson = require('../package.json')
-    return packageJson.version === '0.0.0' ? getGitHash() : packageJson.version
-  } catch {
-    return getGitHash()
   }
 }
 
@@ -40,9 +30,6 @@ function getPackageVersion(): string {
  * Generates:
  * 1. build-manifest.json - Served as static file for update checks
  * 2. Inline script in index.html - Embedded in page for current version
- *
- * The buildHash is generated from timestamp + random value to ensure uniqueness
- * Version uses git commit hash if package.json version is 0.0.0
  */
 export function buildManifestPlugin(): Plugin {
   let manifest: BuildManifest
@@ -52,16 +39,10 @@ export function buildManifestPlugin(): Plugin {
 
     // Generate manifest early in build process
     configResolved() {
-      const buildTime = Date.now()
-      const buildHash = createHash('sha256')
-        .update(`${buildTime}-${Math.random()}`)
-        .digest('hex')
-        .substring(0, 12)
-
       manifest = {
-        version: getPackageVersion(),
-        buildTime,
-        buildHash,
+        version: packageJson.version,
+        buildTime: Date.now(),
+        buildHash: getBuildHash(),
       }
     },
 
