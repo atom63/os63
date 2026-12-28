@@ -28,6 +28,7 @@ import {
 import { TitleBar } from '../title-bar/index'
 import { useAppMenus } from '../title-bar/use-menu-bar-menus'
 import { AppsLauncher } from './apps'
+import { ControlCenter } from './control-center'
 import { DesktopBrightnessOverlay } from './desktop-brightness-overlay'
 import { DesktopContextMenu } from './desktop-context-menu'
 import { DesktopGridDebug } from './desktop-grid-debug'
@@ -35,12 +36,13 @@ import { DesktopWallpaperFallback } from './desktop-wallpaper-fallback'
 import { Dock } from './dock'
 import { getDockHeight } from './dock/config'
 import { DockShelf } from './dock/dock-shelf'
-import { MenuBarWidgetsPanel, QuickSettingsPanel } from './dock/taskbar'
+import { MenuBarWidgetsPanel } from './dock/taskbar'
 import { QuickSettingsIconPreload } from './dock/taskbar/panels/quick-settings-controls'
 import { useDockItemSize } from './dock/use-dock-size'
 import { DesktopItemsLayer } from './items'
 import { type LauncherFlyoutId, toggleLauncherFlyout } from './launcher-flyout'
 import { Spotlight, useSpotlight } from './spotlight'
+import { DesktopNightShiftOverlay } from './desktop-night-shift-overlay'
 import { useDesktopMenus } from './use-desktop-menus'
 import { WidgetDndProvider } from './widgets'
 
@@ -278,10 +280,10 @@ export function Desktop() {
             >
               <TitleBar
                 isWidgetsOpen={openLauncherFlyout === 'widgets'}
-                isQuickSettingsOpen={openLauncherFlyout === 'quick-settings'}
+                isControlCenterOpen={openLauncherFlyout === 'quick-settings'}
                 onOpenSearch={openSpotlight}
                 onToggleWidgets={() => toggleLauncherFlyoutPanel('widgets')}
-                onToggleQuickSettings={() => toggleLauncherFlyoutPanel('quick-settings')}
+                onToggleControlCenter={() => toggleLauncherFlyoutPanel('quick-settings')}
               />
             </motion.div>
           )}
@@ -293,8 +295,7 @@ export function Desktop() {
               onClose={closeLauncherFlyout}
               open={openLauncherFlyout === 'widgets'}
             />
-            <QuickSettingsPanel
-              anchor="menu-bar"
+            <ControlCenter
               onClose={closeLauncherFlyout}
               open={openLauncherFlyout === 'quick-settings'}
             />
@@ -355,6 +356,8 @@ export function Desktop() {
         <WindowOverview />
         <WindowSwitcher />
       </WidgetDndProvider>
+      {/* Only the Mac's Control Center can turn it off. */}
+      {isMacShell && <DesktopNightShiftOverlay />}
       <DesktopBrightnessOverlay />
     </UIProvider>
   )

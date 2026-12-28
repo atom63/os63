@@ -164,6 +164,8 @@ const iconMap = {
 
   // Theme
   sun: materialSymbol('light-mode'),
+  /** A disc, half filled: the switch between light and dark. */
+  appearance: materialSymbol('contrast'),
   moon: materialSymbol('dark-mode'),
   wbSunny: materialSymbol('wb-sunny'),
   sunny: materialSymbol('sunny'),

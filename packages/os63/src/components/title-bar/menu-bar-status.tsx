@@ -1,29 +1,20 @@
 import { Icons } from '@atom63/icons/icons'
 import { Button } from '@atom63/ui-react'
-import { useSyncExternalStore } from 'react'
-
-function subscribeToConnection(onChange: () => void) {
-  window.addEventListener('online', onChange)
-  window.addEventListener('offline', onChange)
-  return () => {
-    window.removeEventListener('online', onChange)
-    window.removeEventListener('offline', onChange)
-  }
-}
+import { useIsOnline } from '../../core/hooks/use-connection'
 
 interface MenuBarStatusProps {
-  isQuickSettingsOpen?: boolean
+  isControlCenterOpen?: boolean
   onOpenSearch?: () => void
-  onToggleQuickSettings?: () => void
+  onToggleControlCenter?: () => void
 }
 
 /** The icons before the clock: the visitor's real connection, search and the control center. */
 export function MenuBarStatus({
-  isQuickSettingsOpen = false,
+  isControlCenterOpen = false,
   onOpenSearch,
-  onToggleQuickSettings,
+  onToggleControlCenter,
 }: MenuBarStatusProps) {
-  const isOnline = useSyncExternalStore(subscribeToConnection, () => navigator.onLine)
+  const isOnline = useIsOnline()
   const ConnectionIcon = isOnline ? Icons.wifiFull : Icons.wifiOff
 
   return (
@@ -49,14 +40,14 @@ export function MenuBarStatus({
         <Icons.search className="size-4 opacity-100" />
       </Button>
       <Button
-        aria-label="Open quick settings"
-        aria-pressed={isQuickSettingsOpen}
-        onClick={onToggleQuickSettings}
+        aria-expanded={isControlCenterOpen}
+        aria-label="Control Center"
+        onClick={onToggleControlCenter}
         size="icon-xs"
-        title="Quick settings"
+        title="Control Center"
         tone="neutral"
         type="button"
-        variant={isQuickSettingsOpen ? 'secondary' : 'ghost'}
+        variant={isControlCenterOpen ? 'secondary' : 'ghost'}
       >
         {/* eslint-disable-next-line atom63/no-component-override -- gap: Button dims its icon and has no full-contrast option; the menu bar's icons match its text. */}
         <Icons.controlCenter className="size-4 opacity-100" />
