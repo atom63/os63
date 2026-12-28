@@ -85,6 +85,20 @@ describe('app menus', () => {
     expect(commands().find(({ id }) => id === 'next')?.disabled).toBe(true)
   })
 
+  it('draws a picture at its own size, so the zoom percentage is true', () => {
+    open(id => <PictureViewer appId="preview" images={['/a']} windowId={id} />)
+    const picture = container.querySelector('img')
+    if (!picture) throw new Error('No picture')
+    Object.defineProperties(picture, {
+      naturalHeight: { value: 2160 },
+      naturalWidth: { value: 3840 },
+    })
+    act(() => {
+      picture.dispatchEvent(new Event('load'))
+    })
+    expect([picture.width, picture.height]).toEqual([3840, 2160])
+  })
+
   it('leaves every key to the lock screen', () => {
     act(() => {
       root.render(

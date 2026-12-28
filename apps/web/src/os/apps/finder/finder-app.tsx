@@ -30,14 +30,16 @@ import { type FileSystemItem, formatFileSize, getFolderByPath, getParentPath } f
 
 interface FinderAppProps {
   appId: string
+  /** The folder the window opens on. */
+  path?: string
   windowId: string
 }
 
-export function FinderApp({ appId: _appId, windowId }: FinderAppProps) {
+export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProps) {
   const [vfsVersion, setVfsVersion] = useState(0)
   const [viewMode, setViewMode] = useState<ViewMode>('grid')
-  const [navigation, setNavigation] = useState<NavigationState>({ path: '/' })
-  const [navigationHistory, setNavigationHistory] = useState<NavigationState[]>([{ path: '/' }])
+  const [navigation, setNavigation] = useState<NavigationState>({ path })
+  const [navigationHistory, setNavigationHistory] = useState<NavigationState[]>([{ path }])
   const [historyIndex, setHistoryIndex] = useState(0)
   const [isOverlay, setIsOverlay] = useState(false)
   const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(new Set())

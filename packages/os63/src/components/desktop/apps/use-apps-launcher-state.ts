@@ -118,6 +118,9 @@ export function useAppsLauncherState({
   const recommendedDocuments = recentDocuments.slice(0, 3)
 
   const primaryApps = behavior.showPinned && pinnedApps.length > 0 ? pinnedApps : filteredApps
+  // With every app pinned, the list of all apps would only repeat the section.
+  const showPinnedSection =
+    behavior.showPinned && !(behavior.showAllApps && primaryApps.length === filteredApps.length)
 
   const handleLaunch = (app: AppDefinition, launchOrigin?: LaunchOriginRect) => {
     app.prefetch?.()
@@ -128,7 +131,7 @@ export function useAppsLauncherState({
   // Enter in the search field opens the first result in the order the panel
   // shows it: the pinned section leads when it is on, otherwise the all-apps
   // list. Recommended items ignore the query, so they never count.
-  const firstResult = behavior.showPinned
+  const firstResult = showPinnedSection
     ? primaryApps[0]
     : behavior.showAllApps
       ? behavior.defaultView === 'category'
@@ -168,5 +171,6 @@ export function useAppsLauncherState({
     recommendedDocuments,
     searchInputRef,
     setQuery,
+    showPinnedSection,
   }
 }

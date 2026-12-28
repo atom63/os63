@@ -112,4 +112,24 @@ describe('app launcher search', () => {
 
     expect(onLaunchApp).not.toHaveBeenCalled()
   })
+
+  it('shows each app once when every app is pinned', () => {
+    const onLaunchApp = vi.fn()
+    const pinnedApps = apps.map(entry => ({ ...entry, isPinned: true }))
+    function AllPinnedHarness() {
+      const behavior = { ...gridBehavior, showPinned: true }
+      const state = useAppsLauncherState({
+        apps: pinnedApps,
+        behavior,
+        isOpen: true,
+        onClose: () => {},
+        onLaunchApp,
+      })
+      return <AppsContent behavior={behavior} state={state} />
+    }
+    render(<AllPinnedHarness />)
+
+    expect(screen.queryByText('Pinned')).toBeNull()
+    expect(screen.getAllByText('Notes')).toHaveLength(1)
+  })
 })

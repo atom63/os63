@@ -647,7 +647,9 @@ export const useWindowManager: UseBoundStore<StoreApi<WindowManagerStore>> =
           }
 
           app.isPinned = isPinned
-          savePinnedAppIds(getCurrentPinnedAppIds(state))
+          // A pin of an app that is not registered now waits for the app to come back.
+          const awayPins = (loadPinnedAppIds() ?? []).filter(id => !state.apps.has(id))
+          savePinnedAppIds([...getCurrentPinnedAppIds(state), ...awayPins])
         })
       },
 

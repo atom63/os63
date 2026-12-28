@@ -15,6 +15,7 @@ import {
 } from '../../../core/constants/desktop-grid'
 import { useIsMobile } from '../../../core/hooks/use-mobile'
 import { useDesktopItemsStore } from '../../../stores/desktop-items-store'
+import { useWindowManager } from '../../../windowing'
 import { useWindowConstraintArea } from '../../../windowing/core/hooks/use-window-constraint-area'
 import {
   isCatalogDragData,
@@ -65,6 +66,7 @@ export function DesktopItemsLayer() {
   const reorderCatalog = useDesktopItemsStore(state => state.reorderCatalog)
   const getOrderedCatalogIds = useDesktopItemsStore(state => state.getOrderedCatalogIds)
   const itemsMap = useDesktopItemsStore(state => state.items)
+  const apps = useWindowManager(state => state.apps)
   const isMobile = useIsMobile()
   const { insets } = useWindowConstraintArea()
 
@@ -79,11 +81,13 @@ export function DesktopItemsLayer() {
     return allItems.filter(item => {
       // Always exclude hidden items
       if (item.hidden) return false
+      // An icon of an app that is put away stays saved and shows again with the app
+      if (item.type !== 'widget' && !apps.has(item.appId)) return false
       // On mobile, exclude widgets (they're in the drawer)
       if (isMobile && item.type === 'widget') return false
       return true
     })
-  }, [itemsMap, isMobile])
+  }, [apps, itemsMap, isMobile])
 
   // Translate an overlay rect (viewport coords) into a container-local grid cell.
   // Used for catalog drags, which carry no original grid position to offset from.
