@@ -92,7 +92,6 @@ export function SettingsSidebar({ isPage = false, onSelect, section }: SettingsS
             aria-label="Search settings"
             onValueChange={setQuery}
             placeholder="Search"
-            size="sm"
             value={query}
             variant="filled"
           />
