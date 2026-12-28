@@ -73,8 +73,19 @@ function createSystemFolders(): VfsItem[] {
 
 const SYSTEM_IDS = new Set([VFS_ROOT_ID, ...createSystemFolders().map(folder => folder.id)])
 
-// Pictures that come with the system. Finder adds them when the folder is read; they are never
-// saved, so the files people have in Pictures stay as they are.
+// Files that come with the system. Finder adds them when the folder is read; they are never saved,
+// so the files people have in Documents and Pictures stay as they are.
+const systemDocuments: VfsItem[] = [
+  {
+    id: 'system-document-short-tour',
+    modified: '2026-12-28',
+    name: 'A Short Tour.pdf',
+    path: '/Documents/A Short Tour.pdf',
+    type: 'pdf',
+    url: '/finder/documents/os63-short-tour.pdf',
+  },
+]
+
 const systemPictures: VfsItem[] = [
   { id: 'daybreak-light', name: 'Daybreak Light.webp', file: 'atom63-daybreak-light.webp' },
   { id: 'daybreak-dark', name: 'Daybreak Dark.webp', file: 'atom63-daybreak-dark.webp' },
@@ -90,8 +101,12 @@ const systemPictures: VfsItem[] = [
 
 /** The files that come with a folder and cannot be changed, only copied. */
 export function getSystemFiles(folderPath: string): readonly VfsItem[] {
+  if (folderPath === '/Documents') return systemDocuments
   return folderPath === '/Pictures' ? systemPictures : []
 }
+
+export const getSystemFileById = (id: string): VfsItem | undefined =>
+  [...systemDocuments, ...systemPictures].find(file => file.id === id)
 
 function createSeedRoot(): VfsItem {
   return {

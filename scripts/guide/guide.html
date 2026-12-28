@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>OS63: A Short Tour</title>
+    <style>
+      @font-face {
+        font-family: Geist;
+        font-weight: 100 900;
+        src: url('__FONT__');
+      }
+      @page {
+        margin: 0;
+        size: 612px 792px;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      body {
+        color: #17181c;
+        font:
+          15px/1.55 Geist,
+          sans-serif;
+        print-color-adjust: exact;
+      }
+      section {
+        break-after: page;
+        display: flex;
+        flex-direction: column;
+        height: 792px;
+        overflow: hidden;
+        padding: 64px;
+      }
+      section:last-of-type {
+        break-after: auto;
+      }
+      .cover {
+        background: url('__COVER__') center / cover;
+        justify-content: space-between;
+      }
+      h1 {
+        color: #fff;
+        font-size: 76px;
+        font-weight: 600;
+        letter-spacing: -0.05em;
+        line-height: 1;
+      }
+      .cover p {
+        font-size: 20px;
+        line-height: 1.4;
+        max-width: 340px;
+      }
+      h2 {
+        font-size: 38px;
+        font-weight: 600;
+        letter-spacing: -0.035em;
+        line-height: 1.1;
+        margin-bottom: 12px;
+      }
+      .lead {
+        color: #5b5e68;
+        font-size: 17px;
+        margin-bottom: 40px;
+        max-width: 400px;
+      }
+      dl {
+        display: grid;
+        gap: 20px 32px;
+        grid-template-columns: 132px 1fr;
+      }
+      dt {
+        font-weight: 600;
+      }
+      dd {
+        margin: 0;
+      }
+      footer {
+        color: #7b7e88;
+        font-size: 12px;
+        margin-top: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="cover">
+      <h1>OS63</h1>
+      <p>A short tour of a desktop on the web, built with the Atom63 design system.</p>
+    </section>
+    <section>
+      <h2>Finder</h2>
+      <p class="lead">
+        The files are real. What you make, move or rename is still there when you come back.
+      </p>
+      <dl>
+        <dt>Look inside</dt>
+        <dd>Select a file and press Space. The arrow keys go on to the next one.</dd>
+        <dt>Change the view</dt>
+        <dd>See a folder as icons, as a list or in columns.</dd>
+        <dt>Move things</dt>
+        <dd>Drag files into a folder, onto the desktop or to the Trash. Undo brings them back.</dd>
+        <dt>Select many</dt>
+        <dd>Drag a box on empty space, or hold Shift and click.</dd>
+      </dl>
+      <footer>2</footer>
+    </section>
+    <section>
+      <h2>Notes, Preview, Settings</h2>
+      <p class="lead">Three more apps, small enough to learn in a minute.</p>
+      <dl>
+        <dt>Notes</dt>
+        <dd>
+          Write with titles, lists and checklists, and keep notes in folders. The sticky note on the
+          desktop is a note too.
+        </dd>
+        <dt>Preview</dt>
+        <dd>You are in it. Pinch, or press + and −, to zoom. Pick a page at the side.</dd>
+        <dt>Settings</dt>
+        <dd>Change the wallpaper, go from light to dark, or give the desktop another look.</dd>
+        <dt>Your files</dt>
+        <dd>
+          They are kept in this browser, on this device. Clearing the site’s data removes them.
+        </dd>
+      </dl>
+      <footer>3</footer>
+    </section>
+  </body>
+</html>

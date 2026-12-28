@@ -175,7 +175,7 @@ Direct app routes should stay allowlisted and serializable:
 - `/halftone`
 - `/soundboard`
 - `/preview?images=/Pictures/example.webp`
-- `/document?src=/Documents/manual.pdf`
+- `/preview?src=/Documents/manual.pdf`
 
 Routes should resolve through app metadata before launching. Unknown params
 should be ignored. Required identifiers should be validated before launch.

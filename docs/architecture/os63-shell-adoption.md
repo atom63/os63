@@ -65,7 +65,7 @@ Mode remounts.
 Route launches can also carry allowlisted serializable props for restore-safe
 content apps:
 
-- `/document?src=/documents/manual.pdf&title=Manual`
+- `/preview?src=/documents/manual.pdf&title=Manual`
 - `/preview?images=/wallpaper/a.webp&images=/wallpaper/b.webp&initialIndex=1`
 - `/mdx-viewer?markdownUrl=/finder/documents/hello-world.md&title=Hello%20World`
 
@@ -278,7 +278,7 @@ Apps can now describe how their launch props should appear across OS surfaces.
 The app registry accepts a `preview` contract with optional title, subtitle,
 icon, and thumbnail resolvers. `resolveAppPreview()` and
 `resolveWindowPreview()` centralize the fallback order so OS surfaces do not
-need to know whether a window came from `/document`, `/preview`, `/docs/:slug`,
+need to know whether a window came from `/preview`, `/docs/:slug`,
 or a plain app launch.
 
 Document, markdown, and image windows now derive their visible title from

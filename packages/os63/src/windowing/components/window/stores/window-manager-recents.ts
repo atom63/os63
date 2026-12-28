@@ -1,5 +1,6 @@
 import { createOs63Storage } from '../../../../core/storage'
 import type { RecentDocumentEntry } from '../../../core/types'
+import { getCurrentAppId } from './renamed-apps'
 
 export interface RecentAppSnapshot {
   appId: string
@@ -23,8 +24,9 @@ const toStored = <T extends { lastOpenedAt: Date }>(entry: T) => ({
   lastOpenedAt: entry.lastOpenedAt.toISOString(),
 })
 
-const fromStored = <T extends { lastOpenedAt: string }>(entry: T) => ({
+const fromStored = <T extends { appId: string; lastOpenedAt: string }>(entry: T) => ({
   ...entry,
+  appId: getCurrentAppId(entry.appId),
   lastOpenedAt: new Date(entry.lastOpenedAt),
 })
 

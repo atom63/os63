@@ -1,9 +1,12 @@
 import { FileIcon } from '@/os/files/file-icon'
 import { readVfsTextFile } from '@/services/vfs'
 import { cn } from '@atom63/os63/windowing'
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { formatFileDate, getFileKind } from '../file-query'
 import { type FileSystemItem, formatFileSize, getParentPath } from '../file-system'
+
+// The PDF reader is large, so it waits for a PDF.
+const PdfFirstPage = lazy(() => import('@/os/files/pdf-first-page'))
 
 interface FilePictureProps {
   className?: string
@@ -24,6 +27,13 @@ export function FilePicture({ className, item, onSize }: FilePictureProps) {
         }
         src={item.url}
       />
+    )
+  }
+  if (item.type === 'pdf' && item.url) {
+    return (
+      <Suspense>
+        <PdfFirstPage className={className} key={item.url} name={item.name} url={item.url} />
+      </Suspense>
     )
   }
   const text = readVfsTextFile(item.contentId)

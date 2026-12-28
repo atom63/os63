@@ -203,10 +203,13 @@ function compactWindowStackIfNeeded(state: WindowManagerState): void {
   state.nextZIndex = WINDOW_Z_BASE + compacted.length
 }
 
-const DOCUMENT_APP_KINDS: Record<string, RecentDocumentKind> = {
-  document: 'document',
-  preview: 'image',
-  'mdx-viewer': 'markdown',
+function getDocumentKind(
+  appId: string,
+  props: Record<string, unknown>
+): RecentDocumentKind | undefined {
+  if (appId === 'mdx-viewer') return 'markdown'
+  if (appId !== 'preview') return undefined
+  return typeof props.src === 'string' ? 'document' : 'image'
 }
 
 function recordRecentApp(state: WindowManagerState, app: AppDefinition): void {
@@ -263,7 +266,7 @@ function recordRecentDocument(
   appId: string,
   props: Record<string, unknown>
 ): void {
-  const kind = DOCUMENT_APP_KINDS[appId]
+  const kind = getDocumentKind(appId, props)
   if (!kind) {
     return
   }
@@ -707,13 +710,10 @@ export const useWindowManager: UseBoundStore<StoreApi<WindowManagerStore>> =
             )
           }
 
-          // For Preview: same images = same window
+          // For Preview: same file = same window
           if (appId === 'preview') {
-            const existingImages = windowProps.images as string[] | undefined
-            const newImages = props.images as string[] | undefined
-            if (existingImages && newImages) {
-              return existingImages[0] === newImages[0]
-            }
+            const url = getPrimaryDocumentUrl(appId, props)
+            return url !== undefined && getPrimaryDocumentUrl(appId, windowProps) === url
           }
 
           return false

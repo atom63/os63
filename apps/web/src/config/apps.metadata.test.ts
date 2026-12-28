@@ -89,13 +89,13 @@ describe('OS63 app registry metadata', () => {
 
   it('derives content preview labels from serializable launch props', () => {
     expect(
-      getAppMetadata('document')?.preview?.getTitle?.({
+      getAppMetadata('preview')?.preview?.getTitle?.({
         src: '/resume.pdf',
         title: 'Resume',
       })
     ).toBe('Resume')
     expect(
-      getAppMetadata('document')?.preview?.getTitle?.({
+      getAppMetadata('preview')?.preview?.getTitle?.({
         src: '/documents/portfolio.pdf',
       })
     ).toBe('portfolio.pdf')

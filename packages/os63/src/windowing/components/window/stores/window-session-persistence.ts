@@ -7,6 +7,7 @@ import type {
   Window,
   WindowState,
 } from '../../../core/types'
+import { getCurrentAppId } from './renamed-apps'
 import type { WindowDrawerScope } from './window-drawer-store'
 import type { WindowManagerState } from './window-manager'
 
@@ -133,7 +134,11 @@ function createWindowSession(
 
 export function loadWindowSession(): PersistedWindowSession | null {
   const session = storage.read()
-  return session?.version === SESSION_VERSION && Array.isArray(session.windows) ? session : null
+  if (session?.version !== SESSION_VERSION || !Array.isArray(session.windows)) return null
+  return {
+    ...session,
+    windows: session.windows.map(win => ({ ...win, appId: getCurrentAppId(win.appId) })),
+  }
 }
 
 export function queueWindowSessionSave(

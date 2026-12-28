@@ -110,13 +110,8 @@ export const appComponents = {
     }))
   ),
   preview: createLazyAppComponent('preview', 'Preview', () =>
-    import('@/os/apps/picture-viewer').then(module => ({
-      default: module.PictureViewer as AppComponent,
-    }))
-  ),
-  document: createLazyAppComponent('document', 'Document Viewer', () =>
-    import('@/os/apps/document-viewer').then(module => ({
-      default: module.DocumentViewer as AppComponent,
+    import('@/os/apps/preview').then(module => ({
+      default: module.PreviewApp as AppComponent,
     }))
   ),
 } as const satisfies Record<AppId, AppComponent>
