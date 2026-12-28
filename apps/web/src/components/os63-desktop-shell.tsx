@@ -8,7 +8,7 @@ import { Wallpaper, WallpaperTintOverlay } from '@/os/apps/settings/appearance/w
 import useOs63RootAttributes from '@/os/root-attributes'
 import '@/stores/location-store'
 import { usePersonalizationStore } from '@/stores/personalization-store'
-import { AssetPreloader, DesktopWallpaperFallback } from '@atom63/os63'
+import { AssetPreloader, DesktopWallpaperFallback, useImageTopTone } from '@atom63/os63'
 import { Os63Provider } from '@atom63/os63/provider'
 import { useWindowManager } from '@atom63/os63/windowing/components'
 import { APP_ICON_ASSETS, resolveIconSrc, WALLPAPER_CATALOG } from '@atom63/os63/theme-assets'
@@ -70,12 +70,13 @@ export function Os63DesktopShell({ routeLaunch }: Os63DesktopShellProps) {
   const setWallpaperShuffle = usePersonalizationStore(state => state.setWallpaperShuffle)
   const shuffleNow = usePersonalizationStore(state => state.shuffleWallpaperNow)
   const getCurrentWallpaperSrc = usePersonalizationStore(state => state.getCurrentWallpaperSrc)
-  const wallpaperSrc = getCurrentWallpaperSrc()
   const iconTheme = usePersonalizationStore(state => state.iconTheme)
   const osSystem = usePersonalizationStore(state => state.osSystem)
   const setOSSystem = usePersonalizationStore(state => state.setOSSystem)
   const uiTheme = usePersonalizationStore(state => state.uiTheme)
   const colorScheme = isDark ? 'dark' : 'light'
+  const wallpaperSrc = getCurrentWallpaperSrc(colorScheme)
+  const wallpaperTone = useImageTopTone(wallpaperSrc)
 
   useOs63RootAttributes({
     colorScheme,
@@ -89,6 +90,7 @@ export function Os63DesktopShell({ routeLaunch }: Os63DesktopShellProps) {
     <Os63Provider
       apps={apps}
       defaultDesktopItems={defaultDesktopItems}
+      desktopAppId="finder"
       defaultWidgetCatalogOrder={[...defaultWidgetCatalogOrder]}
       iconTheme={iconTheme}
       setSystem={setOSSystem}
@@ -96,6 +98,7 @@ export function Os63DesktopShell({ routeLaunch }: Os63DesktopShellProps) {
       theme={{ theme: colorScheme, setTheme }}
       uiTheme={uiTheme}
       wallpaper={<WallpaperLayer />}
+      wallpaperTone={wallpaperTone}
       wallpaperConfig={{
         options: WALLPAPER_CATALOG.map(wp => ({ id: wp.id, name: wp.name })),
         current: wallpaperId,

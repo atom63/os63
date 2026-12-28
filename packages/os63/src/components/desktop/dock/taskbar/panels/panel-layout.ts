@@ -1,6 +1,6 @@
 export type LauncherFlyoutAnchor = 'menu-bar' | 'taskbar'
 
-const MENU_BAR_PANEL_TOP_OFFSET = 'mt-[calc(var(--os-menu-bar-height,40px)+0.75rem)]' as const
+const MENU_BAR_PANEL_TOP_OFFSET = 'mt-[calc(var(--os-menu-bar-height,30px)+0.75rem)]' as const
 const MENU_BAR_PANEL_BOTTOM_OFFSET = 'mb-[calc(var(--os-launcher-height,3rem)+0.75rem)]' as const
 
 export function getLauncherFlyoutLayout(anchor: LauncherFlyoutAnchor = 'taskbar') {

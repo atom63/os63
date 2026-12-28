@@ -20,8 +20,8 @@ const FLYOUT_PANEL_AVAILABLE_HEIGHT_CLASS = cn(
 )
 
 const FLYOUT_PANEL_MENU_BAR_AVAILABLE_HEIGHT_CLASS = cn(
-  'h-[calc(100vh-var(--os-menu-bar-height,40px)-var(--os-launcher-height,3rem)-1.5rem)]',
-  'supports-[height:100dvh]:h-[calc(100dvh-var(--os-menu-bar-height,40px)-var(--os-launcher-height,3rem)-1.5rem)]'
+  'h-[calc(100vh-var(--os-menu-bar-height,30px)-var(--os-launcher-height,3rem)-1.5rem)]',
+  'supports-[height:100dvh]:h-[calc(100dvh-var(--os-menu-bar-height,30px)-var(--os-launcher-height,3rem)-1.5rem)]'
 )
 
 function getAvailableHeightClass(chromeInset: FlyoutPanelChromeInset) {
@@ -160,7 +160,7 @@ export function FlyoutPanel({
               chromeInset === 'launcher-bottom' &&
                 taskbarPosition === 'right' &&
                 'right-[var(--os-launcher-height,3rem)]',
-              chromeInset === 'menu-bar-top' && 'top-[var(--os-menu-bar-height,40px)]',
+              chromeInset === 'menu-bar-top' && 'top-[var(--os-menu-bar-height,30px)]',
               chromeInset === 'menu-bar-top' && 'bottom-[var(--os-launcher-height,3rem)]',
               backdropInert && 'pointer-events-none'
             )}

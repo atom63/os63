@@ -7,6 +7,8 @@ export interface WallpaperConfig {
   id: string
   name: string
   src: string
+  /** The version for dark mode, when the wallpaper has one. */
+  darkSrc?: string
   category: WallpaperCategory
   tone: WallpaperTone
   accentHints?: string[]

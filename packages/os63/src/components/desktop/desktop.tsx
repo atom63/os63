@@ -86,7 +86,11 @@ export function Desktop() {
   }, [widgets])
 
   // Command palette
-  const { isOpen: isCommandPaletteOpen, close: closeCommandPalette } = useCommandPalette()
+  const {
+    isOpen: isCommandPaletteOpen,
+    close: closeCommandPalette,
+    open: openCommandPalette,
+  } = useCommandPalette()
   const registeredApps = getAllApps()
   const recentApps = useRecentApps()
   const recentDocuments = useRecentDocuments()
@@ -387,6 +391,7 @@ export function Desktop() {
               <TitleBar
                 isNotificationCenterOpen={openLauncherFlyout === 'notifications'}
                 isQuickSettingsOpen={openLauncherFlyout === 'quick-settings'}
+                onOpenSearch={openCommandPalette}
                 onToggleNotificationCenter={() => toggleLauncherFlyoutPanel('notifications')}
                 onToggleQuickSettings={() => toggleLauncherFlyoutPanel('quick-settings')}
               />

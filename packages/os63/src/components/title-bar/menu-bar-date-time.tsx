@@ -1,3 +1,4 @@
+import { Button } from '@atom63/ui-react'
 import { memo, useEffect, useMemo, useState } from 'react'
 
 // Create formatters once at module level (Intl.DateTimeFormat is expensive to create)
@@ -35,25 +36,27 @@ function MenuBarDateTimeComponent({
   // Only recalculate when time changes (which it does every second)
   const { formattedDate, formattedTime } = useMemo(
     () => ({
-      formattedDate: dateFormatter.format(currentTime),
+      formattedDate: dateFormatter.format(currentTime).replaceAll(',', ''),
       formattedTime: timeFormatter.format(currentTime),
     }),
     [currentTime]
   )
 
   return (
-    <button
+    <Button
       aria-label="Open notification center"
       aria-pressed={isNotificationCenterOpen}
-      className="text-foreground hover:bg-accent focus-visible:outline-primary/35 duration-fast flex cursor-pointer items-center space-x-2 rounded-sm px-1.5 py-0.5 text-sm transition-colors focus:outline-none focus-visible:outline-2 focus-visible:outline-solid"
-      data-active={isNotificationCenterOpen ? '' : undefined}
+      className="tabular-nums"
       data-slot="desktop-menu-bar-notifications"
       onClick={onToggleNotificationCenter}
+      size="xs"
+      tone="neutral"
       type="button"
+      variant={isNotificationCenterOpen ? 'secondary' : 'ghost'}
     >
-      <span>{formattedDate}</span>
+      <span className="hidden sm:inline">{formattedDate}</span>
       <span>{formattedTime}</span>
-    </button>
+    </Button>
   )
 }
 

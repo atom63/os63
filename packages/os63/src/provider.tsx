@@ -1,6 +1,7 @@
 import { createContext, type ReactNode, useContext, useMemo } from 'react'
 import type { NotificationFeedState } from './components/desktop/dock/taskbar/panels/notification-types'
 import type { DesktopItem } from './core/desktop-item-types'
+import type { StripTone } from './core/image-tone'
 import { configureOs63Storage } from './core/storage'
 import type { AppDefinition } from './core/types'
 import { useDesktopItemsStore } from './stores/desktop-items-store'
@@ -40,6 +41,8 @@ export interface Os63Config {
   apps: AppDefinition[]
   defaultDesktopItems?: DesktopItem[]
   defaultWidgetCatalogOrder?: string[]
+  /** The app whose name and menus the menu bar shows while no window is in front. */
+  desktopAppId?: string
   iconTheme?: IconTheme
   notificationFeed?: NotificationFeedState
   setSystem?: (system: OsSystemId) => void
@@ -49,6 +52,8 @@ export interface Os63Config {
   uiTheme?: string
   wallpaper?: ReactNode
   wallpaperConfig?: Os63WallpaperConfig
+  /** How bright the wallpaper is behind the menu bar, which picks dark or light text by it. */
+  wallpaperTone?: StripTone | null
   widgets?: WidgetDefinition[]
 }
 
@@ -85,6 +90,7 @@ export function Os63Provider({ children, ...config }: Os63Config & { children: R
       config.widgets,
       config.defaultDesktopItems,
       config.defaultWidgetCatalogOrder,
+      config.desktopAppId,
       config.iconTheme,
       config.notificationFeed,
       config.system,
@@ -92,6 +98,7 @@ export function Os63Provider({ children, ...config }: Os63Config & { children: R
       config.uiTheme,
       config.wallpaper,
       config.wallpaperConfig,
+      config.wallpaperTone,
       config.storageKeyPrefix,
     ]
   )

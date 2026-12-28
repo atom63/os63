@@ -90,7 +90,7 @@ interface PersonalizationActions {
   /** Force a re-apply of the current settings (e.g. after a color-mode change,
    *  which the store doesn't observe — it's owned by theme-context). */
   applyNow: () => void
-  getCurrentWallpaperSrc: () => string | null
+  getCurrentWallpaperSrc: (colorMode?: 'dark' | 'light') => string | null
   redo: () => void
   reset: () => void
   setDebugMode: (enabled: boolean) => void
@@ -114,7 +114,7 @@ interface PersonalizationActions {
 type PersonalizationStore = PersonalizationState & PersonalizationActions
 
 const defaultSettings: PersonalizationSettings = {
-  primary: 'auto',
+  primary: 'blue',
   surface: 'gray',
   surfaceTint: 0,
   fontFamily: 'theme',
@@ -123,9 +123,9 @@ const defaultSettings: PersonalizationSettings = {
   wallpaper: WALLPAPER_CATALOG[0]?.id ?? 'none',
   wallpaperFilter: 'none',
   wallpaperShuffle: {
-    enabled: true,
+    enabled: false,
     mode: 'interval',
-    intervalMinutes: 0.5,
+    intervalMinutes: 5,
   },
   uiTheme: 'modern',
   osSystem: 'macos',
@@ -344,9 +344,9 @@ export const usePersonalizationStore = create<PersonalizationStore>()(
             prefetchWallpaper(pickRandomWallpaper(next, wallpaperShuffle))
           },
 
-          getCurrentWallpaperSrc: () => {
+          getCurrentWallpaperSrc: colorMode => {
             const config = getWallpaperById(get().wallpaper)
-            return config ? resolveWallpaperSrc(config) : null
+            return config ? resolveWallpaperSrc(config, colorMode) : null
           },
 
           setDebugMode: enabled => set({ debugMode: enabled }),
@@ -357,7 +357,7 @@ export const usePersonalizationStore = create<PersonalizationStore>()(
     ),
     {
       name: 'personalization-settings',
-      version: 8,
+      version: 9,
       storage: createJSONStorage(() => ({
         getItem: name => globalThis.window.localStorage.getItem(name),
         removeItem: name => globalThis.window.localStorage.removeItem(name),
@@ -415,6 +415,21 @@ export const usePersonalizationStore = create<PersonalizationStore>()(
           }
           const shuffle = state.wallpaperShuffle as { filter?: { category?: string } } | undefined
           if (shuffle?.filter?.category === 'retro') delete shuffle.filter.category
+        }
+        // v9: the desktop used to open on a photo that changed every 30 seconds, with an accent taken
+        // from it. Someone who left it that way gets the new default; picked settings stay.
+        if (version < 9) {
+          const shuffle = state.wallpaperShuffle as Partial<WallpaperShuffle> | undefined
+          const untouched =
+            shuffle?.enabled === true &&
+            shuffle.mode === 'interval' &&
+            shuffle.intervalMinutes === 0.5 &&
+            !shuffle.filter
+          if (untouched) {
+            state.wallpaper = defaultSettings.wallpaper
+            state.wallpaperShuffle = { ...defaultSettings.wallpaperShuffle }
+            if (state.primary === 'auto') state.primary = defaultSettings.primary
+          }
         }
         const system = state.osSystem as string | undefined
         state.osSystem = isOsSystemId(system)

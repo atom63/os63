@@ -4,7 +4,8 @@ These files are not covered by this repository's MIT license.
 
 ## Wallpapers
 
-The photos in `apps/web/public/wallpaper` are from Unsplash, under the [Unsplash license](https://unsplash.com/license).
+The photos in `apps/web/public/wallpaper` (every file there but `atom63-*`, which this repository draws with
+`scripts/wallpapers`) are from Unsplash, under the [Unsplash license](https://unsplash.com/license).
 
 | Category | Photographer | Photo |
 | --- | --- | --- |

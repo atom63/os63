@@ -7,6 +7,15 @@ import type { WallpaperCategory, WallpaperConfig } from './types'
  */
 export const WALLPAPER_CATALOG: WallpaperConfig[] = [
   // --- Abstract ---
+  // Ours, drawn by scripts/wallpapers/daybreak.py. The first entry is the default.
+  {
+    id: 'abstract-daybreak',
+    name: 'Daybreak',
+    src: 'atom63-daybreak-light.webp',
+    darkSrc: 'atom63-daybreak-dark.webp',
+    category: 'abstract',
+    tone: 'cool',
+  },
   {
     id: 'abstract-aperture',
     name: 'Aperture',
@@ -369,8 +378,11 @@ export const WALLPAPER_CATALOG: WallpaperConfig[] = [
   },
 ]
 
-export function resolveWallpaperSrc(wallpaper: WallpaperConfig, basePath = '/wallpaper'): string {
-  return `${basePath}/${wallpaper.category}/${wallpaper.src}`
+export function resolveWallpaperSrc(
+  { category, darkSrc, src }: WallpaperConfig,
+  colorMode: 'dark' | 'light' = 'light'
+): string {
+  return `/wallpaper/${category}/${colorMode === 'dark' ? (darkSrc ?? src) : src}`
 }
 
 export function getWallpapersByCategory(category: WallpaperCategory): WallpaperConfig[] {
