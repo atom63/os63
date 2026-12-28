@@ -9,7 +9,6 @@ import {
   hasMinimizedWindowPlaces,
 } from '../../../core/dock-flight'
 import { getAppLaunchOrigin } from '../../../core/launch-origin'
-import { shouldMountWindow } from '../../../core/mount-policy'
 import type {
   AppDefinition,
   LaunchAppOptions,
@@ -198,7 +197,7 @@ function queueSessionSave(state: WindowManagerState): void {
 /** The window in front of the ones on the desktop, or none. */
 function getTopWindowId(state: WindowManagerState, exceptId?: string): string | null {
   const [top] = Array.from(state.windows.values())
-    .filter(window => shouldMountWindow(window) && window.id !== exceptId)
+    .filter(window => window.state !== 'minimized' && window.id !== exceptId)
     .sort((a, b) => b.zIndex - a.zIndex)
   return top?.id ?? null
 }
@@ -216,6 +215,17 @@ function raiseWindow(state: WindowManagerState, window: Window): void {
   compactWindowStackIfNeeded(state)
   window.zIndex = getNextWindowZIndex(state.nextZIndex)
   state.nextZIndex = window.zIndex
+}
+
+/** A hidden app comes back with all of its windows, in the order they had. */
+function showHiddenWindows(state: WindowManagerState, appId: string): void {
+  const hidden = [...state.windows.values()]
+    .filter(window => window.appId === appId && isWindowHidden(window))
+    .sort((a, b) => a.zIndex - b.zIndex)
+  for (const window of hidden) {
+    revealWindow(castDraft(window))
+    raiseWindow(state, window)
+  }
 }
 
 /** Hidden windows are away like minimized ones; only the Dock tells them apart. */
@@ -502,6 +512,7 @@ export const useWindowManager: UseBoundStore<StoreApi<WindowManagerStore>> =
         }
 
         set(state => {
+          showHiddenWindows(state, config.appId)
           compactWindowStackIfNeeded(state)
           window.zIndex = getNextWindowZIndex(state.nextZIndex)
           state.windows.set(windowId, castDraft(window))
@@ -553,18 +564,7 @@ export const useWindowManager: UseBoundStore<StoreApi<WindowManagerStore>> =
           const window = state.windows.get(windowId)
           if (!window) return
 
-          // A hidden app comes back with all of its windows, in the order they had.
-          if (isWindowHidden(window)) {
-            const others = [...state.windows.values()]
-              .filter(other => other.appId === window.appId && other.id !== windowId)
-              .filter(isWindowHidden)
-              .sort((a, b) => a.zIndex - b.zIndex)
-            for (const other of others) {
-              revealWindow(other)
-              raiseWindow(state, other)
-            }
-          }
-
+          showHiddenWindows(state, window.appId)
           if (window.state === 'minimized') {
             revealWindow(window)
             window.launchOrigin = origin
@@ -623,6 +623,9 @@ export const useWindowManager: UseBoundStore<StoreApi<WindowManagerStore>> =
             if (isWindowHidden(window)) revealWindow(window)
           }
           state.focusedWindowId ??= getTopWindowId(state)
+          // The window in front stays there.
+          const focused = state.windows.get(state.focusedWindowId ?? '')
+          if (focused) raiseWindow(state, focused)
         })
         queueSessionSave(get())
       },
