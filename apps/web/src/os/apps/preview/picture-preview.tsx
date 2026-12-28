@@ -2,6 +2,7 @@ import { AppEmptyState } from '@/os/apps/common'
 import { Icons } from '@atom63/icons/icons'
 import { cn } from '@atom63/os63/windowing'
 import { useRef, useState } from 'react'
+import { getFileName } from './file-name'
 import { PreviewShell, THUMBNAIL_WIDTH } from './preview-shell'
 
 interface PicturePreviewProps {
@@ -10,9 +11,6 @@ interface PicturePreviewProps {
   title?: string
   windowId: string
 }
-
-const getFileName = (url: string) =>
-  decodeURIComponent(url.split(/[?#]/)[0]?.split('/').pop() ?? '')
 
 export function PicturePreview({ images, initialIndex, title, windowId }: PicturePreviewProps) {
   const [index, setIndex] = useState(Math.min(Math.max(initialIndex, 0), images.length - 1))

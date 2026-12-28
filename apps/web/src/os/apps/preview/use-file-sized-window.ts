@@ -35,7 +35,9 @@ export function useFileSizedWindow(
     const win = windows.get(windowId)
     const initial = getAppMetadata('preview')?.defaultSize
     if (!viewport || !frame || !win || !width || !height || isMobileViewport()) return
+    // One that came back with the session is where the person left it.
     const isUntouched =
+      !win.metadata.isRestored &&
       win.state === 'normal' &&
       win.size.width === initial?.width &&
       win.size.height === initial.height
@@ -60,11 +62,10 @@ export function useFileSizedWindow(
       ),
     }
     resizeWindow(windowId, next)
-    const middle = (start: number, before: number, after: number, end: number) =>
-      Math.max(MARGIN, Math.min(start + (before - after) / 2, end - after))
+    // It opened in its place among the other windows, and moves only as far as it has to.
     moveWindow(windowId, {
-      x: middle(win.position.x, win.size.width, next.width, area.width - MARGIN),
-      y: middle(win.position.y, win.size.height, next.height, area.height - MARGIN),
+      x: Math.max(MARGIN, Math.min(win.position.x, area.width - MARGIN - next.width)),
+      y: Math.max(MARGIN, Math.min(win.position.y, area.height - MARGIN - next.height)),
     })
   }, [hasSidebar, height, isWhole, viewportRef, width, windowId])
 }

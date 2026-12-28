@@ -33,8 +33,14 @@ const fromStored = <T extends { appId: string; lastOpenedAt: string }>(entry: T)
 export function loadRecents(): { apps: RecentAppSnapshot[]; documents: RecentDocumentEntry[] } {
   const stored = recentsStorage.read()
   return {
-    apps: (stored?.apps ?? []).map(fromStored),
-    documents: (stored?.documents ?? []).map(fromStored),
+    // An app and the one it took over are now the same, and the later use counts.
+    apps: (stored?.apps ?? [])
+      .map(fromStored)
+      .filter(({ appId }, index, all) => all.findIndex(app => app.appId === appId) === index),
+    documents: (stored?.documents ?? []).map(entry => {
+      const { appId } = fromStored(entry)
+      return { ...fromStored(entry), id: `${appId}:${entry.url}` }
+    }),
   }
 }
 

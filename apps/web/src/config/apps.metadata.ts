@@ -223,6 +223,9 @@ export const appMetadata = [
     name: 'Preview',
     icon: APP_ICONS.gallery,
     description: 'View pictures and PDFs',
+    isPlaceRemembered: false,
+    // The page and the zoom are still there after a trip to the Dock.
+    mountPolicy: 'preserve-minimized',
     category: 'system',
     defaultSize: { width: 800, height: 600 },
     minSize: { width: 384, height: 256 },

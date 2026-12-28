@@ -49,6 +49,8 @@ describe('app menus', () => {
         observe() {}
       }
     )
+    // jsdom does not scroll.
+    Element.prototype.scrollTo = () => {}
     container = document.createElement('div')
     document.body.append(container)
     root = createRoot(container)

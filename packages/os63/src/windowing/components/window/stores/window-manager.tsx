@@ -365,7 +365,8 @@ export const useWindowManager: UseBoundStore<StoreApi<WindowManagerStore>> =
           config.id || `window-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
 
         // Try to load persisted state for this app
-        const persistedState = loadWindowState(config.appId)
+        const persistedState =
+          app?.isPlaceRemembered === false ? null : loadWindowState(config.appId)
 
         // Determine size (persisted > config > app default > default)
         let size = persistedState?.size || config.size || app?.defaultSize || DEFAULT_WINDOW_SIZE
@@ -804,6 +805,7 @@ export const useWindowManager: UseBoundStore<StoreApi<WindowManagerStore>> =
             metadata: {
               ...snapshot.metadata,
               appProps: snapshot.props,
+              isRestored: true,
             },
             menus: [],
             mountPolicy: app.mountPolicy ?? 'unmount-minimized',

@@ -17,6 +17,16 @@ interface Point {
   y: number
 }
 
+interface Anchor {
+  at: Point
+  share: Point
+}
+
+const getShare = (point: Point, box: Point & Size): Point => ({
+  x: (point.x - box.x) / box.width,
+  y: (point.y - box.y) / box.height,
+})
+
 interface ZoomOptions {
   /** The scaled thing inside the viewport. */
   contentRef: RefObject<HTMLElement | null>
@@ -33,6 +43,7 @@ interface ZoomOptions {
 export function useZoom({ contentRef, fit, id, size, viewportRef }: ZoomOptions) {
   /** Null is the size that fits, whatever the window does. */
   const [chosen, setChosen] = useState<{ id: string; zoom: number | null }>({ id, zoom: null })
+  if (chosen.id !== id) setChosen({ id, zoom: null })
   const zoom = chosen.id === id ? chosen.zoom : null
   const [viewport, setViewport] = useState<Size | null>(null)
 
@@ -40,7 +51,11 @@ export function useZoom({ contentRef, fit, id, size, viewportRef }: ZoomOptions)
   useLayoutEffect(() => {
     const element = viewportRef.current
     if (!element || !hasSize) return
-    const measure = () => setViewport({ height: element.clientHeight, width: element.clientWidth })
+    const measure = () => {
+      const { clientHeight: height, clientWidth: width } = element
+      // A minimized window has no size, and keeps the one it had.
+      if (height && width) setViewport({ height, width })
+    }
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(element)
@@ -59,30 +74,46 @@ export function useZoom({ contentRef, fit, id, size, viewportRef }: ZoomOptions)
   const smallest = Math.min(MIN_ZOOM, fitted)
   const largest = Math.max(MAX_ZOOM, fitted)
 
-  // The point that stays where it is on screen, as a share of the content.
-  const anchor = useRef<{ at: Point; share: Point } | null>(null)
+  // The point that stays where it is on screen, as a share of the content: what the person zoomed
+  // around, or else the top of the view, for a window that changed its size.
+  const anchor = useRef<Anchor | null>(null)
+  const top = useRef<Anchor['share'] | null>(null)
   const zoomTo = (next: number | null, at?: Point) => {
+    const target = next === null ? fitted : Math.min(largest, Math.max(smallest, next))
     const box = contentRef.current?.getBoundingClientRect()
     const frame = viewportRef.current?.getBoundingClientRect()
-    if (box?.width && box.height && frame) {
+    if (target !== scale && box?.width && box.height && frame) {
       const point = at ?? { x: frame.x + frame.width / 2, y: frame.y + frame.height / 2 }
-      anchor.current = {
-        at: point,
-        share: { x: (point.x - box.x) / box.width, y: (point.y - box.y) / box.height },
-      }
+      anchor.current = { at: point, share: getShare(point, box) }
     }
-    setChosen({ id, zoom: next === null ? null : Math.min(largest, Math.max(smallest, next)) })
+    setChosen({ id, zoom: next === null ? null : target })
   }
   useLayoutEffect(() => {
-    const box = contentRef.current?.getBoundingClientRect()
-    const { current } = anchor
+    const viewport = viewportRef.current
+    const content = contentRef.current
+    if (!viewport || !content) return
+    const frame = viewport.getBoundingClientRect()
+    const box = content.getBoundingClientRect()
+    const { at, share } = anchor.current ?? { at: frame, share: top.current }
     anchor.current = null
-    if (!box || !current) return
-    viewportRef.current?.scrollBy(
-      box.x + current.share.x * box.width - current.at.x,
-      box.y + current.share.y * box.height - current.at.y
-    )
+    if (share) {
+      viewport.scrollBy(box.x + share.x * box.width - at.x, box.y + share.y * box.height - at.y)
+    }
+    const remember = () => {
+      const place = content.getBoundingClientRect()
+      if (place.width && place.height) {
+        top.current = getShare(viewport.getBoundingClientRect(), place)
+      }
+    }
+    remember()
+    viewport.addEventListener('scroll', remember, { passive: true })
+    return () => viewport.removeEventListener('scroll', remember)
   }, [contentRef, scale, viewportRef])
+  // Another file starts at its top.
+  useLayoutEffect(() => {
+    top.current = null
+    viewportRef.current?.scrollTo(0, 0)
+  }, [id, viewportRef])
 
   // Two fingers on glass, or on a trackpad in Safari.
   usePinch(
@@ -117,6 +148,8 @@ export function useZoom({ contentRef, fit, id, size, viewportRef }: ZoomOptions)
     canZoomIn: hasSize && scale < largest,
     canZoomOut: hasSize && scale > smallest,
     isFit: zoom === null,
+    /** Whether part of it is out of view to the side. */
+    isWider: size !== null && viewport !== null && size.width * scale > viewport.width + 1,
     scale,
     showActualSize: () => zoomTo(1),
     showFit: () => zoomTo(null),

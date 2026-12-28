@@ -18,6 +18,9 @@ import { useZoom } from './use-zoom'
 
 export const THUMBNAIL_WIDTH = 120
 
+/** How far an arrow key moves a file that is wider than the window. */
+const PAN_STEP = 40
+
 interface PreviewShellProps {
   /** The file at a scale. */
   children: (scale: number) => ReactNode
@@ -78,7 +81,9 @@ export function PreviewShell({
   // The plain keys. With a modifier they are the View menu's.
   useWindowKeydown(event => {
     if (event.ctrlKey || event.metaKey || event.altKey) return
-    if (event.key === '+' || event.key === '=') zoom.zoomIn()
+    const sideways = { ArrowLeft: -PAN_STEP, ArrowRight: PAN_STEP }[event.key]
+    if (sideways && zoom.isWider) viewportRef.current?.scrollBy(sideways, 0)
+    else if (event.key === '+' || event.key === '=') zoom.zoomIn()
     else if (event.key === '-') zoom.zoomOut()
     else return
     event.preventDefault()
@@ -116,14 +121,14 @@ export function PreviewShell({
         {
           id: 'previous',
           label: `Previous ${noun}`,
-          keys: 'ArrowLeft',
+          keys: zoom.isWider ? undefined : 'ArrowLeft',
           disabled: !hasPrevious,
           run: () => onGo(index - 1),
         },
         {
           id: 'next',
           label: `Next ${noun}`,
-          keys: 'ArrowRight',
+          keys: zoom.isWider ? undefined : 'ArrowRight',
           disabled: !hasNext,
           run: () => onGo(index + 1),
         },
@@ -261,7 +266,7 @@ function Thumbnails({ count, index, noun, onGo, renderThumbnail }: ThumbnailsPro
           aria-label={`${noun} ${position + 1}`}
           className={cn(
             'focus-visible:outline-ring gap-tight flex shrink-0 flex-col items-center rounded-md p-2 text-xs focus-visible:outline-2 focus-visible:outline-solid',
-            position === index && 'bg-accent text-accent-foreground'
+            position === index && 'bg-primary/10 font-medium text-(--a63-text-accent)'
           )}
           key={position}
           onClick={() => onGo(position)}
