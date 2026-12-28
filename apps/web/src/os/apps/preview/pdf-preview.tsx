@@ -190,7 +190,7 @@ function PdfPage({ page, ref, scale, size, viewportRef }: PdfPageProps) {
 
   return (
     <div
-      className="shadow-elevation-2 relative h-(--page-height) w-(--page-width) shrink-0 scroll-mt-(--pdf-gap) overflow-hidden"
+      className="shadow-elevation-2 outline-border relative h-(--page-height) w-(--page-width) shrink-0 scroll-mt-(--pdf-gap) overflow-hidden outline-1"
       ref={element => {
         pageRef.current = element
         ref(element)

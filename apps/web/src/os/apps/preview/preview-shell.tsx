@@ -212,8 +212,8 @@ export function PreviewShell({
         </WindowSidebar>
       )}
 
-      <div className={cn('flex min-w-0 flex-1', !isPicture && 'bg-muted')}>
-        {' '}
+      {/* No ground of its own: the page area and the title bar are one surface, as on a Mac. */}
+      <div className="flex min-w-0 flex-1">
         <WindowScrollArea
           aria-label={place ? `${title}, ${place}` : title}
           className="min-w-0"
