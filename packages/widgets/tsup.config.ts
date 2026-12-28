@@ -7,7 +7,6 @@ export default defineConfig({
     'src/sticky-note/index.ts',
     'src/weather/index.ts',
     'src/local-time/index.ts',
-    'src/location/index.ts',
   ],
   format: ['esm'],
   dts: true,

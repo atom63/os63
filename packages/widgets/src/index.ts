@@ -13,8 +13,6 @@ export {
 } from './foundation/host'
 export { LocalTimeContent, LocalTimeView, LocalTimeWidgetView } from './local-time'
 export type { LocalTimeData, LocalTimeWidgetViewProps } from './local-time'
-export { LocationContent, LocationView, ZonedClock } from './location'
-export type { LocationData, LocationPlace, ZonedClockProps } from './location'
 export { StickyNoteContent, StickyNoteView } from './sticky-note'
 export type { StickyNoteData } from './sticky-note'
 export {

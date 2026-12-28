@@ -207,20 +207,19 @@ describe('personalization OS themes', () => {
     expect(usePersonalizationStore.getState().primary).toBe(nextPrimary)
   })
 
-  // A change made after an undo was not recorded, so the next undo skipped a step; and a filter
-  // change was recorded without the filter, so undoing it did nothing.
+  // A change made after an undo was not recorded, so the next undo skipped a step.
   it('takes back one change at a time, also after an undo', () => {
     const store = usePersonalizationStore.getState()
     store.setSurfaceTint(10)
     store.setSurfaceTint(20)
     store.undo()
     store.setSurfaceTint(30)
-    store.setWallpaperFilter('noir')
+    store.setWallpaper('none')
 
     store.undo()
     expect(usePersonalizationStore.getState()).toMatchObject({
       surfaceTint: 30,
-      wallpaperFilter: 'none',
+      wallpaper: 'abstract-daybreak',
     })
     store.undo()
     expect(usePersonalizationStore.getState().surfaceTint).toBe(10)
@@ -240,44 +239,44 @@ describe('personalization OS themes', () => {
     })
   })
 
-  it('moves someone off a removed Retro wallpaper and keeps any other', () => {
+  it('moves someone off a removed photo, drops shuffle and filter, and keeps what still exists', () => {
     const migrate = usePersonalizationStore.persist.getOptions().migrate
-    const fallback = usePersonalizationStore.getInitialState().wallpaper
-    expect(
-      migrate?.(
-        {
-          wallpaper: 'retro-blue-icons',
-          wallpaperShuffle: { enabled: true, filter: { category: 'retro', tone: 'warm' } },
-        },
-        7
-      )
-    ).toMatchObject({
-      wallpaper: fallback,
-      wallpaperShuffle: { enabled: true, filter: { tone: 'warm' } },
+    const migrated = migrate?.(
+      {
+        primary: 'red',
+        wallpaper: 'space-ferla',
+        wallpaperFilter: 'noir',
+        wallpaperShuffle: { enabled: true, intervalMinutes: 15, mode: 'interval' },
+      },
+      9
+    )
+    expect(migrated).toEqual({
+      osSystem: 'macos',
+      primary: 'red',
+      wallpaper: 'abstract-daybreak',
     })
-    expect(migrate?.({ wallpaper: 'space-ferla' }, 7)).toMatchObject({ wallpaper: 'space-ferla' })
+    expect(migrate?.({ wallpaper: 'retro-blue-icons' }, 7)).toMatchObject({
+      wallpaper: 'abstract-daybreak',
+    })
+    for (const wallpaper of ['none', 'abstract-daybreak']) {
+      expect(migrate?.({ wallpaper }, 9)).toMatchObject({ wallpaper })
+    }
   })
 
-  it('gives someone on the untouched photo shuffle the new default, and keeps picked settings', () => {
+  it('gives someone on the untouched photo shuffle the default accent, and keeps a picked one', () => {
     const migrate = usePersonalizationStore.persist.getOptions().migrate
     const untouched = { enabled: true, intervalMinutes: 0.5, mode: 'interval' }
-    expect(
-      migrate?.({ primary: 'auto', wallpaper: 'space-ferla', wallpaperShuffle: untouched }, 8)
-    ).toMatchObject({
-      primary: 'blue',
-      wallpaper: 'abstract-daybreak',
-      wallpaperShuffle: { enabled: false },
-    })
-    expect(migrate?.({ primary: 'red', wallpaperShuffle: untouched }, 8)).toMatchObject({
-      primary: 'red',
-    })
-    for (const wallpaperShuffle of [
+    const accent = (primary: string, wallpaperShuffle: object) =>
+      migrate?.({ primary, wallpaper: 'space-ferla', wallpaperShuffle }, 8)
+
+    expect(accent('auto', untouched)).toMatchObject({ primary: 'blue' })
+    expect(accent('red', untouched)).toMatchObject({ primary: 'red' })
+    for (const picked of [
       { ...untouched, enabled: false },
       { ...untouched, intervalMinutes: 15 },
       { ...untouched, filter: { category: 'space' } },
     ]) {
-      const picked = { primary: 'auto', wallpaper: 'space-ferla', wallpaperShuffle }
-      expect(migrate?.({ ...picked }, 8)).toMatchObject(picked)
+      expect(accent('auto', picked)).toMatchObject({ primary: 'auto' })
     }
   })
 

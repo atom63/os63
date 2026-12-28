@@ -25,7 +25,7 @@ Agent Chat needs `OPENAI_API_KEY` in `apps/web/.env.local`; see `apps/web/.env.e
 | `apps/web` | The desktop as shipped: the app catalog, the apps, their stores, routes and the API functions |
 | `apps/storybook` | Stories for widgets, window chrome and icons |
 | `packages/os63` | The shell: windowing, desktop, dock and taskbar, widget host, themes |
-| `packages/widgets` | Widget views (weather, location, local time, sticky note) and the widget catalog |
+| `packages/widgets` | Widget views (weather, local time, sticky note) and the widget catalog |
 | `packages/agent` | The chat surface over the published `@atom63/agent` runtime |
 | `packages/icons`, `packages/brand`, `packages/dev` | Icons, the logo, developer tools |
 | `config` | ESLint, TypeScript, Vite and Vitest presets |

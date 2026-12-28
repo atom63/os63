@@ -1,4 +1,4 @@
-export type LauncherFlyoutId = 'notifications' | 'quick-settings' | 'start-menu' | 'widgets'
+export type LauncherFlyoutId = 'quick-settings' | 'start-menu' | 'widgets'
 
 export function toggleLauncherFlyout(
   current: LauncherFlyoutId | null,

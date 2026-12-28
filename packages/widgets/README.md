@@ -1,6 +1,6 @@
 # @os63/widgets
 
-Headless OS63 widget views: weather, location, local time and sticky note, with the widget host chrome.
+Headless OS63 widget views: weather, local time and sticky note, with the widget host chrome.
 
 The foundation (units and scale, the card, the loading, empty and error states, the hosted shell) is
 [`@atom63/ui-react/widgets`](https://github.com/atom63/atom63-design-system/tree/main/packages/ui-react/src/widgets).

@@ -39,38 +39,22 @@ export function WidgetSkeleton({
       size={size}
     >
       {label ? <span className="sr-only">{label}</span> : null}
-      {shapes.map((shape, index) => {
-        const style = {
-          borderRadius: wu(shape.r),
-          height: wu(shape.h),
-          left: wu(shape.x - RIM),
-          top: wu(shape.y - RIM),
-          width: wu(shape.w),
-        }
-        return shape.surface === 'panel' ? (
-          <div
-            aria-hidden
-            className="border-border/40 bg-background/95 shadow-elevation-1 absolute border"
-            key={index}
-            // eslint-disable-next-line atom63/no-inline-style -- each shape's place in the widget's design units
-            style={style}
-          />
-        ) : (
-          <Skeleton
-            aria-hidden
-            // eslint-disable-next-line atom63/no-reach-in-selector, atom63/no-component-override -- gap: Skeleton has no static variant (a board of shimmering cells repaints every frame) and no tone for a coloured face
-            className={cn(
-              'absolute [&::after]:hidden',
-              shape.surface === 'on-panel'
-                ? 'text-foreground bg-current opacity-15'
-                : face?.tinted && 'bg-current opacity-15'
-            )}
-            key={index}
-            // eslint-disable-next-line atom63/no-inline-style -- each shape's place in the widget's design units
-            style={style}
-          />
-        )
-      })}
+      {shapes.map((shape, index) => (
+        <Skeleton
+          aria-hidden
+          // eslint-disable-next-line atom63/no-reach-in-selector, atom63/no-component-override -- gap: Skeleton has no static variant (a board of shimmering cells repaints every frame) and no tone for a coloured face
+          className={cn('absolute [&::after]:hidden', face?.tinted && 'bg-current opacity-15')}
+          key={index}
+          // eslint-disable-next-line atom63/no-inline-style -- each shape's place in the widget's design units
+          style={{
+            borderRadius: wu(shape.r),
+            height: wu(shape.h),
+            left: wu(shape.x - RIM),
+            top: wu(shape.y - RIM),
+            width: wu(shape.w),
+          }}
+        />
+      ))}
     </WidgetSurface>
   )
 }

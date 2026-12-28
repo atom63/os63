@@ -19,9 +19,9 @@ const SKELETON_FACES: Partial<Record<WidgetId, SkeletonFace>> = {
 }
 
 export function getWidgetSkeletonFace(widgetId: WidgetId): SkeletonFace | undefined {
-  // Weather and Location take their colour from the day's weather, which is not
-  // known until the data arrives: open on the last weather seen.
-  if (widgetId === 'weather' || widgetId === 'location') {
+  // Weather takes its colour from the day's weather, which is not known until the
+  // data arrives: open on the last weather seen.
+  if (widgetId === 'weather') {
     return {
       attributes: { 'data-weather-tone': readLastWeatherTone(), 'data-widget-kind': widgetId },
       tinted: true,

@@ -68,10 +68,6 @@ const config: StorybookConfig = {
           },
           { find: /^@atom63\/os63$/, replacement: path.join(os63Src, 'index.ts') },
           {
-            find: '@os63/widgets/location',
-            replacement: path.join(widgetsSrc, 'location/index.ts'),
-          },
-          {
             find: '@os63/widgets/sticky-note',
             replacement: path.join(widgetsSrc, 'sticky-note/index.ts'),
           },
@@ -106,7 +102,7 @@ const config: StorybookConfig = {
         'Icons',
         'OS63 Windowing',
         'OS63 Widgets',
-        ['Foundation', 'Chrome', 'LocalTime', 'Location', 'StickyNote', 'Weather', 'Visual Audit'],
+        ['Foundation', 'Chrome', 'LocalTime', 'StickyNote', 'Weather', 'Visual Audit'],
         'OS63 Apps',
       ],
     },

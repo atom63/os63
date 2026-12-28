@@ -1,6 +1,6 @@
 import { useTheme } from '@/contexts/theme-context'
 import { useReducedMotion } from '@/hooks/use-reduced-motion'
-import { usePersonalizationStore, WALLPAPER_FILTERS } from '@/stores/personalization-store'
+import { usePersonalizationStore } from '@/stores/personalization-store'
 import { isImageCached, preloadImage } from '@atom63/os63'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
@@ -9,10 +9,7 @@ import { WallpaperTintOverlay } from './wallpaper-tint-overlay'
 export function Wallpaper() {
   const getCurrentWallpaperSrc = usePersonalizationStore(state => state.getCurrentWallpaperSrc)
   const wallpaper = usePersonalizationStore(state => state.wallpaper)
-  const wallpaperFilter = usePersonalizationStore(state => state.wallpaperFilter)
   const reducedMotion = useReducedMotion()
-
-  const filterCss = WALLPAPER_FILTERS.find(f => f.id === wallpaperFilter)?.css ?? 'none'
 
   const { isDark } = useTheme()
   const wallpaperSrc = getCurrentWallpaperSrc(isDark ? 'dark' : 'light')
@@ -66,11 +63,10 @@ export function Wallpaper() {
         >
           <img
             alt="Wallpaper background"
-            className="duration-slow h-full w-full object-cover transition-[filter]"
+            className="h-full w-full object-cover"
             decoding="async"
             fetchPriority="high"
             src={readySrc}
-            style={filterCss !== 'none' ? { filter: filterCss } : undefined}
           />
           <WallpaperTintOverlay />
         </motion.div>

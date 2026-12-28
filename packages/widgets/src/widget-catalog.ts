@@ -19,14 +19,6 @@ export const widgetCatalog = {
     supportedSizes: ['small', 'medium', 'large'],
     defaultSize: 'medium',
   },
-  location: {
-    id: 'location',
-    name: 'Location',
-    description: 'A place at a glance — its current conditions and its local time',
-    keywords: ['location', 'place', 'city', 'where', 'timezone', 'world clock'],
-    supportedSizes: ['small', 'medium', 'large'],
-    defaultSize: 'small',
-  },
   weather: {
     id: 'weather',
     name: 'Weather',

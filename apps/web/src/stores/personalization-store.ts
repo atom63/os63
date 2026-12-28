@@ -1,11 +1,9 @@
 import { toDsPersonalizationState } from '@/os/apps/settings/appearance/to-ds-personalization'
 import {
   getWallpaperById,
-  getWallpapersByCategory,
   resolveWallpaperSrc,
   WALLPAPER_CATALOG,
   type IconStyle,
-  type WallpaperShuffle,
 } from '@atom63/os63/theme-assets'
 import {
   getOsTheme,
@@ -30,28 +28,6 @@ import { createJSONStorage, persist, subscribeWithSelector } from 'zustand/middl
 import { immer } from 'zustand/middleware/immer'
 import { shallow } from 'zustand/shallow'
 
-// Wallpaper Filter Presets
-export const WALLPAPER_FILTERS = [
-  { id: 'none', name: 'None', css: 'none' },
-  { id: 'vivid', name: 'Vivid', css: 'saturate(1.4) contrast(1.05)' },
-  { id: 'muted', name: 'Muted', css: 'saturate(0.6) brightness(1.05)' },
-  { id: 'warm', name: 'Warm', css: 'sepia(0.2) saturate(1.15) brightness(1.02)' },
-  { id: 'cool', name: 'Cool', css: 'saturate(0.9) hue-rotate(10deg) brightness(1.03)' },
-  { id: 'mono', name: 'Mono', css: 'grayscale(1)' },
-  { id: 'noir', name: 'Noir', css: 'grayscale(1) contrast(1.2) brightness(0.95)' },
-  { id: 'fade', name: 'Fade', css: 'saturate(0.5) brightness(1.1) contrast(0.9)' },
-] as const
-
-export const SHUFFLE_INTERVAL_OPTIONS = [
-  { id: '0.5', name: '30 sec', minutes: 0.5 },
-  { id: '5', name: '5 min', minutes: 5 },
-  { id: '15', name: '15 min', minutes: 15 },
-  { id: '30', name: '30 min', minutes: 30 },
-  { id: '60', name: '1 hour', minutes: 60 },
-] as const
-
-export type ShuffleIntervalId = (typeof SHUFFLE_INTERVAL_OPTIONS)[number]['id']
-export type WallpaperFilter = (typeof WALLPAPER_FILTERS)[number]['id']
 export type FontFamily = 'theme' | 'sans' | 'serif' | 'mono' | 'pixel'
 export type TypographyScale = 'compact' | 'normal' | 'comfortable' | 'large'
 export type WallpaperId = string
@@ -74,8 +50,6 @@ interface PersonalizationSettings {
   typographyScale: TypographyScale
   uiTheme: UITheme
   wallpaper: WallpaperId
-  wallpaperFilter: WallpaperFilter
-  wallpaperShuffle: WallpaperShuffle
 }
 
 interface PersonalizationState extends PersonalizationSettings {
@@ -108,9 +82,6 @@ interface PersonalizationActions {
   setTypographyScale: (scale: TypographyScale) => void
   setUITheme: (uiTheme: UITheme) => void
   setWallpaper: (wallpaper: WallpaperId) => void
-  setWallpaperFilter: (filter: WallpaperFilter) => void
-  setWallpaperShuffle: (shuffle: Partial<WallpaperShuffle>) => void
-  shuffleWallpaperNow: () => void
   toggleDebugMode: () => void
   undo: () => void
 }
@@ -125,12 +96,6 @@ const defaultSettings: PersonalizationSettings = {
   typographyScale: 'normal',
   radiusScale: 'theme',
   wallpaper: WALLPAPER_CATALOG[0]?.id ?? 'none',
-  wallpaperFilter: 'none',
-  wallpaperShuffle: {
-    enabled: false,
-    mode: 'interval',
-    intervalMinutes: 5,
-  },
   uiTheme: 'modern',
   osSystem: 'macos',
   iconStyle: 'vivid',
@@ -217,27 +182,6 @@ const updateCSSVariables = (state: PersonalizationState) => {
       root.classList.remove('changing-theme')
     }, 300)
   })
-}
-
-function pickRandomWallpaper(currentId: string, shuffle: WallpaperShuffle): string {
-  let pool = WALLPAPER_CATALOG
-  if (shuffle.filter?.category) {
-    pool = getWallpapersByCategory(shuffle.filter.category)
-  }
-  if (shuffle.filter?.tone) {
-    pool = pool.filter(w => w.tone === shuffle.filter!.tone)
-  }
-  const candidates = pool.filter(w => w.id !== currentId)
-  if (candidates.length === 0) return currentId
-  return candidates[Math.floor(Math.random() * candidates.length)].id
-}
-
-function prefetchWallpaper(wallpaperId: string) {
-  const config = getWallpaperById(wallpaperId)
-  if (!config) return
-  const src = resolveWallpaperSrc(config)
-  const img = new Image()
-  img.src = src
 }
 
 const AUTO_COLOR_STORAGE_KEY = 'personalization-auto-color'
@@ -329,9 +273,6 @@ export const usePersonalizationStore = create<PersonalizationStore>()(
           setIconStyle: iconStyle => change(state => void (state.iconStyle = iconStyle)),
           setIconTheme: iconTheme => change(state => void (state.iconTheme = iconTheme)),
           setWallpaper: wallpaper => change(state => void (state.wallpaper = wallpaper)),
-          setWallpaperFilter: filter => change(state => void (state.wallpaperFilter = filter)),
-          setWallpaperShuffle: partial =>
-            change(state => void Object.assign(state.wallpaperShuffle, partial)),
           setUITheme: uiTheme =>
             change(state => {
               applyThemeDefaults(state, uiTheme)
@@ -341,14 +282,6 @@ export const usePersonalizationStore = create<PersonalizationStore>()(
 
           undo: () => step('undoStack', 'redoStack'),
           redo: () => step('redoStack', 'undoStack'),
-
-          // Not a step to undo: the desktop does this by itself.
-          shuffleWallpaperNow: () => {
-            const { wallpaper, wallpaperShuffle } = get()
-            const next = pickRandomWallpaper(wallpaper, wallpaperShuffle)
-            set({ wallpaper: next })
-            prefetchWallpaper(pickRandomWallpaper(next, wallpaperShuffle))
-          },
 
           getCurrentWallpaperSrc: colorMode => {
             const config = getWallpaperById(get().wallpaper)
@@ -363,7 +296,7 @@ export const usePersonalizationStore = create<PersonalizationStore>()(
     ),
     {
       name: 'personalization-settings',
-      version: 9,
+      version: 10,
       storage: createJSONStorage(() => ({
         getItem: name => globalThis.window.localStorage.getItem(name),
         removeItem: name => globalThis.window.localStorage.removeItem(name),
@@ -413,29 +346,29 @@ export const usePersonalizationStore = create<PersonalizationStore>()(
             (state.uiTheme === 'retro' || state.uiTheme === 'terminal')
           if (state.radiusScale === 'default' || forced) state.radiusScale = 'theme'
         }
-        // v8: the Retro wallpapers are gone. Someone who had one gets the default, and a
-        // shuffle limited to them covers every category.
-        if (version < 8) {
-          if (typeof state.wallpaper === 'string' && state.wallpaper.startsWith('retro-')) {
-            state.wallpaper = defaultSettings.wallpaper
-          }
-          const shuffle = state.wallpaperShuffle as { filter?: { category?: string } } | undefined
-          if (shuffle?.filter?.category === 'retro') delete shuffle.filter.category
-        }
         // v9: the desktop used to open on a photo that changed every 30 seconds, with an accent taken
-        // from it. Someone who left it that way gets the new default; picked settings stay.
+        // from it. Someone who left it that way gets the default accent; a picked one stays.
         if (version < 9) {
-          const shuffle = state.wallpaperShuffle as Partial<WallpaperShuffle> | undefined
+          const shuffle = state.wallpaperShuffle as Record<string, unknown> | undefined
           const untouched =
             shuffle?.enabled === true &&
             shuffle.mode === 'interval' &&
             shuffle.intervalMinutes === 0.5 &&
             !shuffle.filter
-          if (untouched) {
+          if (untouched && state.primary === 'auto') state.primary = defaultSettings.primary
+        }
+        // v10: the photos, the shuffle and the filters are gone. Someone on a photo gets the default.
+        if (version < 10) {
+          const { wallpaper } = state
+          if (
+            typeof wallpaper === 'string' &&
+            wallpaper !== 'none' &&
+            !getWallpaperById(wallpaper)
+          ) {
             state.wallpaper = defaultSettings.wallpaper
-            state.wallpaperShuffle = { ...defaultSettings.wallpaperShuffle }
-            if (state.primary === 'auto') state.primary = defaultSettings.primary
           }
+          delete state.wallpaperFilter
+          delete state.wallpaperShuffle
         }
         const system = state.osSystem as string | undefined
         state.osSystem = isOsSystemId(system)
@@ -477,26 +410,3 @@ usePersonalizationStore.subscribe(
 
 updateCSSVariables(usePersonalizationStore.getState())
 resolveAutoPrimary()
-
-let shuffleTimer: ReturnType<typeof setInterval> | undefined
-
-if (
-  usePersonalizationStore.getState().wallpaperShuffle.enabled &&
-  usePersonalizationStore.getState().wallpaperShuffle.mode === 'on-load'
-) {
-  usePersonalizationStore.getState().shuffleWallpaperNow()
-}
-
-usePersonalizationStore.subscribe(
-  state => state.wallpaperShuffle,
-  ({ enabled, intervalMinutes, mode }) => {
-    clearInterval(shuffleTimer)
-    if (enabled && mode === 'interval') {
-      shuffleTimer = setInterval(
-        () => usePersonalizationStore.getState().shuffleWallpaperNow(),
-        intervalMinutes * 60 * 1000
-      )
-    }
-  },
-  { equalityFn: shallow, fireImmediately: true }
-)

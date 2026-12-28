@@ -1,6 +1,5 @@
 import { render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { LocationView } from '../location'
 import { WeatherView } from '../weather'
 import { rememberWeatherTone } from '../weather/last-tone'
 import { widgetCatalog, type WidgetId } from '../widget-catalog'
@@ -27,55 +26,21 @@ describe('widget skeletons', () => {
     expect(root?.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(shapes.length)
   })
 
-  it("draws Location's clock as an opaque panel with its digits inside", () => {
-    for (const size of ['small', 'medium', 'large'] as const) {
-      const shapes = getWidgetSkeletonShapes('location', size)
-      const { container, unmount } = render(<WidgetSkeleton shapes={shapes} size={size} />)
-      const root = container.querySelector('[data-slot="widget-skeleton"]')
-      const panels = shapes.filter(shape => shape.surface === 'panel')
-      const inside = shapes.filter(shape => shape.surface === 'on-panel')
+  it('stands in for the first data load of weather', () => {
+    render(<WeatherView data={null} isLoading size="small" />)
 
-      expect(panels).toHaveLength(1)
-      expect(inside).toHaveLength(4)
-      for (const shape of inside) {
-        const [p] = panels
-        expect(shape.x).toBeGreaterThanOrEqual(p.x)
-        expect(shape.y + shape.h).toBeLessThanOrEqual(p.y + p.h)
-      }
-      expect(root?.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(shapes.length - 1)
-      unmount()
-    }
-  })
-
-  it('stands in for the first data load of weather and location', () => {
-    render(
-      <div>
-        <WeatherView data={null} isLoading size="small" />
-        <LocationView
-          data={null}
-          isLoading
-          place="Los Angeles"
-          size="small"
-          timeZone="America/Los_Angeles"
-          zoneLabel="PT"
-        />
-      </div>
-    )
-
-    expect(screen.getAllByRole('status')).toHaveLength(2)
-    expect(screen.getAllByText('Loading weather')).toHaveLength(2)
+    expect(screen.getByRole('status')).toBeInTheDocument()
+    expect(screen.getByText('Loading weather')).toBeInTheDocument()
   })
 
   describe('faces', () => {
     afterEach(() => localStorage.clear())
 
-    it('opens weather and location on overcast before any weather was seen', () => {
-      for (const id of ['weather', 'location'] as const) {
-        expect(getWidgetSkeletonFace(id)?.attributes).toEqual({
-          'data-weather-tone': 'overcast',
-          'data-widget-kind': id,
-        })
-      }
+    it('opens weather on overcast before any weather was seen', () => {
+      expect(getWidgetSkeletonFace('weather')?.attributes).toEqual({
+        'data-weather-tone': 'overcast',
+        'data-widget-kind': 'weather',
+      })
     })
 
     it('opens weather on the last weather seen', () => {

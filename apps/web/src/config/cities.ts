@@ -1,4 +1,4 @@
-/** Places the weather and location widgets can show. Coordinates are the city centre. */
+/** Places the weather widget can show. Coordinates are the city centre. */
 export interface City {
   country: string
   id: string

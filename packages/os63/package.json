@@ -87,7 +87,7 @@
     "build": "tsup",
     "dev": "tsup --watch",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint . --cache --max-warnings 39",
+    "lint": "eslint . --cache --max-warnings 37",
     "test": "vitest run"
   },
   "dependencies": {

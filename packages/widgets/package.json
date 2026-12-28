@@ -32,11 +32,6 @@
       "typescript": "./src/local-time/index.ts",
       "types": "./dist/local-time/index.d.ts",
       "import": "./dist/local-time/index.js"
-    },
-    "./location": {
-      "typescript": "./src/location/index.ts",
-      "types": "./dist/location/index.d.ts",
-      "import": "./dist/location/index.js"
     }
   },
   "sideEffects": false,

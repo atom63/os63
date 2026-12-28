@@ -1,5 +1,4 @@
 import { createContext, type ReactNode, useContext, useMemo } from 'react'
-import type { NotificationFeedState } from './components/desktop/dock/taskbar/panels/notification-types'
 import type { DesktopFilesConfig } from './core/desktop-files'
 import type { DesktopItem } from './core/desktop-item-types'
 import type { StripTone } from './core/image-tone'
@@ -15,8 +14,6 @@ import {
   type OsSystemId,
 } from './windowing/core/theme-behavior'
 
-export type { NotificationFeedItem } from './components/desktop/dock/taskbar/panels/notification-types'
-
 interface Os63Theme {
   theme: 'light' | 'dark'
   setTheme: (theme: 'light' | 'dark') => void
@@ -31,10 +28,6 @@ interface Os63WallpaperConfig {
   options: WallpaperOption[]
   current: string
   set: (id: string) => void
-  shuffle?: {
-    enabled: boolean
-    enable: () => void
-  }
 }
 
 export type IconTheme = 'color' | 'neutral' | 'primary' | 'realistic'
@@ -50,7 +43,6 @@ export interface Os63Config {
   /** Which set of drawings the `realistic` icon theme shows. */
   iconStyle?: IconStyle
   iconTheme?: IconTheme
-  notificationFeed?: NotificationFeedState
   setSystem?: (system: OsSystemId) => void
   storageKeyPrefix?: string
   system?: OsSystemId | string
@@ -100,7 +92,6 @@ export function Os63Provider({ children, ...config }: Os63Config & { children: R
       config.desktopFiles,
       config.iconStyle,
       config.iconTheme,
-      config.notificationFeed,
       config.system,
       config.theme,
       config.uiTheme,

@@ -5,12 +5,7 @@ import { type WidgetDefinition } from '@atom63/os63/widgets'
 import { widgetCatalog } from '@os63/widgets'
 
 /** Default taskbar catalog order and preview sizes (via each entry's defaultSize). */
-export const defaultWidgetCatalogOrder = [
-  'local-time',
-  'weather',
-  'location',
-  'sticky-note',
-] as const
+export const defaultWidgetCatalogOrder = ['local-time', 'weather', 'sticky-note'] as const
 
 // Widget registry - add your widgets here
 export const widgetRegistry: WidgetDefinition[] = [
@@ -23,11 +18,6 @@ export const widgetRegistry: WidgetDefinition[] = [
   {
     ...widgetCatalog.weather,
     component: () => import('@/os/widgets/weather-widget').then(m => m.WeatherWidget),
-    desktopWidget: true,
-  },
-  {
-    ...widgetCatalog.location,
-    component: () => import('@/os/widgets/location-widget').then(m => m.LocationWidget),
     desktopWidget: true,
   },
   {

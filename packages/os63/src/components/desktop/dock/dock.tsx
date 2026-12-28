@@ -16,7 +16,6 @@ import {
 import { useAnyDockMenuOpen } from './context-menu'
 import { AppsTrigger, DockItem, TaskViewTrigger } from './items'
 import {
-  NotificationCenterPanel,
   QuickSettingsPanel,
   TaskbarLayout,
   TaskbarSearch,
@@ -201,10 +200,8 @@ export function Dock({
   const taskbarSystemArea =
     isTaskbar && launcherBehavior.showSystemTray ? (
       <TaskbarSystemArea
-        isNotificationCenterOpen={openLauncherFlyout === 'notifications'}
         isQuickSettingsOpen={openLauncherFlyout === 'quick-settings'}
         onToggleQuickSettings={() => toggleLauncherFlyout?.('quick-settings')}
-        onToggleNotificationCenter={() => toggleLauncherFlyout?.('notifications')}
       />
     ) : null
 
@@ -328,11 +325,6 @@ export function Dock({
           <TaskbarWidgetsPanel
             onClose={() => closeLauncherFlyout?.()}
             open={openLauncherFlyout === 'widgets'}
-          />
-          <NotificationCenterPanel
-            anchor="taskbar"
-            onClose={() => closeLauncherFlyout?.()}
-            open={openLauncherFlyout === 'notifications'}
           />
           <QuickSettingsPanel
             anchor="taskbar"

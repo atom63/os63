@@ -13,7 +13,6 @@
     "build": "turbo run build",
     "build:web": "turbo run build --filter=@os63/app...",
     "build:storybook": "turbo run build --filter=@atom63/storybook...",
-    "assets:wallpapers": "node scripts/optimize-wallpapers.mjs",
     "assets:icons": "node scripts/optimize-icons.mjs",
     "test": "turbo run test",
     "test:os63-apps": "node scripts/check-os63-common-apps.mjs",

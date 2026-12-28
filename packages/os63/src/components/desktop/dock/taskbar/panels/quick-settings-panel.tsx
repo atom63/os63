@@ -8,7 +8,6 @@ import {
 import {
   QuickSettingsBatteryStatus,
   QuickSettingsBrightnessControl,
-  QuickSettingsVolumeControl,
 } from './quick-settings-controls'
 import type { TaskbarPanelProps } from './types'
 
@@ -32,7 +31,7 @@ export function QuickSettingsPanel({ anchor = 'taskbar', onClose, open }: Taskba
       <div className="grid grid-cols-1 gap-3">
         <div>
           <div className="text-base font-semibold">Quick settings</div>
-          <div className="text-muted-foreground text-xs">Display, sound, and system</div>
+          <div className="text-muted-foreground text-xs">Display and system</div>
         </div>
         <div className="grid grid-cols-2 gap-2">
           <QuickSettingsThemeToggle />
@@ -40,7 +39,6 @@ export function QuickSettingsPanel({ anchor = 'taskbar', onClose, open }: Taskba
         </div>
         <QuickSettingsBatteryStatus />
         <QuickSettingsBrightnessControl />
-        <QuickSettingsVolumeControl />
         <div className="flex justify-end">
           <QuickSettingsResetDesktop />
         </div>

@@ -15,13 +15,13 @@ const timeFormatter = new Intl.DateTimeFormat('en-US', {
 })
 
 interface MenuBarDateTimeProps {
-  isNotificationCenterOpen?: boolean
-  onToggleNotificationCenter?: () => void
+  isWidgetsOpen?: boolean
+  onToggleWidgets?: () => void
 }
 
 function MenuBarDateTimeComponent({
-  isNotificationCenterOpen = false,
-  onToggleNotificationCenter,
+  isWidgetsOpen = false,
+  onToggleWidgets,
 }: MenuBarDateTimeProps) {
   const [currentTime, setCurrentTime] = useState(new Date())
 
@@ -44,15 +44,15 @@ function MenuBarDateTimeComponent({
 
   return (
     <Button
-      aria-label="Open notification center"
-      aria-pressed={isNotificationCenterOpen}
+      aria-label="Open widgets"
+      aria-pressed={isWidgetsOpen}
       className="tabular-nums"
-      data-slot="desktop-menu-bar-notifications"
-      onClick={onToggleNotificationCenter}
+      data-slot="desktop-menu-bar-clock"
+      onClick={onToggleWidgets}
       size="xs"
       tone="neutral"
       type="button"
-      variant={isNotificationCenterOpen ? 'secondary' : 'ghost'}
+      variant={isWidgetsOpen ? 'secondary' : 'ghost'}
     >
       <span className="hidden sm:inline">{formattedDate}</span>
       <span>{formattedTime}</span>
