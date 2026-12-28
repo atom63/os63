@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getNoteSummary, getNoteText, isPlainNote, toNoteDoc } from './note-doc'
-import { selectStickyNote, useNotesStore } from './notes-store'
+import { isBlankSticky, selectStickyNote, useNotesStore } from './notes-store'
 
 const store = () => useNotesStore.getState()
 const texts = () => store().notes.map(note => getNoteText(note.doc))
@@ -106,6 +106,24 @@ describe('notes store', () => {
     expect(store().notes).toHaveLength(2)
   })
 
+  it('writes beside what another tab wrote, not over it', () => {
+    write('Mine')
+    const theirs = { createdAt: 1, doc: toNoteDoc('Theirs'), id: 'theirs', updatedAt: 1 }
+    const saved = JSON.stringify([...store().notes, theirs])
+    localStorage.setItem('os63:notes:v2', saved)
+    window.dispatchEvent(new StorageEvent('storage', { key: 'os63:notes:v2', newValue: saved }))
+    store().writeSticky('Sticky')
+    load()
+    expect(texts()).toEqual(expect.arrayContaining(['Mine', 'Theirs', 'Sticky']))
+  })
+
+  it.each(['[{"id":"a"}]', '[{"id":'])('keeps a copy of notes it cannot read: %s', saved => {
+    localStorage.setItem('os63:notes:v2', saved)
+    load()
+    write('New')
+    expect(JSON.parse(localStorage.getItem('os63:notes-damaged:v2') ?? '')).toBe(saved)
+  })
+
   describe('coming from the notes with a title and plain text', () => {
     const old = (patch: object) => ({
       body: 'one\n\ntwo',
@@ -160,8 +178,16 @@ describe('notes store', () => {
       store().writeSticky('Call')
       store().restore(id)
       expect(getNoteText(selectStickyNote(store())?.doc ?? toNoteDoc(''))).toBe('Call')
+    })
+
+    it('stays the same note when it is emptied and written in again', () => {
+      store().writeSticky('Buy milk')
+      const { id } = store().notes[0]
       store().writeSticky('')
-      expect(texts()).toEqual(['Buy milk'])
+      expect(isBlankSticky(store().notes[0])).toBe(true)
+      store().writeSticky('Buy tea')
+      expect(store().notes).toMatchObject([{ id }])
+      expect(texts()).toEqual(['Buy tea'])
     })
   })
 

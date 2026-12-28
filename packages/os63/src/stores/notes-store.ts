@@ -20,6 +20,8 @@ const plainStorage = createOs63Storage<unknown>('notes', {
   version: 1,
   legacyKeys: ['os63-notes-v1'],
 })
+/** Saved notes this version cannot read, as they were, so writing the rest does not lose them. */
+const damagedStorage = createOs63Storage<unknown>('notes-damaged', { version: 2 })
 /** Where the Sticky Note widget kept its text before v2, by widget. */
 const STICKY_KEY = 'atom63-sticky-notes'
 
@@ -77,8 +79,18 @@ function readStickyNotes(): Note[] {
   }
 }
 
+function readRaw(): string | null {
+  try {
+    return globalThis.localStorage.getItem(storage.getKey())
+  } catch {
+    return null
+  }
+}
+
 function loadFromStorage(): Note[] {
   const saved = storage.read()
+  const raw = readRaw()
+  if (raw !== null && !(Array.isArray(saved) && saved.every(isNote))) damagedStorage.write(raw)
   if (Array.isArray(saved)) return byLastEdit(saved.filter(isNote))
   return byLastEdit([...readStickyNotes(), ...readPlainNotes()])
 }
@@ -86,12 +98,16 @@ function loadFromStorage(): Note[] {
 interface NotesStore {
   /** Whether Notes lists Recently Deleted. */
   isDeletedShown: boolean
+  /** A narrow Notes window has yet to go from its list to the selected note. */
+  isOpenRequested: boolean
   notes: Note[]
   selectedId: string | null
   create: () => string
   /** Takes notes out of Recently Deleted for good. */
   erase: (id: string) => void
   loadFromStorage: () => Note[]
+  /** Shows a note from outside Notes. */
+  open: (id: string) => void
   restore: (id: string) => void
   /** Shows a note, in the folder it is in. */
   select: (id: string | null) => void
@@ -100,11 +116,14 @@ interface NotesStore {
   /** Moves a note to Recently Deleted. One with nothing in it just goes. */
   trash: (id: string) => void
   update: (id: string, doc: NoteDoc) => void
-  /** Writes the Sticky Note widget's text, in a note of its own. No text, no note. */
+  /** Writes the Sticky Note widget's text, in a note of its own. */
   writeSticky: (text: string) => void
 }
 
 const isEmpty = (note: Note) => !getNoteText(note.doc).trim()
+
+/** Whether it is only the widget's empty sheet, which is no note to list. */
+export const isBlankSticky = (note: Note) => Boolean(note.isSticky) && isEmpty(note)
 
 /** The note the Sticky Note widget shows. */
 export const selectStickyNote = ({ notes }: Pick<NotesStore, 'notes'>) =>
@@ -130,6 +149,7 @@ export const useNotesStore = create<NotesStore>()((set, get) => {
 
   return {
     isDeletedShown: false,
+    isOpenRequested: false,
     notes: initialNotes,
     selectedId: initialNotes.find(note => !note.deletedAt)?.id ?? null,
 
@@ -148,6 +168,11 @@ export const useNotesStore = create<NotesStore>()((set, get) => {
         notes.filter(note => note.id !== id),
         selectedId === id ? null : selectedId
       )
+    },
+
+    open: id => {
+      get().select(id)
+      set({ isOpenRequested: true })
     },
 
     restore: id => save(change(id, { deletedAt: undefined })),
@@ -183,9 +208,18 @@ export const useNotesStore = create<NotesStore>()((set, get) => {
     writeSticky: text => {
       const sticky = selectStickyNote(get())
       const doc = toNoteDoc(text)
-      if (!text.trim()) save(get().notes.filter(note => note !== sticky))
-      else if (sticky) save(change(sticky.id, { doc, updatedAt: Date.now() }))
-      else save([newNote({ doc, isSticky: true }), ...get().notes])
+      // An emptied sheet stays the same note, so what is typed or undone next lands in it.
+      if (sticky) save(change(sticky.id, { doc, updatedAt: Date.now() }))
+      else if (text.trim()) save([newNote({ doc, isSticky: true }), ...get().notes])
     },
   }
+})
+
+// Another tab writes the whole list too, so this one has to have its notes before it writes again.
+globalThis.window?.addEventListener('storage', event => {
+  if (event.key !== storage.getKey() || !event.newValue) return
+  const notes = loadFromStorage()
+  const { selectedId } = useNotesStore.getState()
+  const isSelectionLeft = notes.some(note => note.id === selectedId)
+  useNotesStore.setState({ notes, selectedId: isSelectionLeft ? selectedId : null })
 })

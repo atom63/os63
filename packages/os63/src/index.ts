@@ -13,7 +13,7 @@ export type { StripTone } from './core/image-tone'
 export { Os63Provider, useOs63 } from './provider'
 export type { IconTheme } from './provider'
 export { getNoteSummary, getNoteText, isPlainNote, type NoteDoc } from './stores/note-doc'
-export { selectStickyNote, useNotesStore, type Note } from './stores/notes-store'
+export { isBlankSticky, selectStickyNote, useNotesStore, type Note } from './stores/notes-store'
 export {
   BOOT_FLAG_KEY,
   LOCK_SESSION_KEY,

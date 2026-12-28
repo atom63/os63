@@ -4,7 +4,7 @@ import { StickyNoteView } from '@os63/widgets'
 import type { WidgetProps } from './types'
 
 function openInNotes(note: Note) {
-  useNotesStore.getState().select(note.id)
+  useNotesStore.getState().open(note.id)
   useWindowManager.getState().launchApp('notes')
 }
 

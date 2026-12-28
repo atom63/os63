@@ -2,7 +2,7 @@ import { closeWindowCommand } from '@/os/apps/common'
 import { NarrowPage } from '@/os/apps/common/narrow-page'
 import { useIsNarrowWindow } from '@/os/apps/common/use-is-narrow-window'
 import { Icons } from '@atom63/icons/icons'
-import { getNoteText, useNotesStore } from '@atom63/os63'
+import { getNoteText, isBlankSticky, useNotesStore } from '@atom63/os63'
 import { cn } from '@atom63/os63/windowing'
 import {
   ToolbarSidebarButton,
@@ -28,9 +28,9 @@ import {
   ToolbarGroup,
 } from '@atom63/ui-react'
 import { type Editor, useEditorState } from '@tiptap/react'
-import { useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { NoteEditor } from './components/note-editor'
+import { canEdit, NoteEditor, UnknownNote } from './components/note-editor'
 import { NoteList } from './components/note-list'
 import { NoteTools } from './components/note-tools'
 import { NOTES_FOLDERS, type NotesFolderId, NotesSidebar } from './components/notes-sidebar'
@@ -64,26 +64,57 @@ export function NotesApp({ windowId }: NotesAppProps) {
   const searchRef = useRef<HTMLInputElement>(null)
 
   const containerRef = useRef<HTMLDivElement>(null)
-  const isNarrow = useIsNarrowWindow(containerRef, LIST_AND_NOTE_WIDTH) === true
+  const isNarrowOrUnknown = useIsNarrowWindow(containerRef, LIST_AND_NOTE_WIDTH)
+  const isNarrow = isNarrowOrUnknown === true
   const isOverlay = useIsNarrowWindow(containerRef, SIDEBAR_OVERLAY_BREAKPOINT) === true
   const [isSidebarOpen, setIsSidebarOpen] = useState(true)
   const [isOverlayOpen, setIsOverlayOpen] = useState(false)
   const isSidebarVisible = isOverlay ? isOverlayOpen : isSidebarOpen
   // Only a narrow window goes from the list to a note and back.
   const [isNoteOpen, setIsNoteOpen] = useState(false)
+  // A wide window shows the note, so narrowing it stays there.
+  if (isNarrowOrUnknown === false && !isNoteOpen) setIsNoteOpen(true)
   const [canSlide, setCanSlide] = useState(false)
 
+  const isOpenRequested = useNotesStore(state => state.isOpenRequested)
+  useEffect(() => {
+    if (!isOpenRequested) return
+    setIsNoteOpen(true)
+    useNotesStore.setState({ isOpenRequested: false })
+  }, [isOpenRequested])
+
   const inFolder = (id: NotesFolderId) =>
-    notes.filter(note => Boolean(note.deletedAt) === (id === 'deleted'))
+    notes.filter(
+      entry =>
+        Boolean(entry.deletedAt) === (id === 'deleted') &&
+        (entry.id === selectedId || !isBlankSticky(entry))
+    )
   const folderNotes = inFolder(folder)
   const words = query.trim().toLowerCase()
   const listed = words
     ? folderNotes.filter(note => getNoteText(note.doc).toLowerCase().includes(words))
     : folderNotes
-  const note = listed.find(({ id }) => id === selectedId) ?? null
+  // Not only among the results: a word changed during a search must not close the note.
+  const note = folderNotes.find(({ id }) => id === selectedId) ?? null
   const isDeleted = folder === 'deleted'
-  const isListOnly = isNarrow && !isNoteOpen
+  const isPageOpen = isNoteOpen && note !== null
+  const isListOnly = isNarrow && !isPageOpen
 
+  // In a narrow window the control that had the focus goes away with its side.
+  const backRef = useRef<HTMLButtonElement>(null)
+  const listRef = useRef<HTMLDivElement>(null)
+  const wasPageOpen = useRef(isPageOpen)
+  useEffect(() => {
+    if (wasPageOpen.current === isPageOpen) return
+    wasPageOpen.current = isPageOpen
+    if (!isNarrow) return
+    const target = isPageOpen
+      ? backRef.current
+      : (listRef.current?.querySelector<HTMLElement>('[role="listbox"]') ?? searchRef.current)
+    target?.focus()
+  }, [isNarrow, isPageOpen])
+
+  const isReadable = useMemo(() => note !== null && canEdit(note.doc), [note])
   const editable = note && !isDeleted ? editor : null
   const formats =
     useEditorState({
@@ -92,8 +123,12 @@ export function NotesApp({ windowId }: NotesAppProps) {
         current ? ALL_FORMATS.filter(({ isOn }) => isOn(current)).map(({ id }) => id) : [],
     }) ?? []
 
-  const openNote = (id: string) => {
+  const selectNote = (id: string) => {
+    setFocusedNoteId(null)
     select(id)
+  }
+  const openNote = (id: string) => {
+    selectNote(id)
     setCanSlide(true)
     setIsNoteOpen(true)
   }
@@ -106,8 +141,8 @@ export function NotesApp({ windowId }: NotesAppProps) {
   const createNote = () => {
     setQuery('')
     const id = create()
-    setFocusedNoteId(id)
     openNote(id)
+    setFocusedNoteId(id)
   }
   /** Takes the open note out of the list, and goes to the one that takes its place. */
   const leaveNote = (id: string, leave: (id: string) => void) => {
@@ -235,14 +270,15 @@ export function NotesApp({ windowId }: NotesAppProps) {
         isSidebarOpen={isSidebarVisible && !isOverlay}
         leading={
           <Toolbar aria-label="Navigation">
-            <ToolbarGroup aria-label={isNarrow && isNoteOpen ? 'Back' : 'Sidebar'}>
-              {isNarrow && isNoteOpen ? (
+            <ToolbarGroup aria-label={isNarrow && isPageOpen ? 'Back' : 'Sidebar'}>
+              {isNarrow && isPageOpen ? (
                 <ToolbarButton
                   aria-label="Back to the list"
                   onClick={() => {
                     setCanSlide(true)
                     setIsNoteOpen(false)
                   }}
+                  ref={backRef}
                   size="icon"
                 >
                   <Icons.chevronLeft aria-hidden />
@@ -291,7 +327,8 @@ export function NotesApp({ windowId }: NotesAppProps) {
             ? 'absolute inset-0 isolate'
             : 'w-60 shrink-0 border-e [border-color:var(--a63-border-subtle)]'
         )}
-        inert={isNarrow && isNoteOpen}
+        inert={isNarrow && isPageOpen}
+        ref={listRef}
       >
         <div className="p-2 pb-0">
           <SearchField
@@ -312,12 +349,12 @@ export function NotesApp({ windowId }: NotesAppProps) {
             flushSync(() => openNote(id))
             if (withFocus) editable?.view.focus()
           }}
-          onSelect={select}
+          onSelect={selectNote}
           selectedId={note?.id ?? null}
         />
       </div>
 
-      <NarrowPage canSlide={canSlide} isNarrow={isNarrow} isOpen={isNoteOpen}>
+      <NarrowPage canSlide={canSlide} isNarrow={isNarrow} isOpen={isPageOpen}>
         {note && isDeleted && (
           <div className="gap-item flex shrink-0 flex-wrap items-center border-b [border-color:var(--a63-border-subtle)] px-3 py-2">
             <p className="text-muted-foreground min-w-0 flex-1 text-xs">
@@ -328,7 +365,8 @@ export function NotesApp({ windowId }: NotesAppProps) {
             </Button>
           </div>
         )}
-        {note && (
+        {note && !isReadable && <UnknownNote note={note} />}
+        {note && isReadable && (
           <NoteEditor
             startsFocused={focusedNoteId === note.id}
             isEditable={!isDeleted}

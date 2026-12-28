@@ -1,6 +1,7 @@
 import { WindowScrollArea } from '@atom63/os63/windowing/components'
-import type { Note, NoteDoc } from '@atom63/os63'
+import { getNoteText, type Note, type NoteDoc } from '@atom63/os63'
 import { TaskItem, TaskList } from '@tiptap/extension-list'
+import { getSchema } from '@tiptap/core'
 import { type Editor, EditorContent, useEditor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import { useEffect, useRef } from 'react'
@@ -18,6 +19,30 @@ const EXTENSIONS = [
     nested: true,
   }),
 ]
+
+const SCHEMA = getSchema(EXTENSIONS)
+
+/** Whether the editor knows everything in a note. It would open any other as an empty one. */
+export function canEdit(doc: NoteDoc): boolean {
+  try {
+    SCHEMA.nodeFromJSON(doc).check()
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** The words of a note with something in it this version does not know. */
+export function UnknownNote({ note }: { note: Note }) {
+  return (
+    <WindowScrollArea>
+      <p className="text-muted-foreground px-6 pt-3 text-xs">
+        This note has formatting that can’t be shown here, so it can only be read.
+      </p>
+      <p className="px-6 py-3 wrap-anywhere whitespace-pre-wrap">{getNoteText(note.doc)}</p>
+    </WindowScrollArea>
+  )
+}
 
 interface NoteEditorProps {
   /** Starts with the caret in the note. */

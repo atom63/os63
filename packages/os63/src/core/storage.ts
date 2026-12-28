@@ -33,6 +33,8 @@ export function createOs63Storage<T>(
   const getKeys = () => [getOs63StorageKey(name, version), ...legacyKeys]
 
   return {
+    /** The name it is saved under, to know its value in a `storage` event. */
+    getKey: () => getOs63StorageKey(name, version),
     read(): T | null {
       try {
         for (const key of getKeys()) {

@@ -131,6 +131,56 @@ describe('Notes', () => {
     expect(note().closest('[inert]')).not.toBeNull()
   })
 
+  it('keeps the note open while a word it was found by changes', () => {
+    const id = write('Books', 'Thinking with Type')
+    renderNotes()
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'type' } })
+    const editor = note()
+    act(() => useNotesStore.getState().update(id, { type: 'doc', content: [line('Books')] }))
+    expect(rows()).toEqual([])
+    expect(note()).toBe(editor)
+  })
+
+  it('opens the note, not the list, when asked from outside a narrow window', () => {
+    width = 390
+    const id = write('Books')
+    renderNotes()
+    act(() => useNotesStore.getState().open(id))
+    expect(note().closest('[inert]')).toBeNull()
+  })
+
+  it('leaves the caret to a new note only once', async () => {
+    write('Books')
+    renderNotes()
+    run('new-note')
+    const id = useNotesStore.getState().selectedId ?? ''
+    await waitFor(() => expect(note()).toHaveFocus())
+    act(() => useNotesStore.getState().update(id, { type: 'doc', content: [line('New')] }))
+    const list = screen.getByRole('listbox')
+    act(() => list.focus())
+    fireEvent.keyDown(list, { key: 'ArrowDown' })
+    fireEvent.keyDown(list, { key: 'ArrowUp' })
+    await act(() => new Promise(resolve => setTimeout(resolve, 50)))
+    expect(note()).toHaveTextContent('New')
+    expect(list).toHaveFocus()
+  })
+
+  it('only shows the words of a note it does not know all of', () => {
+    const id = write('Books')
+    const table = { type: 'table', content: [line('A cell')] }
+    useNotesStore.getState().update(id, { type: 'doc', content: [line('Books'), table] })
+    renderNotes()
+    expect(screen.queryByRole('textbox', { name: 'Note' })).toBeNull()
+    expect(screen.getByText(/A cell/, { selector: 'p' })).toBeInTheDocument()
+  })
+
+  it('does not list an emptied sticky note', () => {
+    useNotesStore.getState().writeSticky('Milk')
+    useNotesStore.getState().writeSticky('')
+    renderNotes()
+    expect(rows()).toEqual([])
+  })
+
   it('groups by calendar day, not by hours', () => {
     const now = new Date(2026, 5, 15, 0, 30).getTime()
     expect(getDateGroup(new Date(2026, 5, 14, 23, 50).getTime(), now)).toBe('Yesterday')
