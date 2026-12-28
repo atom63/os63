@@ -126,9 +126,35 @@ const WindowFrameComponent = ({
     getLaunchTransformOrigin(win, useTaskbarOrigin)
   )
   // A window comes out of its place in the Dock and goes back into it.
-  const [arrival] = useState(() => (prefersReducedMotion ? null : getDockFlight(win)))
-  const departure = exit === 'minimize' && !prefersReducedMotion ? getDockFlight(win) : null
-  const flight = exit === null ? arrival : departure
+  const getFlight = () => (prefersReducedMotion ? null : getDockFlight(win))
+  const [arrival, setArrival] = useState(getFlight)
+  // Some apps stay mounted while their window is minimized. Their window makes the same way.
+  const isAway = win.state === 'minimized' && win.mountPolicy === 'preserve-minimized'
+  const [wasAway, setWasAway] = useState(isAway)
+  const [isStowed, setIsStowed] = useState(isAway)
+  if (wasAway !== isAway) {
+    setWasAway(isAway)
+    setIsStowed(false)
+    if (!isAway) setArrival(getFlight())
+  }
+  useEffect(() => {
+    if (!isAway) return
+    const timer = setTimeout(() => setIsStowed(true), WINDOW_TRANSITION.dock.duration * 1000 + 50)
+    return () => clearTimeout(timer)
+  }, [isAway])
+  const departure = exit === 'minimize' || isAway ? getFlight() : null
+  const intoDock = departure && {
+    opacity: 0,
+    scale: departure.scale,
+    transition: {
+      type: 'tween' as const,
+      ...WINDOW_TRANSITION.dock,
+      // Solid until it lies over its place.
+      opacity: { delay: WINDOW_TRANSITION.dock.duration * 0.8, duration: 0.07 },
+    },
+  }
+  const isHidden = isAway && (isStowed || !departure)
+  const flight = exit === null && !isAway ? arrival : departure
   const appComponent = useWindowManager(state => state.apps.get(win.appId)?.component)
   const selectOverviewWindow = useWindowManager(state => state.selectOverviewWindow)
   const isInOverview = overviewIndex >= 0 && overviewLayout !== null
@@ -259,9 +285,7 @@ const WindowFrameComponent = ({
     }
   }, [isInOverview])
 
-  const isPreservedMinimized = win.state === 'minimized' && win.mountPolicy === 'preserve-minimized'
-
-  if (win.state === 'minimized' && !isPreservedMinimized) return null
+  if (win.state === 'minimized' && !isAway) return null
 
   // Enable layout animation only on state transitions (maximize/snap/restore).
   // Drag/resize position commits are excluded (isDragging/isResizing guards).
@@ -318,8 +342,8 @@ const WindowFrameComponent = ({
             ? getOverviewWindowZIndex(overviewIndex, overviewTotal, isOverviewHovered)
             : win.zIndex,
           contain: isInOverview || isDragging || isResizing ? 'layout style paint' : undefined,
-          display: isPreservedMinimized ? 'none' : undefined,
-          pointerEvents: isPreservedMinimized || exit ? 'none' : undefined,
+          display: isHidden ? 'none' : undefined,
+          pointerEvents: isAway || exit ? 'none' : undefined,
           transformOrigin: 'center center',
         }}
         tabIndex={isInOverview ? undefined : -1}
@@ -333,35 +357,28 @@ const WindowFrameComponent = ({
       >
         <motion.div
           animate={
-            isInOverview || !launchTransformOrigin
-              ? {
-                  // Without a launch origin there is no scale-from-origin pop, but
-                  // scale must stay controlled — otherwise a value left at 0 by the
-                  // other branch (e.g. a frame remount during a system/theme switch)
-                  // strands the window at scale(0) and it renders invisible.
-                  opacity: hasEntered ? 1 : 0,
-                  scale: hasEntered || !arrival ? 1 : arrival.scale,
-                }
-              : {
-                  opacity: hasEntered ? 1 : 0,
-                  scale: hasEntered ? 1 : 0,
-                }
+            isAway && intoDock
+              ? intoDock
+              : isInOverview || !launchTransformOrigin
+                ? {
+                    // Without a launch origin there is no scale-from-origin pop, but
+                    // scale must stay controlled — otherwise a value left at 0 by the
+                    // other branch (e.g. a frame remount during a system/theme switch)
+                    // strands the window at scale(0) and it renders invisible.
+                    opacity: hasEntered ? 1 : 0,
+                    scale: hasEntered || !arrival ? 1 : arrival.scale,
+                  }
+                : {
+                    opacity: hasEntered ? 1 : 0,
+                    scale: hasEntered ? 1 : 0,
+                  }
           }
           className={cn('flex h-full w-full flex-col', isInOverview && 'pointer-events-none')}
           exit={
             prefersReducedMotion
               ? { opacity: 0 }
-              : departure
-                ? {
-                    opacity: 0,
-                    scale: departure.scale,
-                    transition: {
-                      type: 'tween',
-                      ...WINDOW_TRANSITION.dock,
-                      // Solid until it lies over its place.
-                      opacity: { delay: WINDOW_TRANSITION.dock.duration * 0.8, duration: 0.07 },
-                    },
-                  }
+              : intoDock
+                ? intoDock
                 : launchTransformOrigin
                   ? { opacity: 0, scale: 0 }
                   : { opacity: 0, scale: 0.96 }
@@ -422,7 +439,7 @@ const WindowFrameComponent = ({
               isFocused={isFocused}
               isInOverview={isInOverview}
               isResizing={isResizing}
-              windowState={win.state}
+              windowState={isAway && !isHidden ? 'normal' : win.state}
             >
               <WindowChromeProvider value={slots}>
                 <ErrorBoundary level="app">

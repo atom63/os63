@@ -58,6 +58,14 @@ function BlankWindow({ window: { size } }: { window: Window }) {
   )
 }
 
+/** The button that was pressed goes away with its place, so the window takes the focus over. */
+const focusFrame = (windowId: string) =>
+  requestAnimationFrame(() =>
+    document
+      .querySelector<HTMLElement>(`[data-window-id="${CSS.escape(windowId)}"]`)
+      ?.focus({ preventScroll: true })
+  )
+
 /** A minimized window in a place of its own, until it is opened again. */
 function MinimizedWindowComponent({ windowId }: { windowId: string }) {
   const current = useWindowManager(state => state.windows.get(windowId))
@@ -67,7 +75,10 @@ function MinimizedWindowComponent({ windowId }: { windowId: string }) {
   const isPresent = useIsPresent()
   const prefersReducedMotion = useReducedMotion()
   const [snapshot] = useState(() => getWindowSnapshot(windowId))
-  const open = useOverviewLauncherAction(() => showWindow(windowId))
+  const open = useOverviewLauncherAction(() => {
+    showWindow(windowId)
+    focusFrame(windowId)
+  })
 
   const window = lastWindow.current
   if (!window) return null

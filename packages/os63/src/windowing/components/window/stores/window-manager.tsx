@@ -1,4 +1,4 @@
-import { castDraft, enableMapSet } from 'immer'
+import { castDraft, type Draft, enableMapSet } from 'immer'
 import type { StoreApi, UseBoundStore } from 'zustand'
 import { create } from 'zustand'
 import { immer } from 'zustand/middleware/immer'
@@ -21,11 +21,11 @@ import type {
   Window,
   WindowConfig,
   WindowMenus,
-  WindowState,
 } from '../../../core/types'
 import {
   calculateSnapBounds,
   clampWindowDragPosition,
+  getStateBeforeMinimize,
   type SnapDirection,
 } from '../../../core/window-behavior'
 import {
@@ -300,6 +300,40 @@ function recordRecentDocument(
   persistRecents(state)
 }
 
+/** Keeps a window on the stage: one that fills a region fills it again, another one is moved and shrunk. */
+function fitWindowToStage(window: Draft<Window>): void {
+  const { width: desktopWidth, height: desktopHeight } = readWindowConstraintArea()
+  if (window.state === 'maximized') {
+    // Update maximized windows to fit new viewport
+    window.position = { x: 0, y: 0 }
+    window.size = { width: desktopWidth, height: desktopHeight }
+  } else if (window.state === 'snapped') {
+    // Update snapped windows to fit new viewport using stored direction
+    const direction =
+      (window.metadata.snapDirection as SnapDirection | undefined) ??
+      (window.position.x > 0 ? 'right' : 'left')
+    Object.assign(window, calculateSnapBounds(direction))
+  } else if (window.state === 'normal') {
+    // Constrain window size to fit within viewport if it's too large
+    const maxWidth = Math.min(window.size.width, desktopWidth)
+    const maxHeight = Math.min(window.size.height, desktopHeight)
+
+    if (window.size.width !== maxWidth || window.size.height !== maxHeight) {
+      window.size = { width: maxWidth, height: maxHeight }
+    }
+
+    // Position constraints differ by viewport type
+    const clampedPosition = clampWindowDragPosition(window.position, window.size, {
+      isMobile: isMobileViewport(),
+    })
+
+    if (window.position.x !== clampedPosition.x || window.position.y !== clampedPosition.y) {
+      window.position = clampedPosition
+      saveWindowState(window)
+    }
+  }
+}
+
 export const useWindowManager: UseBoundStore<StoreApi<WindowManagerStore>> =
   create<WindowManagerStore>()(
     immer((set, get) => ({
@@ -482,10 +516,11 @@ export const useWindowManager: UseBoundStore<StoreApi<WindowManagerStore>> =
 
           // A minimized window comes back as it was, such as filling the screen.
           if (window.state === 'minimized') {
-            window.state =
-              (window.metadata.stateBeforeMinimize as WindowState | undefined) ?? 'normal'
+            window.state = getStateBeforeMinimize(window)
             window.metadata.stateBeforeMinimize = undefined
             window.launchOrigin = origin
+            // The screen may have another size by now.
+            fitWindowToStage(window)
           }
 
           // Update z-index
@@ -893,42 +928,7 @@ export const useWindowManager: UseBoundStore<StoreApi<WindowManagerStore>> =
 
       adjustWindowsToViewport: () => {
         set(state => {
-          const { width: desktopWidth, height: desktopHeight } = readWindowConstraintArea()
-
-          for (const window of state.windows.values()) {
-            if (window.state === 'maximized') {
-              // Update maximized windows to fit new viewport
-              window.position = { x: 0, y: 0 }
-              window.size = { width: desktopWidth, height: desktopHeight }
-            } else if (window.state === 'snapped') {
-              // Update snapped windows to fit new viewport using stored direction
-              const direction =
-                (window.metadata.snapDirection as SnapDirection | undefined) ??
-                (window.position.x > 0 ? 'right' : 'left')
-              Object.assign(window, calculateSnapBounds(direction))
-            } else if (window.state === 'normal') {
-              // Constrain window size to fit within viewport if it's too large
-              const maxWidth = Math.min(window.size.width, desktopWidth)
-              const maxHeight = Math.min(window.size.height, desktopHeight)
-
-              if (window.size.width !== maxWidth || window.size.height !== maxHeight) {
-                window.size = { width: maxWidth, height: maxHeight }
-              }
-
-              // Position constraints differ by viewport type
-              const clampedPosition = clampWindowDragPosition(window.position, window.size, {
-                isMobile: isMobileViewport(),
-              })
-
-              if (
-                window.position.x !== clampedPosition.x ||
-                window.position.y !== clampedPosition.y
-              ) {
-                window.position = clampedPosition
-                saveWindowState(window)
-              }
-            }
-          }
+          for (const window of state.windows.values()) fitWindowToStage(window)
         })
       },
     }))

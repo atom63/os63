@@ -1,5 +1,6 @@
 import { motion, useReducedMotion } from 'motion/react'
 import { type FocusEvent, type ReactNode, useEffect, useRef, useState } from 'react'
+import { cn } from '../../../core/cn'
 import { useIsMobile } from '../../../core/hooks/use-mobile'
 import { useOs63 } from '../../../provider'
 import { useDockSettings } from '../../../stores/dock-store'
@@ -84,9 +85,13 @@ export function DockShelf({ children, isReady, keepsShown, risesAtOnce }: DockSh
         {children}
       </motion.div>
       {/* The edge of the screen, which brings the Dock back. */}
-      {!isShown && (
+      {autoHides && (
         <div
-          className="pointer-events-auto absolute inset-x-0 bottom-0 h-1"
+          className={cn(
+            'pointer-events-auto absolute inset-x-0 bottom-0',
+            // Up to the Dock while it is out, so that there is no gap to fall into on the way.
+            isShown ? 'h-1.5' : 'h-1'
+          )}
           data-slot="os-launcher-edge"
         />
       )}

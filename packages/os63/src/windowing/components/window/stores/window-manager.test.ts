@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { AppDefinition } from '../../../core/types'
+import { getStateBeforeMinimize } from '../../../core/window-behavior'
 import { useWindowManager } from './window-manager'
 import {
   clearRecents,
@@ -7,7 +8,7 @@ import {
   loadRecents,
   savePinnedAppIds,
 } from './window-manager-recents'
-import { loadWindowSession } from './window-session-persistence'
+import { clearWindowSession, loadWindowSession } from './window-session-persistence'
 
 function resetWindowManager() {
   useWindowManager.setState({
@@ -90,6 +91,49 @@ describe('window manager maximize/snap constraints', () => {
 
     useWindowManager.getState().toggleMaximize(id)
     expect(useWindowManager.getState().windows.get(id)?.state).toBe('maximized')
+  })
+})
+
+describe('a minimized window that comes back', () => {
+  const setUp = () => {
+    resetWindowManager()
+    const manager = useWindowManager.getState()
+    manager.registerApp({
+      ...createFixedSizeApp('notes'),
+      isMaximizable: true,
+      session: { restore: true },
+    })
+    return { id: manager.launchApp('notes')?.id ?? '', manager }
+  }
+  const getWindow = (id: string) => useWindowManager.getState().windows.get(id)
+
+  it('fills the screen it comes back to, not the one it left', () => {
+    const width = window.innerWidth
+    const { id, manager } = setUp()
+    manager.maximizeWindow(id)
+    const before = getWindow(id)?.size.width ?? 0
+    manager.minimizeWindow(id)
+    window.innerWidth = width - 200
+    manager.focusWindow(id)
+    window.innerWidth = width
+    expect(getWindow(id)).toMatchObject({ size: { width: before - 200 }, state: 'maximized' })
+  })
+
+  it('keeps the state it had through a reload, also in a session saved without it', async () => {
+    const { id, manager } = setUp()
+    manager.snapWindow(id, 'left')
+    manager.minimizeWindow(id)
+    await vi.waitFor(() =>
+      expect(loadWindowSession()?.windows[0]?.metadata?.stateBeforeMinimize).toBe('snapped')
+    )
+    clearWindowSession()
+
+    const metadata = { restoreSize: { height: 1, width: 1 } }
+    expect(getStateBeforeMinimize({ metadata: {} })).toBe('normal')
+    expect(getStateBeforeMinimize({ metadata })).toBe('maximized')
+    expect(getStateBeforeMinimize({ metadata: { ...metadata, snapDirection: 'left' } })).toBe(
+      'snapped'
+    )
   })
 })
 

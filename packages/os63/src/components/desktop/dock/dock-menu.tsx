@@ -20,14 +20,21 @@ function useLongPress(onLongPress: () => void) {
   const cancel = () => clearTimeout(timer.current)
   useEffect(() => () => clearTimeout(timer.current), [])
 
-  return {
+  // The click of the release comes right after it, or not at all. The menu hears of it too.
+  const release = () => {
+    cancel()
+    setTimeout(() => {
+      hasFired.current = false
+    }, 60)
+  }
+
+  const props = {
     onClickCapture: (event: React.MouseEvent) => {
       if (!hasFired.current) return
-      hasFired.current = false
       event.preventDefault()
       event.stopPropagation()
     },
-    onPointerCancel: cancel,
+    onPointerCancel: release,
     onPointerDown: (event: PointerEvent) => {
       hasFired.current = false
       cancel()
@@ -38,13 +45,14 @@ function useLongPress(onLongPress: () => void) {
         onLongPress()
       }, LONG_PRESS_MS)
     },
-    onPointerLeave: cancel,
+    onPointerLeave: release,
     onPointerMove: (event: PointerEvent) => {
       const { x, y } = start.current
       if (Math.hypot(event.clientX - x, event.clientY - y) > LONG_PRESS_TOLERANCE) cancel()
     },
-    onPointerUp: cancel,
+    onPointerUp: release,
   }
+  return { hasFired, props }
 }
 
 /** Keeps the rows it opened with, so that they do not change while the menu fades out. */
@@ -65,7 +73,7 @@ export function DockMenu({ children, getItems }: DockMenuProps) {
   const isOpen = useOpenDockMenu(state => state.id === id)
   const open = () => useOpenDockMenu.setState({ id })
   const close = () => useOpenDockMenu.setState(state => (state.id === id ? { id: null } : state))
-  const longPress = useLongPress(open)
+  const { hasFired, props: longPress } = useLongPress(open)
   // The item may go while its menu is open, such as an app that quits.
   useEffect(
     () => () => useOpenDockMenu.setState(state => (state.id === id ? { id: null } : state)),
@@ -76,6 +84,8 @@ export function DockMenu({ children, getItems }: DockMenuProps) {
     <DropdownMenu
       modal={false}
       onOpenChange={(isOpening, { reason }) => {
+        // The click that ends the held press would close the menu it opened.
+        if (hasFired.current) return
         if (!isOpening) close()
         else if (reason !== 'trigger-press') open()
       }}

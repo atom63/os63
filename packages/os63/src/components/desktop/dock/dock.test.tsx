@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Os63Provider } from '../../../provider'
@@ -6,6 +6,7 @@ import { type AppDefinition, useWindowManager } from '../../../windowing'
 import type { DesktopFilesConfig } from '../../../core/desktop-files'
 import { changeDockSettings } from '../../../stores/dock-store'
 import { Dock } from './dock'
+import { DockShelf } from './dock-shelf'
 
 const apps: AppDefinition[] = ['Finder', 'Notes'].map(name => ({
   component: () => null,
@@ -91,6 +92,18 @@ describe('Dock', () => {
     expect(useWindowManager.getState().windows.get(id)?.state).toBe('normal')
   })
 
+  it('opens the menu on a held press, and the release leaves it open', async () => {
+    const notes = screen.getByRole('button', { name: 'Notes' })
+    const user = userEvent.setup()
+    await user.pointer({ keys: '[TouchA>]', target: notes })
+    await screen.findByRole('menuitem', { name: 'Open' })
+    await user.pointer({ keys: '[/TouchA]', target: notes })
+    await new Promise(resolve => setTimeout(resolve, 100))
+    expect(useWindowManager.getState().windows.size).toBe(0)
+    await user.click(screen.getByRole('menuitem', { name: 'Open' }))
+    expect(useWindowManager.getState().windows.size).toBe(1)
+  })
+
   it('brings a window back as it was before it was minimized', () => {
     launch('notes')
     const [id = ''] = useWindowManager.getState().windows.keys()
@@ -108,5 +121,33 @@ describe('Dock', () => {
     const [id = ''] = useWindowManager.getState().windows.keys()
     act(() => useWindowManager.getState().minimizeWindow(id))
     expect(screen.queryByRole('button', { name: /minimized window/ })).toBeNull()
+  })
+})
+
+describe('DockShelf', () => {
+  it('hides again when the pointer leaves by the edge that brought it back', async () => {
+    vi.stubGlobal('matchMedia', () => ({
+      addEventListener() {},
+      matches: false,
+      removeEventListener() {},
+    }))
+    changeDockSettings({ autoHides: true })
+    const { container, unmount } = render(
+      <Os63Provider apps={apps} uiTheme="macos">
+        <DockShelf isReady keepsShown={false} risesAtOnce={false}>
+          Dock
+        </DockShelf>
+      </Os63Provider>
+    )
+    const isHidden = () => container.querySelector('[data-dock-hidden]') !== null
+    const getEdge = () => container.querySelector('[data-slot=os-launcher-edge]') ?? container
+    expect(isHidden()).toBe(true)
+    await userEvent.hover(getEdge())
+    expect(isHidden()).toBe(false)
+    await userEvent.unhover(getEdge())
+    await waitFor(() => expect(isHidden()).toBe(true))
+    unmount()
+    changeDockSettings({ autoHides: false })
+    vi.unstubAllGlobals()
   })
 })
