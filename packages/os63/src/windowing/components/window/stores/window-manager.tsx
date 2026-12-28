@@ -432,7 +432,6 @@ export const useWindowManager: UseBoundStore<StoreApi<WindowManagerStore>> =
 
       selectOverviewWindow: (windowId: string) => {
         get().focusWindow(windowId)
-        get().closeOverview()
       },
 
       getRecentDocuments: () => {
@@ -523,6 +522,7 @@ export const useWindowManager: UseBoundStore<StoreApi<WindowManagerStore>> =
           window.zIndex = getNextWindowZIndex(state.nextZIndex)
           state.windows.set(windowId, castDraft(window))
           state.focusedWindowId = windowId
+          state.isOverviewOpen = false
           state.nextZIndex = window.zIndex
           if (app) {
             recordRecentApp(state, app)
@@ -578,6 +578,8 @@ export const useWindowManager: UseBoundStore<StoreApi<WindowManagerStore>> =
 
           raiseWindow(state, window)
           state.focusedWindowId = windowId
+          // A window that comes to the front would stay unseen behind the overview.
+          state.isOverviewOpen = false
 
           const app = state.apps.get(window.appId)
           if (app) {

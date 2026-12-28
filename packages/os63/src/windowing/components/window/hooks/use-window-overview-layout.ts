@@ -26,7 +26,7 @@ export function useWindowOverviewLayout(
       { height, width },
       {
         gap: isMobile ? 12 : 32,
-        labelHeight: 32,
+        labelHeight: 36,
         labelSide: isMac ? 'bottom' : 'top',
         padding: isMobile ? 16 : 40,
       }

@@ -33,6 +33,7 @@ export function getDockItemMenu({
     .filter(window => window.appId === appId)
     .sort((a, b) => b.zIndex - a.zIndex)
   const isRunning = windows.length > 0
+  const hasWindowInSight = windows.some(window => window.state !== 'minimized')
   const isPinned = app.isPinned ?? false
   const togglePinned = () => state.setAppPinned(appId, !isPinned)
 
@@ -83,7 +84,7 @@ export function getDockItemMenu({
     windowRows,
     recentRows,
     [pinRow],
-    isRunning ? [showAll] : [openApp],
+    isRunning ? (hasWindowInSight ? [showAll] : []) : [openApp],
     isRunning ? [quit] : [],
   ]
   return groups

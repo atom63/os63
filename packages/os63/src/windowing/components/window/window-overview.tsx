@@ -1,7 +1,7 @@
 import { type IconName, Icons } from '@atom63/icons/icons'
 import { Button } from '@atom63/ui-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { type KeyboardEvent, useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { AppIconRealistic } from '../../../components/desktop/items/icons/app-icon-realistic'
 import { useOs63 } from '../../../provider'
 import { APP_ICON_ASSETS } from '../../../theme-assets'
@@ -24,6 +24,11 @@ function OverviewIcon({ appId, icon }: { appId: string; icon: AppPreviewMetadata
   if (icon && typeof icon !== 'string') return icon
   const Icon = typeof icon === 'string' && icon in Icons ? Icons[icon as IconName] : Icons.appWindow
   return <Icon className="size-5" />
+}
+
+function getFocusedTargetId(): string | undefined {
+  const focused = document.activeElement
+  return focused instanceof HTMLElement ? focused.dataset.overviewWindowId : undefined
 }
 
 interface OverviewTargetProps {
@@ -69,15 +74,15 @@ function OverviewTarget({
     >
       <span
         className={cn(
-          'pointer-events-none absolute flex max-w-full items-center gap-2',
-          isMac ? 'start-1/2 top-full -translate-x-1/2 pt-2' : 'start-0 bottom-full pb-2',
-          'text-on-media-foreground text-shadow-on-media-strong text-sm font-semibold',
+          'pointer-events-none absolute flex max-w-full items-center gap-1.5',
+          isMac ? 'start-1/2 top-full mt-2 -translate-x-1/2' : 'start-0 bottom-full mb-2',
+          'bg-popover/75 text-popover-foreground rounded-full py-0.5 ps-1 pe-2.5 text-sm font-medium [backdrop-filter:var(--a63-glass-backdrop)]',
           'duration-fast ease-standard transition-opacity',
           !showsName && 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'
         )}
         data-slot="window-overview-name"
       >
-        <span className="drop-shadow-on-media-strong flex size-6 shrink-0 items-center justify-center">
+        <span className="flex size-5 shrink-0 items-center justify-center">
           <OverviewIcon appId={appId} icon={preview.icon} />
         </span>
         <span className="truncate">{preview.title}</span>
@@ -107,31 +112,53 @@ export function WindowOverview() {
     initial: { opacity: 0 },
   }
 
-  // The window in front is the first one to pick. On the way out, the focus is free again, so the
-  // window that had it takes it back.
+  const focusTarget = (windowId: string | null) => {
+    const layer = layerRef.current
+    const target =
+      layer?.querySelector<HTMLElement>(`[data-overview-window-id="${windowId}"]`) ??
+      layer?.querySelector<HTMLElement>('button')
+    target?.focus({ preventScroll: true })
+  }
+
+  // The window in front is the first one to pick, also after the windows on show have changed.
+  useLayoutEffect(() => {
+    if (!isOpen || getFocusedTargetId()) return
+    focusTarget(useWindowManager.getState().focusedWindowId)
+  }, [appId, isOpen, windows])
+
+  // On the way out, the window in front takes the focus, unless something in it had it before.
   useLayoutEffect(() => {
     if (!isOpen) return
     const layer = layerRef.current
-    const front = useWindowManager.getState().focusedWindowId
-    const target =
-      layer?.querySelector<HTMLElement>(`[data-overview-window-id="${front}"]`) ??
-      layer?.querySelector<HTMLElement>('button')
-    target?.focus({ preventScroll: true })
     return () => {
       const focused = document.activeElement
       if (focused instanceof HTMLElement && layer?.contains(focused)) focused.blur()
+      requestAnimationFrame(() => {
+        const { focusedWindowId, isOverviewOpen } = useWindowManager.getState()
+        if (isOverviewOpen || document.activeElement !== document.body) return
+        document
+          .querySelector<HTMLElement>(`[data-window-id="${focusedWindowId}"]`)
+          ?.focus({ preventScroll: true })
+      })
     }
   }, [isOpen])
 
-  const handleKeyDown = (event: KeyboardEvent) => {
-    const from = event.target instanceof HTMLElement && event.target.dataset.overviewWindowId
-    const next = from && getNextOverviewWindowId(placements, from, event.key)
-    if (!next) return
-    event.preventDefault()
-    event.currentTarget
-      .querySelector<HTMLElement>(`[data-overview-window-id="${next}"]`)
-      ?.focus({ preventScroll: true })
-  }
+  // The arrow keys go from window to window, wherever the focus was left, a menu aside.
+  useEffect(() => {
+    if (!isOpen) return
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const hasModifier = event.altKey || event.ctrlKey || event.metaKey || event.shiftKey
+      if (event.defaultPrevented || hasModifier || !event.key.startsWith('Arrow')) return
+      if (document.activeElement?.closest('[role="menu"]')) return
+      event.preventDefault()
+      const from = getFocusedTargetId()
+      if (!from) focusTarget(useWindowManager.getState().focusedWindowId)
+      const next = from && getNextOverviewWindowId(placements, from, event.key)
+      if (next) focusTarget(next)
+    }
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
+  }, [isOpen, placements])
 
   const appName = appId && apps.get(appId)?.name
   const systemName = isMac ? 'Mission Control' : 'Task View'
@@ -159,7 +186,6 @@ export function WindowOverview() {
           className="pointer-events-none fixed inset-0"
           data-slot="window-overview"
           key="overview"
-          onKeyDown={handleKeyDown}
           ref={layerRef}
           role="dialog"
           // eslint-disable-next-line atom63/no-inline-style -- the layer of the overview

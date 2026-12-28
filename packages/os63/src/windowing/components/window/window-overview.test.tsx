@@ -46,7 +46,22 @@ describe('WindowOverview', () => {
     expect(front()).toBe('finder')
     expect(manager().isOverviewOpen).toBe(false)
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(document.body).toHaveFocus()
+  })
+
+  it('gives way to a window that opens or comes to the front', () => {
+    act(() => manager().openOverview('finder'))
+    act(() => void manager().launchApp('notes', {}))
+    expect(manager().isOverviewOpen).toBe(false)
+  })
+
+  it('goes on from the window in front when the one with the focus leaves', async () => {
+    act(() => manager().toggleOverview())
+    act(() => manager().minimizeWindow(manager().focusedWindowId ?? ''))
+    expect(screen.getByRole('button', { name: 'Finder' })).toHaveFocus()
+
+    act(() => screen.getByRole('button', { name: 'Finder' }).blur())
+    await userEvent.keyboard('{ArrowRight}')
+    expect(screen.getByRole('button', { name: 'Finder' })).toHaveFocus()
   })
 
   it('shows the windows of one app, and all of them the next time', async () => {
