@@ -24,7 +24,7 @@ function renderDesktopChrome(system: 'macos' | 'windows') {
 
   document.body.innerHTML = `
     <div data-os-system="${system}" data-slot="desktop-root">
-      ${system === 'macos' ? '<div data-slot="desktop-menu-bar" style="height:40px"></div>' : ''}
+      ${system === 'macos' ? '<div data-slot="desktop-menu-bar" style="height:${TITLE_BAR_HEIGHT}px"></div>' : ''}
       <div data-slot="desktop-window-stage" style="width:390px;height:${stageHeight}px"></div>
       <div data-slot="os-launcher-container" style="height:${bottomChromeHeight}px"></div>
     </div>

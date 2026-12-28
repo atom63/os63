@@ -1,3 +1,4 @@
+import { useTheme } from '@/contexts/theme-context'
 import { cn } from '@/lib/utils'
 import {
   SHUFFLE_INTERVAL_OPTIONS,
@@ -35,7 +36,8 @@ const ANIMATION_STYLE = {
 } as const
 
 function WallpaperThumbnail({ config }: { config: WallpaperConfig }) {
-  const src = resolveWallpaperSrc(config)
+  const { isDark } = useTheme()
+  const src = resolveWallpaperSrc(config, isDark ? 'dark' : 'light')
 
   return (
     <>
@@ -301,7 +303,7 @@ export function WallpaperSelector() {
       </div>
 
       <p className="text-muted-foreground/50 text-[10px]">
-        Photos from{' '}
+        Daybreak is our own drawing. Photos from{' '}
         <DestinationLink href="https://unsplash.com" kind="external" tone="muted" variant="inline">
           Unsplash
         </DestinationLink>

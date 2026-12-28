@@ -32,7 +32,7 @@ export const SIDEBAR_OVERLAY_BREAKPOINT = BREAKPOINTS.MD // 768px
 /**
  * Height of the title bar / menu bar in pixels
  */
-export const TITLE_BAR_HEIGHT = 40
+export const TITLE_BAR_HEIGHT = 30
 
 /**
  * Height of the dock in pixels

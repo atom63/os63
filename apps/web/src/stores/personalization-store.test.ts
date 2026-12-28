@@ -244,6 +244,29 @@ describe('personalization OS themes', () => {
     expect(migrate?.({ wallpaper: 'space-ferla' }, 7)).toMatchObject({ wallpaper: 'space-ferla' })
   })
 
+  it('gives someone on the untouched photo shuffle the new default, and keeps picked settings', () => {
+    const migrate = usePersonalizationStore.persist.getOptions().migrate
+    const untouched = { enabled: true, intervalMinutes: 0.5, mode: 'interval' }
+    expect(
+      migrate?.({ primary: 'auto', wallpaper: 'space-ferla', wallpaperShuffle: untouched }, 8)
+    ).toMatchObject({
+      primary: 'blue',
+      wallpaper: 'abstract-daybreak',
+      wallpaperShuffle: { enabled: false },
+    })
+    expect(migrate?.({ primary: 'red', wallpaperShuffle: untouched }, 8)).toMatchObject({
+      primary: 'red',
+    })
+    for (const wallpaperShuffle of [
+      { ...untouched, enabled: false },
+      { ...untouched, intervalMinutes: 15 },
+      { ...untouched, filter: { category: 'space' } },
+    ]) {
+      const picked = { primary: 'auto', wallpaper: 'space-ferla', wallpaperShuffle }
+      expect(migrate?.({ ...picked }, 8)).toMatchObject(picked)
+    }
+  })
+
   it('gives Aqua its own face, and Modern its font back', () => {
     const store = usePersonalizationStore.getState()
     store.reset()

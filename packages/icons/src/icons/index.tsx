@@ -73,6 +73,7 @@ const iconMap = {
   settings: materialSymbol('settings'),
   settings2: materialSymbol('tune'),
   slidersHorizontal: materialSymbol('tune'),
+  controlCenter: materialSymbol('page-info'),
   home: materialSymbol('home'),
   edit: materialSymbol('edit'),
   trash: materialSymbol('delete'),
@@ -331,6 +332,7 @@ const iconMap = {
 
   // System tray & hardware
   wifi: materialSymbol('network-wifi'),
+  wifiFull: materialSymbol('wifi-rounded'),
   wifiOff: materialSymbol('wifi-off'),
   bluetooth: materialSymbol('bluetooth'),
   bluetoothDisabled: materialSymbol('bluetooth-disabled'),

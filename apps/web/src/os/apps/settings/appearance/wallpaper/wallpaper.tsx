@@ -1,8 +1,9 @@
+import { useTheme } from '@/contexts/theme-context'
 import { useReducedMotion } from '@/hooks/use-reduced-motion'
 import { usePersonalizationStore, WALLPAPER_FILTERS } from '@/stores/personalization-store'
 import { isImageCached, preloadImage } from '@atom63/os63'
 import { AnimatePresence, motion } from 'motion/react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { WallpaperTintOverlay } from './wallpaper-tint-overlay'
 
 export function Wallpaper() {
@@ -13,8 +14,8 @@ export function Wallpaper() {
 
   const filterCss = WALLPAPER_FILTERS.find(f => f.id === wallpaperFilter)?.css ?? 'none'
 
-  const wallpaperSrc = getCurrentWallpaperSrc()
-  const shouldShowWallpaper = !reducedMotion
+  const { isDark } = useTheme()
+  const wallpaperSrc = getCurrentWallpaperSrc(isDark ? 'dark' : 'light')
 
   // Only show after the image is loaded to avoid flash of empty space. When the
   // image is already in the shared session cache (warmed at boot, or shown on a
@@ -23,45 +24,43 @@ export function Wallpaper() {
   const [readySrc, setReadySrc] = useState<string | null>(() =>
     wallpaperSrc && isImageCached(wallpaperSrc) ? wallpaperSrc : null
   )
-  const pendingRef = useRef<string | null>(null)
-  // Skip the entrance fade when the image was already cached at mount/swap time.
-  const skipEnterRef = useRef<boolean>(Boolean(wallpaperSrc && isImageCached(wallpaperSrc)))
-
-  const handleLoad = useCallback((src: string, wasCached: boolean) => {
-    if (pendingRef.current === src) {
-      skipEnterRef.current = wasCached
-      setReadySrc(src)
-    }
-  }, [])
+  const [fadeInFirst] = useState(readySrc === null)
 
   useEffect(() => {
     if (!wallpaperSrc) {
-      pendingRef.current = null
       setReadySrc(null)
       return
     }
-    pendingRef.current = wallpaperSrc
-    const wasCached = isImageCached(wallpaperSrc)
+    let isCurrent = true
     // preloadImage resolves on both load and error — it never rejects.
-    void preloadImage(wallpaperSrc).then(() => handleLoad(wallpaperSrc, wasCached))
-  }, [wallpaperSrc, handleLoad])
+    void preloadImage(wallpaperSrc).then(() => {
+      if (isCurrent) setReadySrc(wallpaperSrc)
+    })
+    return () => {
+      isCurrent = false
+    }
+  }, [wallpaperSrc])
 
-  if (wallpaper === 'none' || !shouldShowWallpaper || !readySrc) {
+  if (wallpaper === 'none' || !readySrc) {
     return null
   }
 
+  // A still picture is not motion, so reduced motion only takes the fade away.
+  const fadeDuration = reducedMotion ? 0 : 0.5
+
   return (
     <div className="pointer-events-none absolute inset-0 size-full">
-      <AnimatePresence mode="wait">
+      {/* The old picture stays under the new one until that has faded in. */}
+      <AnimatePresence initial={fadeInFirst}>
         <motion.div
           animate={{ opacity: 1 }}
           className="absolute inset-0 size-full"
           data-slot="desktop-wallpaper"
-          exit={{ opacity: 0 }}
-          initial={skipEnterRef.current ? false : { opacity: 0 }}
+          exit={{ opacity: 0, transition: { delay: fadeDuration, duration: 0 } }}
+          initial={{ opacity: 0 }}
           key={readySrc}
           transition={{
-            duration: 0.5,
+            duration: fadeDuration,
             ease: [0.25, 0.1, 0.25, 1.0],
           }}
         >
