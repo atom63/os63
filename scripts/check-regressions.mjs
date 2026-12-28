@@ -69,6 +69,18 @@ const fail = (invariant, detail) => failures.push(`${invariant}\n    ${detail}`)
   }
 }
 
+// The menu row scrolls itself and is taller than the bar by its room for focus rings. A scrolling container around it
+// overflowed downwards, and Windows, which always draws scrollbars, showed a tiny one beside the status icons.
+{
+  const invariant = 'Nothing in the menu bar scrolls around the menu row, which scrolls itself'
+  const scrolls = /\boverflow-(?:[xy]-)?(?:auto|scroll)\b/
+  for (const file of tracked) {
+    if (!/^packages\/os63\/src\/components\/title-bar\/.*\.tsx$/.test(file)) continue
+    const match = read(file).match(scrolls)
+    if (match) fail(invariant, `${file} uses ${match[0]}`)
+  }
+}
+
 // The Retro theme's pixel font is unreadable at weight 400, so the design system's font axis sets
 // `--font-weight-normal` per font. Text that inherits its weight only follows it from the body.
 {
