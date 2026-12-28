@@ -8,6 +8,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@atom63/ui-react'
+import { cn } from '../../core/cn'
 import { useOs63 } from '../../provider'
 import { useShellSession } from '../../stores/shell-session-store'
 import { useWindowManager } from '../../windowing'
@@ -25,8 +26,9 @@ interface TitleBarProps {
 
 /**
  * TitleBar - macOS-style menu bar for the OS Desktop
- * Provides system controls, search, settings, and date/time. It has no background of its own:
- * the text is dark or light by the wallpaper behind it, whatever mode the windows are in.
+ * Provides system controls, search, settings, and date/time. It is clear:
+ * the text is dark or light by the wallpaper behind it, whatever mode the windows are in,
+ * and only a wallpaper too uneven for one text colour gets a background under it.
  */
 export function TitleBar({
   isNotificationCenterOpen = false,
@@ -45,11 +47,15 @@ export function TitleBar({
   return (
     <header
       className="text-foreground sticky top-0 z-[var(--z-layer-header)] w-full"
-      data-a63-mode={wallpaperTone ?? undefined}
+      data-a63-mode={wallpaperTone?.tone}
       data-slot="desktop-menu-bar"
     >
       <div
-        className="flex w-full items-center justify-between px-2"
+        className={cn(
+          'flex w-full items-center justify-between px-2',
+          // A picture both bright and dark along its top has no text colour that reads on all of it.
+          wallpaperTone?.isEven === false && 'bg-background/60'
+        )}
         data-slot="desktop-menu-bar-surface"
         style={{ height: 'var(--os-menu-bar-height, 30px)' }}
       >

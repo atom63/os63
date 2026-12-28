@@ -1,7 +1,7 @@
 import { createContext, type ReactNode, useContext, useMemo } from 'react'
 import type { NotificationFeedState } from './components/desktop/dock/taskbar/panels/notification-types'
 import type { DesktopItem } from './core/desktop-item-types'
-import type { ImageTone } from './core/image-tone'
+import type { StripTone } from './core/image-tone'
 import { configureOs63Storage } from './core/storage'
 import type { AppDefinition } from './core/types'
 import { useDesktopItemsStore } from './stores/desktop-items-store'
@@ -53,7 +53,7 @@ export interface Os63Config {
   wallpaper?: ReactNode
   wallpaperConfig?: Os63WallpaperConfig
   /** How bright the wallpaper is behind the menu bar, which picks dark or light text by it. */
-  wallpaperTone?: ImageTone | null
+  wallpaperTone?: StripTone | null
   widgets?: WidgetDefinition[]
 }
 

@@ -1,18 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import { getPixelsTone, getTopStrip } from './image-tone'
+import { getStripTone, getTopStrip } from './image-tone'
 
 const pixels = (...colors: number[][]) => colors.flatMap(color => [...color, 255])
 
-describe('getPixelsTone', () => {
+describe('getStripTone', () => {
   it('asks for the text with more contrast', () => {
-    expect(getPixelsTone(pixels([95, 159, 232]))).toBe('light')
-    expect(getPixelsTone(pixels([4, 6, 14]))).toBe('dark')
-    expect(getPixelsTone(pixels([200, 0, 0]))).toBe('dark')
+    expect(getStripTone(pixels([95, 159, 232]), 1)).toEqual({ isEven: true, tone: 'light' })
+    expect(getStripTone(pixels([4, 6, 14]), 1)).toEqual({ isEven: true, tone: 'dark' })
+    expect(getStripTone(pixels([200, 0, 0]), 1).tone).toBe('dark')
   })
 
-  it('goes by the whole strip', () => {
-    expect(getPixelsTone(pixels([255, 255, 255], [0, 0, 0], [0, 0, 0]))).toBe('light')
-    expect(getPixelsTone(pixels([90, 90, 90], [0, 0, 0], [0, 0, 0]))).toBe('dark')
+  it('says when one text colour cannot be read along the whole strip', () => {
+    const white = [255, 255, 255]
+    const black = [0, 0, 0]
+    expect(getStripTone(pixels(white, black, black), 3)).toEqual({ isEven: false, tone: 'light' })
+    expect(getStripTone(pixels(white, white, white, white), 2).isEven).toBe(true)
   })
 })
 
