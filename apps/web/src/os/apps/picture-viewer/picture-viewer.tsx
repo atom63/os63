@@ -1,7 +1,7 @@
 import { Icons } from '@/lib/icons'
 import { cn } from '@/lib/utils'
 import { closeWindowCommand, zoomCommands } from '@/os/apps/common'
-import { useWindowMenu } from '@atom63/os63/windowing/components'
+import { useWindowManager, useWindowMenu } from '@atom63/os63/windowing/components'
 import type { AppProps } from '@/os/types'
 import { Button, Slider, useShortcut } from '@atom63/ui-react'
 import { Image as ImageIcon } from 'lucide-react'
@@ -335,10 +335,10 @@ const ImageViewer = memo(function ImageViewerComponent({
             alt={image.alt}
             className="max-w-none"
             draggable={false}
-            height={800}
+            height={naturalSize.height || undefined}
             ref={imageRef}
             src={image.src}
-            width={1200}
+            width={naturalSize.width || undefined}
           />
         </div>
 
@@ -449,13 +449,22 @@ const ImageViewer = memo(function ImageViewerComponent({
 })
 
 function NoImages({ windowId }: { windowId: string }) {
+  const { focusWindow, launchApp } = useWindowManager.getState()
+  const showPictures = () => {
+    const finder = launchApp('finder', { path: '/Pictures' })
+    // The click focuses this window too, so bring Finder forward after it.
+    if (finder) requestAnimationFrame(() => focusWindow(finder.id))
+  }
   useWindowMenu(windowId, [{ id: 'file', label: 'File', items: [closeWindowCommand(windowId)] }])
 
   return (
     <div className="flex h-full items-center justify-center">
       <div className="border-border bg-card rounded-sm border p-6 text-center">
         <ImageIcon className="text-muted-foreground mx-auto mb-4 size-12" />
-        <p className="text-muted-foreground text-sm">No images to display.</p>
+        <p className="text-muted-foreground mb-4 text-sm">No image is open.</p>
+        <Button onClick={showPictures} size="sm">
+          Show Pictures in Finder
+        </Button>
       </div>
     </div>
   )

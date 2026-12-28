@@ -92,6 +92,7 @@ export function Desktop() {
     open: openCommandPalette,
   } = useCommandPalette()
   const registeredApps = getAllApps()
+  const listedApps = registeredApps.filter(app => !app.isHelper)
   const recentApps = useRecentApps()
   const recentDocuments = useRecentDocuments()
 
@@ -437,7 +438,7 @@ export function Desktop() {
         </motion.div>
 
         <AppsLauncher
-          apps={registeredApps}
+          apps={listedApps}
           behavior={themeBehavior.appCenter}
           isOpen={openLauncherFlyout === 'start-menu'}
           onClose={closeLauncherFlyout}
@@ -471,7 +472,7 @@ export function Desktop() {
 
         <CommandPalette
           actions={quickActions}
-          apps={registeredApps.map(app => ({
+          apps={listedApps.map(app => ({
             id: app.id,
             name: app.name,
             icon: (typeof app.icon === 'string' ? app.icon : 'layoutGrid') as IconName,

@@ -29,6 +29,7 @@ export function AppsContent({ behavior, state }: AppsContentProps) {
     recommendedDocuments,
     searchInputRef,
     setQuery,
+    showPinnedSection,
   } = state
 
   const showRecommended =
@@ -52,7 +53,7 @@ export function AppsContent({ behavior, state }: AppsContentProps) {
       ) : null}
 
       <AppsScrollBody isStartMenu={isStartMenu}>
-        {behavior.showPinned ? (
+        {showPinnedSection ? (
           <AppsSection isStartMenu={isStartMenu} slot="os-app-center-pinned" title="Pinned">
             <AppsGrid apps={primaryApps} behavior={behavior} onLaunch={handleLaunchFromEvent} />
           </AppsSection>

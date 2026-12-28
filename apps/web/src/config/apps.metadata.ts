@@ -141,6 +141,18 @@ function getPreviewLaunchProps(props: Record<string, unknown>): SerializableLaun
 
 export const appMetadata = [
   {
+    id: 'finder',
+    name: 'Finder',
+    icon: APP_ICONS.finder,
+    description: 'Browse files and folders',
+    category: 'system',
+    defaultSize: { width: 900, height: 600 },
+    minSize: { width: 500, height: 350 },
+    session: restoreEmptySession,
+    isSingleton: false,
+    isPinned: true,
+  },
+  {
     id: 'about-system',
     name: 'About This System',
     icon: APP_ICONS['about-system'],
@@ -151,6 +163,7 @@ export const appMetadata = [
     maxSize: { width: 620, height: 460 },
     defaultPosition: 'center',
     isMaximizable: false,
+    isHelper: true,
     isPinned: false,
     isResizable: false,
     session: restoreEmptySession,
@@ -187,18 +200,6 @@ export const appMetadata = [
     isPinned: false,
   },
   {
-    id: 'settings',
-    name: 'Settings',
-    icon: APP_ICONS.settings,
-    description: 'System and personalization settings',
-    category: 'system',
-    defaultSize: { width: 700, height: 600 },
-    minSize: { width: 384, height: 256 },
-    session: restoreEmptySession,
-    isSingleton: true,
-    isPinned: true,
-  },
-  {
     id: 'halftone',
     name: 'Halftone Studio',
     icon: APP_ICONS.halftone,
@@ -209,18 +210,6 @@ export const appMetadata = [
     session: restoreEmptySession,
     permissions: ['files.read', 'files.write', 'files.export'],
     isSingleton: true,
-    isPinned: true,
-  },
-  {
-    id: 'finder',
-    name: 'Finder',
-    icon: APP_ICONS.finder,
-    description: 'Browse files and folders',
-    category: 'system',
-    defaultSize: { width: 900, height: 600 },
-    minSize: { width: 500, height: 350 },
-    session: restoreEmptySession,
-    isSingleton: false,
     isPinned: true,
   },
   {
@@ -239,6 +228,26 @@ export const appMetadata = [
     isResizable: false,
   },
   {
+    id: 'preview',
+    name: 'Preview',
+    icon: APP_ICONS.gallery,
+    description: 'View images and photos',
+    category: 'system',
+    defaultSize: { width: 800, height: 600 },
+    minSize: { width: 384, height: 256 },
+    session: {
+      restore: true,
+      getLaunchProps: getPreviewLaunchProps,
+    },
+    preview: {
+      getTitle: getPreviewTitle,
+      getSubtitle: () => 'Image preview',
+      getThumbnail: getPreviewThumbnail,
+    },
+    isSingleton: false,
+    isPinned: true,
+  },
+  {
     id: 'notes',
     name: 'Notes',
     icon: APP_ICONS.notes,
@@ -246,6 +255,18 @@ export const appMetadata = [
     category: 'tool',
     defaultSize: { width: 760, height: 560 },
     minSize: { width: 360, height: 420 },
+    session: restoreEmptySession,
+    isSingleton: true,
+    isPinned: true,
+  },
+  {
+    id: 'settings',
+    name: 'Settings',
+    icon: APP_ICONS.settings,
+    description: 'System and personalization settings',
+    category: 'system',
+    defaultSize: { width: 700, height: 600 },
+    minSize: { width: 384, height: 256 },
     session: restoreEmptySession,
     isSingleton: true,
     isPinned: true,
@@ -270,26 +291,7 @@ export const appMetadata = [
       },
     },
     isSingleton: false,
-    isPinned: false,
-  },
-  {
-    id: 'preview',
-    name: 'Preview',
-    icon: APP_ICONS.gallery,
-    description: 'View images and photos',
-    category: 'system',
-    defaultSize: { width: 800, height: 600 },
-    minSize: { width: 384, height: 256 },
-    session: {
-      restore: true,
-      getLaunchProps: getPreviewLaunchProps,
-    },
-    preview: {
-      getTitle: getPreviewTitle,
-      getSubtitle: () => 'Image preview',
-      getThumbnail: getPreviewThumbnail,
-    },
-    isSingleton: false,
+    isHelper: true,
     isPinned: false,
   },
   {
@@ -309,11 +311,27 @@ export const appMetadata = [
       getSubtitle: () => 'PDF document',
     },
     isSingleton: false,
+    isHelper: true,
     isPinned: false,
   },
 ] as const satisfies AppMetadata[]
 
 export type AppId = (typeof appMetadata)[number]['id']
+
+/**
+ * Apps that are off the desktop until they reach the bar (docs/INTENT.md). Their code and what people
+ * saved in them stay; delete an id to bring its app back.
+ */
+const putAwayAppIds: ReadonlySet<AppId> = new Set<AppId>([
+  'agent-chat',
+  'calculator',
+  'halftone',
+  'slides',
+])
+
+export function isAppPutAway(appId: AppId): boolean {
+  return putAwayAppIds.has(appId)
+}
 
 export const appIds = appMetadata.map(app => app.id)
 

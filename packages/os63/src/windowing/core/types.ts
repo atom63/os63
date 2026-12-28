@@ -135,6 +135,8 @@ export interface AppDefinition {
   // Dock behavior
   isClosable?: boolean
   isDraggable?: boolean
+  /** Opened by the system or by another app: the launcher and the command palette don't list it. */
+  isHelper?: boolean
   /**
    * Whether the window can enter maximized OR snapped geometry. Default `true`.
    * Gates the maximize button, double-click/keyboard maximize, and drag-to-edge

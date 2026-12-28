@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { AppDefinition } from '../../../core/types'
 import { useWindowManager } from './window-manager'
+import { loadPinnedAppIds, savePinnedAppIds } from './window-manager-recents'
 
 function resetWindowManager() {
   useWindowManager.setState({
@@ -111,5 +112,22 @@ describe('launchApp', () => {
     expect(manager.launchApp('viewer', { file: 'b.png' })?.metadata.appProps).toEqual({
       file: 'b.png',
     })
+  })
+})
+
+describe('setAppPinned', () => {
+  it('keeps the pin of an app that is not registered now', () => {
+    resetWindowManager()
+    savePinnedAppIds(['away', 'here'])
+    const manager = useWindowManager.getState()
+    manager.registerApp(createFixedSizeApp('here'))
+    manager.registerApp(createFixedSizeApp('other'))
+
+    manager.setAppPinned('here', true)
+    manager.setAppPinned('other', true)
+    expect(loadPinnedAppIds()).toEqual(['here', 'other', 'away'])
+
+    manager.setAppPinned('here', false)
+    expect(loadPinnedAppIds()).toEqual(['other', 'away'])
   })
 })
