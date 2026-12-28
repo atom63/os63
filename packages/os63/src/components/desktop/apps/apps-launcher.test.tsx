@@ -14,20 +14,22 @@ const apps = [app('notes', 'Notes'), app('timeline', 'Timeline'), app('photos', 
 function open(variant: 'apps' | 'start-menu', list = apps) {
   const onClose = vi.fn()
   const onLaunchApp = vi.fn()
-  const { unmount } = render(
+  const ui = (isOpen: boolean) => (
     <Os63Provider apps={[]}>
       <AppsLauncher
         apps={list}
-        isOpen
+        isOpen={isOpen}
         onClose={onClose}
         onLaunchApp={onLaunchApp}
         variant={variant}
       />
     </Os63Provider>
   )
+  const { rerender, unmount } = render(ui(true))
+  const setOpen = (isOpen: boolean) => rerender(ui(isOpen))
   const search = screen.getByRole('searchbox', { name: 'Search apps' })
   const type = (value: string) => fireEvent.change(search, { target: { value } })
-  return { onClose, onLaunchApp, search, type, unmount }
+  return { onClose, onLaunchApp, search, setOpen, type, unmount }
 }
 
 beforeEach(() => {
@@ -78,6 +80,20 @@ describe.each(['apps', 'start-menu'] as const)('search in the %s launcher', vari
     expect(onLaunchApp).not.toHaveBeenCalled()
   })
 })
+
+it.each(['apps', 'start-menu'] as const)(
+  'opens an app once from a closing %s launcher',
+  variant => {
+    const { onLaunchApp, setOpen } = open(variant)
+    const notes = tile('Notes')
+    fireEvent.click(notes)
+    setOpen(false)
+    // It is still there while it fades.
+    fireEvent.click(notes)
+    expect(notes.isConnected).toBe(true)
+    expect(onLaunchApp).toHaveBeenCalledOnce()
+  }
+)
 
 describe('Start menu', () => {
   it('opens the first pinned result when the pinned section leads', () => {
@@ -147,16 +163,53 @@ describe('Apps panel', () => {
     expect(onClose).toHaveBeenCalledOnce()
   })
 
-  it('keeps its keys from the window behind, but not the shortcuts of the shell', () => {
+  it('starts afresh when it is opened again before it is gone', () => {
+    const { setOpen, type } = open('apps')
+    type('time')
+    setOpen(false)
+    setOpen(true)
+    const search = screen.getByRole('searchbox', { name: 'Search apps' })
+    expect((search as HTMLInputElement).value).toBe('')
+    expect(document.activeElement).toBe(search)
+  })
+
+  it('keeps its keys from the window behind, wherever they are pressed', () => {
     const onKey = vi.fn()
-    document.addEventListener('keydown', onKey)
-    const { search } = open('apps')
+    window.addEventListener('keydown', onKey)
+    const { onClose, search } = open('apps')
     fireEvent.keyDown(search, { key: 'Backspace' })
     fireEvent.keyDown(search, { key: 'w', metaKey: true })
+    search.blur()
+    fireEvent.keyDown(document.body, { key: 'Backspace' })
     expect(onKey).not.toHaveBeenCalled()
-    fireEvent.keyDown(search, { key: 'k', metaKey: true })
-    expect(onKey).toHaveBeenCalledOnce()
-    document.removeEventListener('keydown', onKey)
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    expect(onClose).toHaveBeenCalledOnce()
+    window.removeEventListener('keydown', onKey)
+  })
+
+  it.each([{ key: 'k', metaKey: true }, { key: ',', ctrlKey: true }, { key: 'F3' }])(
+    'gives way to a shortcut of the shell: $key',
+    init => {
+      const onKey = vi.fn()
+      window.addEventListener('keydown', onKey)
+      const { onClose, search } = open('apps')
+      fireEvent.keyDown(search, init)
+      expect(onKey).toHaveBeenCalledOnce()
+      expect(onClose).toHaveBeenCalledOnce()
+      window.removeEventListener('keydown', onKey)
+    }
+  )
+
+  it('leaves the keys of the Dock alone, but closes with Escape from there', () => {
+    const dockItem = document.createElement('button')
+    document.body.append(dockItem)
+    const { onClose, search } = open('apps')
+    dockItem.focus()
+    fireEvent.keyDown(dockItem, { key: 'n' })
+    expect(document.activeElement).not.toBe(search)
+    fireEvent.keyDown(dockItem, { key: 'Escape' })
+    expect(onClose).toHaveBeenCalledOnce()
+    dockItem.remove()
   })
 
   it('goes down to the end of a shorter row, and stops at the edges', () => {

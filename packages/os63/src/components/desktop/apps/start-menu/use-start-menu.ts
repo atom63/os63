@@ -13,6 +13,7 @@ export function useStartMenu({
 }: AppsLauncherProps) {
   const [query, setQuery] = useState('')
   const searchInputRef = useRef<HTMLInputElement>(null)
+  const hasLaunched = useRef(false)
 
   useEffect(() => {
     if (!isOpen) {
@@ -20,6 +21,7 @@ export function useStartMenu({
       return
     }
 
+    hasLaunched.current = false
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         onClose()
@@ -62,6 +64,9 @@ export function useStartMenu({
   ].filter(section => section.apps.length > 0)
 
   const launch = (app: AppDefinition, launchOrigin?: LaunchOriginRect) => {
+    // On its way out, the menu is still there for a moment.
+    if (hasLaunched.current) return
+    hasLaunched.current = true
     app.prefetch?.()
     onLaunchApp(app.id, launchOrigin)
     onClose()

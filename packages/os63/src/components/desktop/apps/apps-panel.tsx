@@ -1,6 +1,6 @@
 import { SearchField } from '@atom63/ui-react'
-import { motion, useReducedMotion } from 'motion/react'
-import { type KeyboardEvent, useRef, useState } from 'react'
+import { motion, useIsPresent, useReducedMotion } from 'motion/react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useIsMobile } from '../../../core/hooks/use-mobile'
 import type { AppDefinition, LaunchOriginRect } from '../../../windowing/core/types'
 import { FlyoutPanel } from '../flyout-panel/flyout-panel'
@@ -11,8 +11,16 @@ import { findApps } from './utils'
 
 const COLUMNS = 4
 
-/** Shortcuts of the shell that also answer while the panel is open. */
-const SHELL_KEYS = new Set(['k', ','])
+/** Shortcuts of the shell, which open something in the panel's place. */
+const isShellShortcut = (event: KeyboardEvent) =>
+  event.key === 'F3' ||
+  ((event.metaKey || event.ctrlKey) && ['k', ','].includes(event.key.toLowerCase()))
+
+/** The Dock and its menus, and anything else beside the panel, answer their own keys. */
+const isBesidePanel = (element: Element | null) =>
+  element !== null &&
+  element !== document.body &&
+  !element.closest('[data-slot="os-flyout-panel-layer"]')
 
 /** The app an arrow key leads to, or -1 for the search field above them. */
 export function getNextAppIndex(key: string, index: number, count: number): number | null {
@@ -50,23 +58,35 @@ function Apps({ apps, onClose, onLaunchApp }: PanelProps) {
   const found = findApps(apps, query)
   const first = isSearching ? found[0] : undefined
 
+  // On its way out, the panel is still there for a moment.
+  const isPresent = useIsPresent()
+
   const launch = (app: AppDefinition, launchOrigin?: LaunchOriginRect) => {
+    if (!isPresent) return
     keepFocusAway()
     onClose()
     onLaunchApp(app.id, launchOrigin)
   }
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const hasModifier = event.metaKey || event.ctrlKey || event.altKey
-    if (hasModifier && SHELL_KEYS.has(event.key.toLowerCase())) return
+  const handleKeyDown = useEffectEvent((event: KeyboardEvent) => {
+    if (isShellShortcut(event)) {
+      keepFocusAway()
+      onClose()
+      return
+    }
+    const active = document.activeElement
+    if (isBesidePanel(active)) {
+      if (event.key === 'Escape' && !active?.closest('[role="menu"]')) onClose()
+      return
+    }
     // The window behind stays as it is: no key typed here is for it.
     event.stopPropagation()
-    if (hasModifier || event.nativeEvent.isComposing) return
+    if (event.metaKey || event.ctrlKey || event.altKey || event.isComposing) return
 
     const field = fieldRef.current
     const tiles = [...(gridRef.current?.querySelectorAll('button') ?? [])]
-    const index = tiles.findIndex(tile => tile === document.activeElement)
-    const isInField = document.activeElement === field
+    const index = tiles.findIndex(tile => tile === active)
+    const isInField = active === field
 
     if (event.key === 'Escape') {
       event.preventDefault()
@@ -88,13 +108,20 @@ function Apps({ apps, onClose, onLaunchApp }: PanelProps) {
     }
     // A letter typed anywhere goes into the field.
     if (!isInField && event.key.length === 1 && event.key !== ' ') field?.focus()
-  }
+  })
+
+  useEffect(() => {
+    if (!isPresent) return
+    // Before anything else hears it, wherever the focus is: a click on the glass takes it from the field.
+    const listener = (event: KeyboardEvent) => handleKeyDown(event)
+    window.addEventListener('keydown', listener, { capture: true })
+    return () => window.removeEventListener('keydown', listener, { capture: true })
+  }, [isPresent])
 
   return (
     // Opacity is on the glass itself: a fading parent would take its blur.
     <motion.div
-      className="border-foreground/10 bg-popover/75 text-popover-foreground shadow-elevation-4 flex max-h-full flex-col overflow-clip rounded-3xl border [backdrop-filter:var(--a63-glass-backdrop)] outline-none"
-      onKeyDown={handleKeyDown}
+      className="border-foreground/10 bg-popover/75 text-popover-foreground shadow-elevation-4 flex min-h-0 flex-col overflow-clip rounded-3xl border [backdrop-filter:var(--a63-glass-backdrop)] outline-none"
       ref={panelRef}
       tabIndex={-1}
       variants={{
@@ -140,11 +167,18 @@ function Apps({ apps, onClose, onLaunchApp }: PanelProps) {
 
 /** Every app, over the desktop, where Spotlight opens too. */
 export function AppsPanel({ isOpen, ...props }: AppsLauncherProps) {
+  // Opened again before it is gone, it starts afresh all the same.
+  const [opening, setOpening] = useState({ count: 0, isOpen })
+  if (opening.isOpen !== isOpen) {
+    setOpening({ count: opening.count + Number(isOpen), isOpen })
+  }
+
   return (
     <FlyoutPanel
       animation="fade"
       ariaLabel="Apps"
       backdropLabel="Close Apps"
+      className="contents"
       contentClassName="flex max-h-full w-150 max-w-full flex-col"
       contentSlot="os-app-center"
       floating
@@ -152,7 +186,7 @@ export function AppsPanel({ isOpen, ...props }: AppsLauncherProps) {
       onClose={props.onClose}
       open={isOpen}
     >
-      <Apps {...props} />
+      <Apps key={opening.count} {...props} />
     </FlyoutPanel>
   )
 }
