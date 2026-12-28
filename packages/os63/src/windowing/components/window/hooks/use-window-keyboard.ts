@@ -120,7 +120,7 @@ export function useWindowKeyboard() {
         return
       }
 
-      if (!SNAP_KEYS.has(e.key)) return
+      if (!SNAP_KEYS.has(e.key) || state.isOverviewOpen) return
       if (isTextInput(document.activeElement)) return
 
       const { focusedWindowId } = state

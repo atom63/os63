@@ -69,6 +69,8 @@ export interface WindowManagerState {
   focusedWindowId: string | null
   hasRestoredWindowSession: boolean
   isOverviewOpen: boolean
+  /** The overview shows the windows of this app alone, or all when it is null. */
+  overviewAppId: string | null
   nextZIndex: number
   recentApps: RecentAppEntry[]
   recentDocuments: RecentDocumentEntry[]
@@ -107,7 +109,8 @@ interface WindowManagerActions {
   maximizeWindow: (windowId: string) => void
   minimizeWindow: (windowId: string) => void
   moveWindow: (windowId: string, position: Position) => void
-  openOverview: () => void
+  /** With an app, only its windows. */
+  openOverview: (appId?: string) => void
 
   // Window management
   openWindow: (config: WindowConfig) => Window
@@ -143,6 +146,7 @@ const defaultState: WindowManagerState = {
   focusedWindowId: null,
   hasRestoredWindowSession: false,
   isOverviewOpen: false,
+  overviewAppId: null,
   nextZIndex: WINDOW_Z_BASE,
   apps: new Map(),
   recentApps: [],
@@ -406,8 +410,9 @@ export const useWindowManager: UseBoundStore<StoreApi<WindowManagerStore>> =
         return Array.from(get().apps.values())
       },
 
-      openOverview: () => {
+      openOverview: appId => {
         set(state => {
+          state.overviewAppId = appId ?? null
           state.isOverviewOpen = true
         })
       },
@@ -420,13 +425,13 @@ export const useWindowManager: UseBoundStore<StoreApi<WindowManagerStore>> =
 
       toggleOverview: () => {
         set(state => {
+          if (!state.isOverviewOpen) state.overviewAppId = null
           state.isOverviewOpen = !state.isOverviewOpen
         })
       },
 
       selectOverviewWindow: (windowId: string) => {
         get().focusWindow(windowId)
-        get().closeOverview()
       },
 
       getRecentDocuments: () => {
@@ -517,6 +522,7 @@ export const useWindowManager: UseBoundStore<StoreApi<WindowManagerStore>> =
           window.zIndex = getNextWindowZIndex(state.nextZIndex)
           state.windows.set(windowId, castDraft(window))
           state.focusedWindowId = windowId
+          state.isOverviewOpen = false
           state.nextZIndex = window.zIndex
           if (app) {
             recordRecentApp(state, app)
@@ -572,6 +578,8 @@ export const useWindowManager: UseBoundStore<StoreApi<WindowManagerStore>> =
 
           raiseWindow(state, window)
           state.focusedWindowId = windowId
+          // A window that comes to the front would stay unseen behind the overview.
+          state.isOverviewOpen = false
 
           const app = state.apps.get(window.appId)
           if (app) {

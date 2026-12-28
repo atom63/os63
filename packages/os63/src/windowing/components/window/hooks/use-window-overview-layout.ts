@@ -1,44 +1,35 @@
 import { useMemo } from 'react'
-import type { WindowBehaviorInsets } from '../../../core/constants/layout'
+import { useOs63 } from '../../../../provider'
 import { useIsMobile } from '../../../core/hooks/use-mobile'
 import { useWindowConstraintArea } from '../../../core/hooks/use-window-constraint-area'
-import type { Size } from '../../../core/types'
 import {
-  calculateWindowOverviewGrid,
-  type WindowOverviewGrid,
+  layoutWindowOverview,
+  type OverviewPlacement,
+  type OverviewWindow,
 } from '../../../core/window-overview-layout'
 
-export interface WindowOverviewLayout {
-  grid: WindowOverviewGrid
-  insets: WindowBehaviorInsets
-  isMobile: boolean
-  viewportSize: Size
-}
+const NO_PLACEMENTS = new Map<string, OverviewPlacement>()
 
-/**
- * Computes overview grid geometry once per constraint-area / window-count change.
- * Uses the window constraint area (the stage between the menu bar and the
- * dock/taskbar) rather than the raw viewport, so the grid adapts to the
- * differing chrome heights of macOS (dock) and Windows (taskbar).
- * Share the result across all overview windows and labels.
- */
+/** Where each window stands in the overview, between the menu bar and the Dock or the taskbar. */
 export function useWindowOverviewLayout(
-  windowCount: number,
+  windows: OverviewWindow[],
   enabled: boolean
-): WindowOverviewLayout | null {
+): Map<string, OverviewPlacement> {
   const isMobile = useIsMobile()
-  const area = useWindowConstraintArea()
+  const isMac = useOs63().themeBehavior.launcher.variant === 'dock'
+  const { height, width } = useWindowConstraintArea()
 
   return useMemo(() => {
-    if (!enabled || windowCount <= 0) {
-      return null
-    }
-
-    return {
-      grid: calculateWindowOverviewGrid(windowCount, area.width, area.height, isMobile),
-      insets: area.insets,
-      isMobile,
-      viewportSize: { width: area.width, height: area.height },
-    }
-  }, [area, enabled, isMobile, windowCount])
+    if (!enabled) return NO_PLACEMENTS
+    return layoutWindowOverview(
+      windows,
+      { height, width },
+      {
+        gap: isMobile ? 12 : 32,
+        labelHeight: 36,
+        labelSide: isMac ? 'bottom' : 'top',
+        padding: isMobile ? 16 : 40,
+      }
+    )
+  }, [enabled, height, isMac, isMobile, width, windows])
 }

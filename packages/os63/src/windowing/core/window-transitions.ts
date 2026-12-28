@@ -28,9 +28,5 @@ export const WINDOW_TRANSITION = {
     duration: 0.22,
     ease: WINDOW_EASE,
   },
-  overviewHover: {
-    duration: 0.15,
-    ease: WINDOW_EASE,
-  },
   layoutSpring: MOTION_SPRING.springy,
 } as const

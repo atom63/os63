@@ -196,18 +196,13 @@ export function useRecentDocuments(): RecentDocumentEntry[] {
 const getOverviewWindows = (state: WindowManagerState) =>
   Array.from(state.windows.values())
     .filter(w => shouldMountWindow(w, 'overview'))
+    .filter(w => !state.overviewAppId || w.appId === state.overviewAppId)
     .sort((a, b) => b.zIndex - a.zIndex)
 
 export function useOverviewWindows(): Window[] {
   return useStableList(
     getOverviewWindows,
-    w => `${w.id}:${w.state}:${w.zIndex}:${w.title}:${w.size.width}x${w.size.height}`
-  )
-}
-
-export function useOverviewWindowIds(): string[] {
-  return useStableList(
-    state => getOverviewWindows(state).map(w => w.id),
-    id => id
+    w =>
+      `${w.id}:${w.state}:${w.zIndex}:${w.title}:${w.size.width}x${w.size.height}@${w.position.x},${w.position.y}`
   )
 }
