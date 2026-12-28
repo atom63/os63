@@ -70,7 +70,10 @@ export function QuickLook({
           >
             <div className="gap-group flex items-center pe-10">
               <div className="min-w-0 flex-1">
-                <DialogTitle className="truncate">{shown.name}</DialogTitle>
+                <DialogTitle>
+                  {/* The title has rounded corners, which would cut the first letter. */}
+                  <span className="block truncate">{shown.name}</span>
+                </DialogTitle>
                 <p className="text-muted-foreground text-xs">{getFileSummary(shown)}</p>
               </div>
               <Button onClick={() => onOpen(shown)} size="sm">
