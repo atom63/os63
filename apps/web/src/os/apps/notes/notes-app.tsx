@@ -269,9 +269,10 @@ export function NotesApp({ windowId }: NotesAppProps) {
       <WindowChrome
         isSidebarOpen={isSidebarVisible && !isOverlay}
         leading={
-          <Toolbar aria-label="Navigation">
-            <ToolbarGroup aria-label={isNarrow && isPageOpen ? 'Back' : 'Sidebar'}>
-              {isNarrow && isPageOpen ? (
+          isNarrow &&
+          isPageOpen && (
+            <Toolbar aria-label="Navigation">
+              <ToolbarGroup aria-label="Back">
                 <ToolbarButton
                   aria-label="Back to the list"
                   onClick={() => {
@@ -283,19 +284,22 @@ export function NotesApp({ windowId }: NotesAppProps) {
                 >
                   <Icons.chevronLeft aria-hidden />
                 </ToolbarButton>
-              ) : (
-                <ToolbarSidebarButton
-                  isVisible={isSidebarVisible}
-                  onToggle={() => {
-                    if (isOverlay) setIsOverlayOpen(!isOverlayOpen)
-                    else setIsSidebarOpen(!isSidebarOpen)
-                  }}
-                />
-              )}
-            </ToolbarGroup>
-          </Toolbar>
+              </ToolbarGroup>
+            </Toolbar>
+          )
         }
         sidebar={sidebar}
+        sidebarTool={
+          !(isNarrow && isPageOpen) && (
+            <ToolbarSidebarButton
+              isVisible={isSidebarVisible}
+              onToggle={() => {
+                if (isOverlay) setIsOverlayOpen(!isOverlayOpen)
+                else setIsSidebarOpen(!isSidebarOpen)
+              }}
+            />
+          )
+        }
         title={NOTES_FOLDERS.find(({ id }) => id === folder)?.label}
         tools={
           <NoteTools
