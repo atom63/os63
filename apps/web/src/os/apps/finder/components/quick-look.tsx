@@ -38,6 +38,8 @@ export function QuickLook({
 
   return (
     <Dialog
+      // The desktop stays as it is behind the panel, and a press on it goes through.
+      modal={false}
       onOpenChange={open => {
         if (!open) onClose()
       }}
