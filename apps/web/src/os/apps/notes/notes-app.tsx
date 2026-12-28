@@ -340,7 +340,6 @@ export function NotesApp({ windowId }: NotesAppProps) {
             onValueChange={setQuery}
             placeholder="Search"
             ref={searchRef}
-            size={isNarrow ? 'md' : 'sm'}
             value={query}
             variant="filled"
           />
