@@ -1,10 +1,18 @@
-import { resetVfs } from '@/services/vfs'
+import {
+  createVfsFolder,
+  getVfsItemById,
+  getVfsItemByPath,
+  renameVfsItem,
+  resetVfs,
+  trashVfsItems,
+} from '@/services/vfs'
 import { useWindowManager, WindowContent } from '@atom63/os63/windowing/components'
 import { UIProvider } from '@atom63/ui-react'
 import { listAppCommands } from '@atom63/ui-react/desktop'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { startFileDrag } from '@/os/files/file-drag'
 import { FinderApp } from './finder-app'
 
 let root: Root
@@ -47,6 +55,25 @@ const mouse = (name: string, type: string) =>
 const isSelected = (name: string) => file(name)?.getAttribute('aria-selected') === 'true'
 const getPanel = () => document.querySelector('[role="dialog"]')
 
+/** Finder in a new window of this width. */
+async function open(width: number) {
+  const frame = (element: HTMLElement | null) => {
+    if (element) element.getBoundingClientRect = () => new DOMRect(0, 0, width, 600)
+  }
+  act(() =>
+    root.render(
+      <UIProvider key={width} os="macos">
+        <div data-window-frame ref={frame}>
+          <WindowContent isDragging={false} isFocused isResizing={false} windowState="normal">
+            <FinderApp appId="finder" windowId={windowId} />
+          </WindowContent>
+        </div>
+      </UIProvider>
+    )
+  )
+  await settle()
+}
+
 describe('Finder', () => {
   beforeEach(async () => {
     vi.stubGlobal(
@@ -57,6 +84,11 @@ describe('Finder', () => {
         unobserve() {}
       }
     )
+    vi.stubGlobal('matchMedia', () => ({
+      addEventListener() {},
+      matches: false,
+      removeEventListener() {},
+    }))
     Element.prototype.scrollTo ??= () => {}
     Element.prototype.getAnimations ??= () => []
     localStorage.clear()
@@ -67,16 +99,7 @@ describe('Finder', () => {
     const container = document.createElement('div')
     document.body.append(container)
     root = createRoot(container)
-    act(() =>
-      root.render(
-        <UIProvider os="macos">
-          <WindowContent isDragging={false} isFocused isResizing={false} windowState="normal">
-            <FinderApp appId="finder" windowId={windowId} />
-          </WindowContent>
-        </UIProvider>
-      )
-    )
-    await settle()
+    await open(900)
   })
 
   afterEach(() => {
@@ -111,6 +134,127 @@ describe('Finder', () => {
     expect(isSelected('Daybreak Dark')).toBe(true)
 
     await press(document.activeElement, ' ')
+    expect(getPanel()).toBeNull()
+  })
+
+  describe('in columns', () => {
+    const add = (folderId: string, name: string) => {
+      const id = createVfsFolder(folderId)?.id ?? ''
+      renameVfsItem(id, name)
+      return id
+    }
+    const column = (name: string) => find(`[role="listbox"][aria-label="${name}"]`)
+    const pressOn = (target: Element, type = 'mousedown', button = 0) =>
+      send(target, new MouseEvent(type, { bubbles: true, button, cancelable: true }))
+    const getPath = (id: string) => getVfsItemById(id)?.path
+    let trip = ''
+    let keep = ''
+
+    beforeEach(async () => {
+      act(() => {
+        trip = add('documents', 'Trip')
+        keep = add(trip, 'Keep')
+      })
+      await run('as-columns')
+      await mouse('Documents', 'mousedown')
+      await mouse('Trip', 'mousedown')
+    })
+
+    it('acts on the folder that was pressed last, also when it was marked already', async () => {
+      await mouse('Keep', 'mousedown')
+      await mouse('Trip', 'mousedown')
+      await run('trash')
+      expect(getPath(trip)).toBe('/Trash/Trip')
+    })
+
+    it.each([
+      ['a press', 'mousedown', 0],
+      ['a right click', 'contextmenu', 2],
+    ])('makes a new folder in the empty column after %s on it', async (_, type, button) => {
+      await mouse('Keep', 'mousedown')
+      await pressOn(column('Keep'), type, button)
+      await run('new-folder')
+      expect(getVfsItemByPath('/Documents/Trip/Keep/untitled folder')).not.toBeNull()
+    })
+
+    it('puts files in the folder of the column they are dropped on', async () => {
+      let song = ''
+      act(() => void (song = add('desktop', 'Song')))
+      const data = new Map<string, string>()
+      const dataTransfer = {
+        setData: (type: string, value: string) => data.set(type, value),
+        get types() {
+          return [...data.keys()]
+        },
+      }
+      const drag = (type: string) =>
+        Object.assign(new Event(type, { bubbles: true, cancelable: true }), { dataTransfer })
+      startFileDrag(drag('dragstart') as never, [song])
+      await send(column('Trip'), drag('dragover'))
+      await send(column('Trip'), drag('drop'))
+      expect(getPath(song)).toBe('/Documents/Trip/Song')
+    })
+
+    it('keeps the new name when the press after it closes the column', async () => {
+      await mouse('Keep', 'mousedown')
+      await run('rename')
+      const field = find('input[aria-label="Name of Keep"]') as HTMLInputElement
+      field.value = 'Kept'
+      act(() => void window.dispatchEvent(new Event('pointerdown')))
+      await mouse('Pictures', 'mousedown')
+      expect(getPath(keep)).toBe('/Documents/Trip/Kept')
+      expect(isSelected('Pictures')).toBe(true)
+    })
+
+    it('stays with a folder that the press gave its new name', async () => {
+      await run('rename')
+      const field = find('input[aria-label="Name of Trip"]') as HTMLInputElement
+      field.value = 'Holiday'
+      act(() => void window.dispatchEvent(new Event('pointerdown')))
+      await mouse('Keep', 'mousedown')
+      expect(getPath(keep)).toBe('/Documents/Holiday/Keep')
+      expect(isSelected('Keep')).toBe(true)
+    })
+  })
+
+  it('takes the files out of reach under the preview of a narrow window, until Escape', async () => {
+    await open(400)
+    await mouse('Documents', 'mousedown')
+    await run('get-info')
+    expect(file('Documents')?.closest('[inert]')).not.toBeNull()
+    await press(document.body, 'Escape')
+    expect(document.querySelector('aside[aria-label="Preview"]')).toBeNull()
+    expect(isSelected('Documents')).toBe(true)
+  })
+
+  it('leaves the search when it goes back', async () => {
+    await open(400)
+    await mouse('Documents', 'dblclick')
+    await run('find')
+    const field = find('input[type="search"], [role="searchbox"]') as HTMLInputElement
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
+    setValue?.call(field, 'day')
+    await send(field, new Event('input', { bubbles: true }))
+    expect(file('Daybreak Light')).toBeDefined()
+    await run('back')
+    expect(file('Daybreak Light')).toBeUndefined()
+    expect(file('Documents')).toBeDefined()
+  })
+
+  it('does not open Quick Look again by itself after its file went away', async () => {
+    let first = ''
+    act(() => {
+      first = createVfsFolder('documents')?.id ?? ''
+      renameVfsItem(first, 'First')
+      createVfsFolder('documents')
+    })
+    await mouse('Documents', 'dblclick')
+    await mouse('First', 'mousedown')
+    await run('quick-look')
+    expect(getPanel()).not.toBeNull()
+    act(() => void trashVfsItems([first]))
+    await settle()
+    await mouse('untitled folder', 'mousedown')
     expect(getPanel()).toBeNull()
   })
 })

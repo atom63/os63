@@ -48,7 +48,8 @@ export function useFileSelection({
   })
 
   useWindowKeydown(event => {
-    if (!isActive) return
+    // Under the preview of a narrow window the files take no keys.
+    if (!isActive || listRef.current?.closest('[inert]')) return
     // Keys with a modifier are commands, which Finder's menus answer.
     if (event.ctrlKey || event.metaKey || event.altKey) return
     if (event.key === 'Escape') {

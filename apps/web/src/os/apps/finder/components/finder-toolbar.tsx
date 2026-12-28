@@ -81,7 +81,10 @@ const VIEWS = [
 ] as const satisfies readonly { Icon: unknown; label: string; mode: ViewMode }[]
 
 interface FinderViewToolsProps {
-  /** A narrow window has one button for the views, and one that shows the search field. */
+  /**
+   * A narrow window has one button for the views, and one that shows the search field. The View menu
+   * shows the preview, which covers the files there, so its button is back to close it.
+   */
   isNarrow: boolean
   isPreviewVisible: boolean
   isSearching: boolean
@@ -143,15 +146,7 @@ export function FinderViewTools({
           )}
         </ToolbarGroup>
         <ToolbarGroup aria-label="Details">
-          <ToolbarButton
-            aria-label="Preview"
-            onClick={onTogglePreview}
-            pressed={isPreviewVisible}
-            size="icon"
-          >
-            <Icons.info aria-hidden />
-          </ToolbarButton>
-          {isNarrow && (
+          {isNarrow && !isPreviewVisible ? (
             <ToolbarButton
               aria-label="Search"
               onClick={onToggleSearch}
@@ -159,6 +154,15 @@ export function FinderViewTools({
               size="icon"
             >
               <Icons.search aria-hidden />
+            </ToolbarButton>
+          ) : (
+            <ToolbarButton
+              aria-label="Preview"
+              onClick={onTogglePreview}
+              pressed={isPreviewVisible}
+              size="icon"
+            >
+              <Icons.info aria-hidden />
             </ToolbarButton>
           )}
         </ToolbarGroup>

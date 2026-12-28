@@ -131,7 +131,10 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
   const isSearching = query.trim() !== ''
   // Results come from many folders, so there is no one folder for new files.
   const folderId = isSearching ? null : (getVfsFolderByPath(currentPath)?.id ?? null)
-  const { dropProps, isDropTarget } = useFileDrop(folderId)
+  // Results have no folders to go through, so they are a list.
+  const isColumns = viewMode === 'columns' && !isSearching
+  // Each column takes files for its own folder.
+  const { dropProps, isDropTarget } = useFileDrop(isColumns ? null : folderId)
   const currentItems = useMemo(() => {
     // Reading the files again when they change is what `files` is for.
     void files
@@ -239,21 +242,17 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
   }, [currentPath, navigateTo])
 
   // History navigation
-  const handleGoBack = useCallback(() => {
-    if (historyIndex > 0) {
-      const newIndex = historyIndex - 1
-      setHistoryIndex(newIndex)
-      setNavigation(navigationHistory[newIndex])
-    }
-  }, [historyIndex, navigationHistory])
-
-  const handleGoForward = useCallback(() => {
-    if (historyIndex < navigationHistory.length - 1) {
-      const newIndex = historyIndex + 1
-      setHistoryIndex(newIndex)
-      setNavigation(navigationHistory[newIndex])
-    }
-  }, [historyIndex, navigationHistory])
+  const goInHistory = (index: number) => {
+    const place = navigationHistory.at(index)
+    if (index < 0 || !place) return
+    setHistoryIndex(index)
+    setNavigation(place)
+    setSelectedIds(new Set())
+    setQuery('')
+    setIsSearchOpen(false)
+  }
+  const handleGoBack = () => goInHistory(historyIndex - 1)
+  const handleGoForward = () => goInHistory(historyIndex + 1)
 
   const canGoBack = historyIndex > 0
   const canGoForward = historyIndex < navigationHistory.length - 1
@@ -317,8 +316,16 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
 
   const selectedItem = selectedItems.length === 1 ? selectedItems[0] : undefined
 
+  // Its file went away: the panel does not wait for the next one.
+  if (isQuickLookOpen && !selectedItem) setIsQuickLookOpen(false)
+
+  const isPreviewOnTop = isPreviewVisible && isOverlay
   const isQuickLookReady = isMac && selectedItem !== undefined && renamingId === null
   useWindowKeydown(event => {
+    if (event.key === 'Escape' && isPreviewOnTop) {
+      setIsPreviewWanted(false)
+      return
+    }
     const hasModifier = event.altKey || event.ctrlKey || event.metaKey || event.shiftKey
     const isOnControl = event.target instanceof Element && event.target.closest('button, a')
     if (event.key !== ' ' || hasModifier || isOnControl || !isQuickLookReady) return
@@ -341,6 +348,7 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
       const items = isActive ? currentItems : sortFiles(getFolderByPath(path)?.children ?? [], sort)
       const next = items.find(item => item.path === columnPaths[index + 1])
       return {
+        folderId: getVfsFolderByPath(path)?.id ?? null,
         isActive,
         items,
         name: getFolderName(path),
@@ -348,8 +356,10 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
         selectedIds: isActive ? selectedIds : new Set(next ? [next.id] : []),
       }
     })
-  const handleColumnSelect = (path: string, ids: ReadonlySet<string>) => {
-    if (path !== currentPath) navigateTo(path)
+  const handleColumnSelect = ({ folderId: id, path }: FileColumn, ids: ReadonlySet<string>) => {
+    // The press that brings the person here may just have given the folder a new name.
+    const target = findPath({ folderId: id ?? undefined, path, root })
+    if (target !== findPath(navigation)) navigateTo(target)
     setSelectedIds(ids)
   }
 
@@ -569,9 +579,6 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
     onSelectedIdsChange: setSelectedIds,
     selectedIds,
   }
-  // Results have no folders to go through, so they are a list.
-  const isColumns = viewMode === 'columns' && !isSearching
-
   return (
     <div className="relative flex h-full overflow-hidden" ref={containerRef}>
       <WindowChrome
@@ -650,6 +657,7 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
           >
             <div
               {...dropProps}
+              inert={isPreviewOnTop}
               className={cn(
                 'flex min-w-0 flex-1 flex-col',
                 isDropTarget && 'outline-ring outline-2 -outline-offset-2 outline-solid'
