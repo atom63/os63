@@ -21,7 +21,7 @@ export {
   useVisibleWindows,
 } from './stores/window-manager-selectors'
 
-export { useWindowUIStore } from './stores/window-ui-store'
+export { DEFAULT_SIDEBAR_WIDTH, useWindowUIStore } from './stores/window-ui-store'
 // Primitives
 export { WindowBanner } from './window-banner'
 

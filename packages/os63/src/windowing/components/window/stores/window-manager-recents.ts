@@ -1,5 +1,6 @@
 import { createOs63Storage } from '../../../../core/storage'
 import type { RecentDocumentEntry } from '../../../core/types'
+import { getCurrentAppId } from './renamed-apps'
 
 export interface RecentAppSnapshot {
   appId: string
@@ -23,16 +24,23 @@ const toStored = <T extends { lastOpenedAt: Date }>(entry: T) => ({
   lastOpenedAt: entry.lastOpenedAt.toISOString(),
 })
 
-const fromStored = <T extends { lastOpenedAt: string }>(entry: T) => ({
+const fromStored = <T extends { appId: string; lastOpenedAt: string }>(entry: T) => ({
   ...entry,
+  appId: getCurrentAppId(entry.appId),
   lastOpenedAt: new Date(entry.lastOpenedAt),
 })
 
 export function loadRecents(): { apps: RecentAppSnapshot[]; documents: RecentDocumentEntry[] } {
   const stored = recentsStorage.read()
   return {
-    apps: (stored?.apps ?? []).map(fromStored),
-    documents: (stored?.documents ?? []).map(fromStored),
+    // An app and the one it took over are now the same, and the later use counts.
+    apps: (stored?.apps ?? [])
+      .map(fromStored)
+      .filter(({ appId }, index, all) => all.findIndex(app => app.appId === appId) === index),
+    documents: (stored?.documents ?? []).map(entry => {
+      const { appId } = fromStored(entry)
+      return { ...fromStored(entry), id: `${appId}:${entry.url}` }
+    }),
   }
 }
 

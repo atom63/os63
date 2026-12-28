@@ -149,6 +149,11 @@ export interface AppDefinition {
   isMaximizable?: boolean
   isMinimizable?: boolean
   isPinned?: boolean // Show in dock even when not running (macOS-style)
+  /**
+   * Whether a new window opens where the app's last one was, at its size. Default `true`. An app whose
+   * windows take the shape of their file says `false`; its windows still come back with the session.
+   */
+  isPlaceRemembered?: boolean
   /** Whether resize handles are shown and `resizeWindow` is honored. Default `true`. See `isMaximizable` for the fixed-size-utility convention. */
   isResizable?: boolean
   isSingleton?: boolean // Only one instance allowed

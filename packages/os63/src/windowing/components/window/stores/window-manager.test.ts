@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { AppDefinition } from '../../../core/types'
 import { useWindowManager } from './window-manager'
-import { loadPinnedAppIds, savePinnedAppIds } from './window-manager-recents'
+import {
+  clearRecents,
+  loadPinnedAppIds,
+  loadRecents,
+  savePinnedAppIds,
+} from './window-manager-recents'
+import { loadWindowSession } from './window-session-persistence'
 
 function resetWindowManager() {
   useWindowManager.setState({
@@ -129,5 +135,70 @@ describe('setAppPinned', () => {
 
     manager.setAppPinned('here', false)
     expect(loadPinnedAppIds()).toEqual(['other', 'away'])
+  })
+})
+
+describe('the Document Viewer, which Preview took over', () => {
+  const pdf = { src: '/a.pdf', title: 'A.pdf' }
+
+  it('opens a window it left behind, and its recent files, in Preview', () => {
+    localStorage.setItem(
+      'os63-window-session-v1',
+      JSON.stringify({
+        desktop: { drawerScopes: [], focusedWindowId: null },
+        savedAt: '2026-12-01T00:00:00.000Z',
+        version: 1,
+        windows: [
+          {
+            appId: 'document',
+            id: 'document-1',
+            position: { x: 10, y: 40 },
+            props: pdf,
+            size: { height: 400, width: 500 },
+            state: 'normal',
+            title: 'A.pdf',
+            zIndex: 100,
+          },
+        ],
+      })
+    )
+    expect(loadWindowSession()?.windows).toMatchObject([{ appId: 'preview', props: pdf }])
+  })
+
+  it('lists a file and an app once when both names were saved', () => {
+    const lastOpenedAt = '2026-12-01T00:00:00.000Z'
+    clearRecents()
+    localStorage.setItem(
+      'os63-window-recents-v1',
+      JSON.stringify({
+        apps: [
+          { appId: 'preview', lastOpenedAt },
+          { appId: 'document', lastOpenedAt },
+        ],
+        documents: [
+          {
+            appId: 'document',
+            id: 'document:/a.pdf',
+            kind: 'document',
+            lastOpenedAt,
+            title: 'A.pdf',
+            url: '/a.pdf',
+          },
+        ],
+      })
+    )
+    const recents = loadRecents()
+    expect(recents.apps.map(app => app.appId)).toEqual(['preview'])
+    expect(recents.documents.map(file => file.id)).toEqual(['preview:/a.pdf'])
+  })
+
+  it('keeps one window for a PDF', () => {
+    resetWindowManager()
+    const { launchApp, registerApp } = useWindowManager.getState()
+    registerApp({ ...createFixedSizeApp('preview'), isSingleton: false })
+    const first = launchApp('preview', pdf)
+    launchApp('preview', { images: ['/a.webp'] })
+    expect(launchApp('preview', pdf)?.id).toBe(first?.id)
+    expect(useWindowManager.getState().windows.size).toBe(2)
   })
 })

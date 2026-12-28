@@ -32,16 +32,6 @@ function getPathBasename(path: string): string {
   return cleanPath.split('/').filter(Boolean).at(-1) ?? cleanPath
 }
 
-function getDocumentTitle(props: Record<string, unknown>): string | undefined {
-  const title = getStringProp(props, 'title')
-  if (title) {
-    return title
-  }
-
-  const src = getStringProp(props, 'src')
-  return src ? getPathBasename(src) : undefined
-}
-
 function getMarkdownTitle(props: Record<string, unknown>): string | undefined {
   const title = getStringProp(props, 'title')
   if (title) {
@@ -56,6 +46,11 @@ function getPreviewTitle(props: Record<string, unknown>): string | undefined {
   const title = getStringProp(props, 'title')
   if (title) {
     return title
+  }
+
+  const src = getStringProp(props, 'src')
+  if (src) {
+    return getPathBasename(src)
   }
 
   const images = props.images
@@ -75,16 +70,6 @@ function getPreviewThumbnail(props: Record<string, unknown>): string | undefined
 
   const firstImage = images.at(0)
   return typeof firstImage === 'string' ? firstImage : undefined
-}
-
-function getDocumentLaunchProps(props: Record<string, unknown>): SerializableLaunchProps | null {
-  const src = getStringProp(props, 'src')
-  if (!src) {
-    return null
-  }
-
-  const title = getStringProp(props, 'title')
-  return title ? { src, title } : { src }
 }
 
 function getMarkdownLaunchProps(props: Record<string, unknown>): SerializableLaunchProps | null {
@@ -119,6 +104,12 @@ function getSlidesLaunchProps(props: Record<string, unknown>): SerializableLaunc
 }
 
 function getPreviewLaunchProps(props: Record<string, unknown>): SerializableLaunchProps | null {
+  const src = getStringProp(props, 'src')
+  if (src) {
+    const title = getStringProp(props, 'title')
+    return title ? { src, title } : { src }
+  }
+
   const images = props.images
   if (!Array.isArray(images)) {
     return null
@@ -231,7 +222,10 @@ export const appMetadata = [
     id: 'preview',
     name: 'Preview',
     icon: APP_ICONS.gallery,
-    description: 'View images and photos',
+    description: 'View pictures and PDFs',
+    isPlaceRemembered: false,
+    // The page and the zoom are still there after a trip to the Dock.
+    mountPolicy: 'preserve-minimized',
     category: 'system',
     defaultSize: { width: 800, height: 600 },
     minSize: { width: 384, height: 256 },
@@ -241,7 +235,7 @@ export const appMetadata = [
     },
     preview: {
       getTitle: getPreviewTitle,
-      getSubtitle: () => 'Image preview',
+      getSubtitle: props => (getStringProp(props, 'src') ? 'PDF document' : 'Picture'),
       getThumbnail: getPreviewThumbnail,
     },
     isSingleton: false,
@@ -294,26 +288,6 @@ export const appMetadata = [
     isHelper: true,
     isPinned: false,
   },
-  {
-    id: 'document',
-    name: 'Document Viewer',
-    icon: APP_ICONS.document,
-    description: 'View PDF documents',
-    category: 'system',
-    defaultSize: { width: 800, height: 900 },
-    minSize: { width: 400, height: 300 },
-    session: {
-      restore: true,
-      getLaunchProps: getDocumentLaunchProps,
-    },
-    preview: {
-      getTitle: getDocumentTitle,
-      getSubtitle: () => 'PDF document',
-    },
-    isSingleton: false,
-    isHelper: true,
-    isPinned: false,
-  },
 ] as const satisfies AppMetadata[]
 
 export type AppId = (typeof appMetadata)[number]['id']
@@ -344,7 +318,8 @@ const appIdSet = new Set<string>(appIds)
 
 const appMetadataById = new Map<AppId, AppMetadata>(appMetadata.map(app => [app.id, app]))
 
-const legacyAppIdAliases = {} as const satisfies Record<string, AppId>
+/** Apps another one took over, for the links people kept. */
+const legacyAppIdAliases = { document: 'preview' } as const satisfies Record<string, AppId>
 
 export function isAppId(appId: string): appId is AppId {
   return appIdSet.has(appId)

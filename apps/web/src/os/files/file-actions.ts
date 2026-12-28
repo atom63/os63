@@ -7,7 +7,7 @@ import {
   createVfsFolder,
   deleteVfsItemsForever,
   emptyVfsTrash,
-  getSystemFiles,
+  getSystemFileById,
   getVfsItemById,
   getVfsMoveConflicts,
   isInVfsTrash,
@@ -46,11 +46,11 @@ export const useFileActions = create<FileActionsState>()(() => ({
 
 const ask = (question: FileQuestion) => useFileActions.setState({ question })
 
-export const isSystemFile = (id: string) => getSystemFiles('/Pictures').some(file => file.id === id)
+export const isSystemFile = (id: string) => getSystemFileById(id) !== undefined
 
 /** A saved file, or one that comes with the system. */
 export const findFile = (id: string): VfsItem | null =>
-  getVfsItemById(id) ?? getSystemFiles('/Pictures').find(file => file.id === id) ?? null
+  getVfsItemById(id) ?? getSystemFileById(id) ?? null
 
 const findFiles = (ids: readonly string[]) => ids.flatMap(id => findFile(id) ?? [])
 
@@ -122,7 +122,7 @@ export function openFile(item: VfsItem): void {
   if (type === 'folder') open('finder', { path: item.path })
   else if (item.appId && !url) open(item.appId, {})
   else if (!url) return
-  else if (type === 'pdf') open('document', { src: url, title })
+  else if (type === 'pdf') open('preview', { src: url, title })
   else if (type === 'image') open('preview', { images: [url], initialIndex: 0, title })
   else if (type === 'markdown') open('mdx-viewer', { markdownUrl: url, title })
   else if (type === 'presentation') open('slides', { slug: url.replace('slides://', ''), title })

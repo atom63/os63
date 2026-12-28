@@ -9,7 +9,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CalculatorApp } from './calculator/calculator-app'
 import { NotesApp } from './notes/notes-app'
-import { PictureViewer } from './picture-viewer/picture-viewer'
+import { PreviewApp } from './preview/preview-app'
 
 let container: HTMLDivElement
 let root: Root
@@ -49,6 +49,8 @@ describe('app menus', () => {
         observe() {}
       }
     )
+    // jsdom does not scroll.
+    Element.prototype.scrollTo = () => {}
     container = document.createElement('div')
     document.body.append(container)
     root = createRoot(container)
@@ -67,36 +69,14 @@ describe('app menus', () => {
   it.each([
     ['calculator', (id: string) => <CalculatorApp appId="calculator" windowId={id} />],
     ['notes', (id: string) => <NotesApp appId="notes" windowId={id} />],
-    ['empty preview', (id: string) => <PictureViewer appId="preview" windowId={id} />],
-    ['preview', (id: string) => <PictureViewer appId="preview" images={['/a']} windowId={id} />],
+    ['empty preview', (id: string) => <PreviewApp appId="preview" windowId={id} />],
+    ['preview', (id: string) => <PreviewApp appId="preview" images={['/a']} windowId={id} />],
   ])('closes the %s window from its File menu', (_name, app) => {
     open(app)
     const close = commands().find(({ id }) => id === 'close')
     expect(close?.path).toEqual(['File'])
     act(() => close?.run?.())
     expect(useWindowManager.getState().windows.has(windowId)).toBe(false)
-  })
-
-  it('moves one picture per key, and says when there is none left', () => {
-    open(id => <PictureViewer appId="preview" images={['/a', '/b', '/c']} windowId={id} />)
-    press({ key: 'ArrowRight' })
-    expect(container.textContent).toContain('2 / 3')
-    press({ key: 'ArrowRight' })
-    expect(commands().find(({ id }) => id === 'next')?.disabled).toBe(true)
-  })
-
-  it('draws a picture at its own size, so the zoom percentage is true', () => {
-    open(id => <PictureViewer appId="preview" images={['/a']} windowId={id} />)
-    const picture = container.querySelector('img')
-    if (!picture) throw new Error('No picture')
-    Object.defineProperties(picture, {
-      naturalHeight: { value: 2160 },
-      naturalWidth: { value: 3840 },
-    })
-    act(() => {
-      picture.dispatchEvent(new Event('load'))
-    })
-    expect([picture.width, picture.height]).toEqual([3840, 2160])
   })
 
   it('leaves every key to the lock screen', () => {

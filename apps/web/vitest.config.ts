@@ -30,6 +30,8 @@ export default defineConfig({
   resolve: {
     alias: [
       { find: '@', replacement: path.join(appRoot, 'src') },
+      // Only packages/icons depends on it, so a mock in the setup file would not reach it.
+      { find: '@iconify/react', replacement: path.join(appRoot, 'src/test/iconify.tsx') },
       { find: '@atom63/agent-chat/react', replacement: path.join(agentSrc, 'react/index.ts') },
       { find: '@atom63/agent-chat', replacement: path.join(agentSrc, 'index.ts') },
       { find: '@atom63/brand', replacement: path.join(brandSrc, 'index.ts') },

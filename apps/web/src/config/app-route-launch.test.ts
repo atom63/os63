@@ -24,9 +24,9 @@ describe('OS63 app route launch resolver', () => {
     expect(resolveAppRouteLaunch('/')).toBeNull()
   })
 
-  it('resolves document launch props from search params', () => {
+  it('opens a link to the old document viewer in Preview', () => {
     expect(resolveAppRouteLaunch('/document', '?src=/resume.pdf&title=Resume')).toEqual({
-      appId: 'document',
+      appId: 'preview',
       props: {
         src: '/resume.pdf',
         title: 'Resume',
@@ -34,7 +34,7 @@ describe('OS63 app route launch resolver', () => {
     })
   })
 
-  it('requires a document src', () => {
+  it('requires a file for Preview', () => {
     expect(resolveAppRouteLaunch('/document', '?title=Missing')).toBeNull()
   })
 

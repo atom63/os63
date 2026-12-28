@@ -66,16 +66,6 @@ function getRouteLaunchProps(
   appId: AppId,
   params: URLSearchParams
 ): SerializableLaunchProps | null {
-  if (appId === 'document') {
-    const src = getStringParam(params, 'src')
-    if (!src) {
-      return null
-    }
-
-    const title = getStringParam(params, 'title')
-    return title ? { src, title } : { src }
-  }
-
   if (appId === 'mdx-viewer') {
     const markdownUrl = getStringParam(params, 'markdownUrl')
     if (!markdownUrl) {
@@ -108,6 +98,12 @@ function getRouteLaunchProps(
   }
 
   if (appId === 'preview') {
+    const src = getStringParam(params, 'src')
+    if (src) {
+      const pdfTitle = getStringParam(params, 'title')
+      return pdfTitle ? { src, title: pdfTitle } : { src }
+    }
+
     const images = [...params.getAll('images'), ...params.getAll('image')].filter(
       image => image.trim().length > 0
     )
