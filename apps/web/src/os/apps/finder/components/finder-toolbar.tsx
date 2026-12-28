@@ -77,72 +77,93 @@ export function FinderNavigation({
 const VIEWS = [
   { Icon: Icons.layoutGrid, label: 'Icons', mode: 'grid' },
   { Icon: Icons.layoutList, label: 'List', mode: 'list' },
+  { Icon: Icons.columns3, label: 'Columns', mode: 'columns' },
 ] as const satisfies readonly { Icon: unknown; label: string; mode: ViewMode }[]
 
 interface FinderViewToolsProps {
-  isInspectorVisible: boolean
-  /** A narrow window has one button for the views. */
+  /** A narrow window has one button for the views, and one that shows the search field. */
   isNarrow: boolean
-  onToggleInspector: () => void
+  isPreviewVisible: boolean
+  isSearching: boolean
+  onTogglePreview: () => void
+  onToggleSearch: () => void
   onViewModeChange: (mode: ViewMode) => void
+  /** The search field, for a window with room for it. */
+  searchField: React.ReactNode
   viewMode: ViewMode
 }
 
-/** The tools at the end of the bar: how the files are drawn, and what is known about one. */
+/** The tools at the end of the bar: how the files are drawn, a preview of one, and the search. */
 export function FinderViewTools({
-  isInspectorVisible,
   isNarrow,
-  onToggleInspector,
+  isPreviewVisible,
+  isSearching,
+  onTogglePreview,
+  onToggleSearch,
   onViewModeChange,
+  searchField,
   viewMode,
 }: FinderViewToolsProps) {
   const { Icon: CurrentIcon } = VIEWS.find(({ mode }) => mode === viewMode) ?? VIEWS[0]
   return (
-    <Toolbar aria-label="View">
-      <ToolbarGroup aria-label="View as">
-        {isNarrow ? (
-          <DropdownMenu>
-            <DropdownMenuTrigger render={<ToolbarButton aria-label="View as" size="icon" />}>
-              <CurrentIcon aria-hidden />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuRadioGroup
-                onValueChange={mode => onViewModeChange(mode as ViewMode)}
-                value={viewMode}
+    <>
+      <Toolbar aria-label="View">
+        <ToolbarGroup aria-label="View as">
+          {isNarrow ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger render={<ToolbarButton aria-label="View as" size="icon" />}>
+                <CurrentIcon aria-hidden />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuRadioGroup
+                  onValueChange={mode => onViewModeChange(mode as ViewMode)}
+                  value={viewMode}
+                >
+                  {VIEWS.map(({ Icon, label, mode }) => (
+                    <DropdownMenuRadioItem closeOnClick key={mode} value={mode}>
+                      <Icon aria-hidden />
+                      as {label}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            VIEWS.map(({ Icon, label, mode }) => (
+              <ToolbarButton
+                aria-label={label}
+                key={mode}
+                onClick={() => onViewModeChange(mode)}
+                pressed={viewMode === mode}
+                size="icon"
               >
-                {VIEWS.map(({ Icon, label, mode }) => (
-                  <DropdownMenuRadioItem closeOnClick key={mode} value={mode}>
-                    <Icon aria-hidden />
-                    as {label}
-                  </DropdownMenuRadioItem>
-                ))}
-              </DropdownMenuRadioGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        ) : (
-          VIEWS.map(({ Icon, label, mode }) => (
+                <Icon aria-hidden />
+              </ToolbarButton>
+            ))
+          )}
+        </ToolbarGroup>
+        <ToolbarGroup aria-label="Details">
+          <ToolbarButton
+            aria-label="Preview"
+            onClick={onTogglePreview}
+            pressed={isPreviewVisible}
+            size="icon"
+          >
+            <Icons.info aria-hidden />
+          </ToolbarButton>
+          {isNarrow && (
             <ToolbarButton
-              aria-label={label}
-              key={mode}
-              onClick={() => onViewModeChange(mode)}
-              pressed={viewMode === mode}
+              aria-label="Search"
+              onClick={onToggleSearch}
+              pressed={isSearching}
               size="icon"
             >
-              <Icon aria-hidden />
+              <Icons.search aria-hidden />
             </ToolbarButton>
-          ))
-        )}
-      </ToolbarGroup>
-      <ToolbarGroup aria-label="Details">
-        <ToolbarButton
-          aria-label="Inspector"
-          onClick={onToggleInspector}
-          pressed={isInspectorVisible}
-          size="icon"
-        >
-          <Icons.info aria-hidden />
-        </ToolbarButton>
-      </ToolbarGroup>
-    </Toolbar>
+          )}
+        </ToolbarGroup>
+      </Toolbar>
+      {!isNarrow && searchField}
+    </>
   )
 }

@@ -19,7 +19,6 @@
   },
   "no-raw-value": {
     "src/os/apps/finder/components/finder-item.tsx": 2,
-    "src/os/apps/finder/finder-app.tsx": 1,
     "src/os/apps/notes/notes-app.tsx": 1,
     "src/os/components/mdx-source/mdx-source-panel.tsx": 3
   },

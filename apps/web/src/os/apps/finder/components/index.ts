@@ -1,3 +1,7 @@
+export { FileColumnsView, type FileColumn } from './file-columns-view'
+export { FilePreviewPane } from './file-preview'
+export { FinderScopeBar, FinderSearchField, type SearchScope } from './finder-search'
+export { QuickLook } from './quick-look'
 export { FileGridView } from './file-grid-view'
 export { FileListView } from './file-list-view'
 export { FinderEmptyContextMenu } from './finder-context-menu'

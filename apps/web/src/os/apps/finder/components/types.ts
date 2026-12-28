@@ -1,13 +1,15 @@
 import type { AppMenuItem } from '@atom63/ui-react/desktop'
 import type { FileSystemItem } from '../file-system'
 
-export type ViewMode = 'grid' | 'list'
+export type ViewMode = 'columns' | 'grid' | 'list'
 
 export interface NavigationState {
   /** The folder itself, so the window stays with it when its name or place changes. */
   folderId?: string
   /** Current path in the filesystem (e.g., '/', '/Documents', '/Pictures/Avatars') */
   path: string
+  /** The folder that the first column shows, in the view as columns. */
+  root: string
 }
 
 export interface FileViewProps {
