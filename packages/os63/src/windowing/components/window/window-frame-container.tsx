@@ -7,7 +7,7 @@
 import { useIsPresent } from 'motion/react'
 import { memo, useCallback, useRef } from 'react'
 import type { Position, Size, Window } from '../../core/types'
-import type { SnapDirection } from '../../core/window-behavior'
+import { isWindowHidden, type SnapDirection } from '../../core/window-behavior'
 import type { WindowOverviewLayout } from './hooks/use-window-overview-layout'
 import { useWindowManager } from './stores/window-manager'
 import { WindowFrame } from './window-frame'
@@ -101,7 +101,7 @@ const WindowFrameContainerComponent = ({
 
   return (
     <WindowFrame
-      exit={isPresent ? null : isMinimizing ? 'minimize' : 'close'}
+      exit={isPresent ? null : isMinimizing && !isWindowHidden(window) ? 'minimize' : 'close'}
       isFocused={windowId === focusedWindowId}
       onClose={handleClose}
       onFocus={handleFocus}

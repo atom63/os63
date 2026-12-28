@@ -173,6 +173,11 @@ export function calculateResizeGeometry({
   }
 }
 
+/** Put away with its app, not minimized into the Dock. */
+export function isWindowHidden({ metadata, state }: Pick<Window, 'metadata' | 'state'>): boolean {
+  return state === 'minimized' && metadata.isHidden === true
+}
+
 /** The state a minimized window goes back to. */
 export function getStateBeforeMinimize({ metadata }: Pick<Window, 'metadata'>): WindowState {
   const { restoreSize, snapDirection, stateBeforeMinimize } = metadata

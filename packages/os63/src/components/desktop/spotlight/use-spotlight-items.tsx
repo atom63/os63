@@ -24,7 +24,8 @@ function Glyph({ name }: { name: IconName }) {
 
 /** Everything Spotlight can find, in the order its headings are listed, and what was used last. */
 export function useSpotlightItems(menus: WindowMenus) {
-  const { getSearchItems, theme } = useOs63()
+  const { getSearchItems, theme, themeBehavior } = useOs63()
+  const isMac = themeBehavior.launcher.variant === 'dock'
   const launchApp = useWindowManager(state => state.launchApp)
   const toggleOverview = useWindowManager(state => state.toggleOverview)
   const apps = useWindowManager(state => state.apps)
@@ -84,9 +85,9 @@ export function useSpotlightItems(menus: WindowMenus) {
       group: 'Commands',
       icon: <Glyph name="layoutGrid" />,
       id: 'window-overview',
-      keywords: 'expose mission control windows',
+      keywords: 'expose window overview mission control task view',
       onOpen: toggleOverview,
-      title: 'Window Overview',
+      title: isMac ? 'Mission Control' : 'Task View',
     })
 
     return {
@@ -99,5 +100,15 @@ export function useSpotlightItems(menus: WindowMenus) {
           .flatMap(({ appId }) => appItems.find(({ id }) => id === `app-${appId}`) ?? []),
       ],
     }
-  }, [apps, getSearchItems, launchApp, menus, recentApps, recentDocuments, theme, toggleOverview])
+  }, [
+    apps,
+    getSearchItems,
+    isMac,
+    launchApp,
+    menus,
+    recentApps,
+    recentDocuments,
+    theme,
+    toggleOverview,
+  ])
 }

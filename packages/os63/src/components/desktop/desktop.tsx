@@ -11,7 +11,6 @@ import {
   inferOsSystemId,
   type LaunchOriginRect,
   useFocusedWindowId,
-  useFocusedWindowMenus,
   useOverviewWindowIds,
   useRecentApps,
   useRecentDocuments,
@@ -21,11 +20,13 @@ import {
   useWindowManager,
   useWindowOverviewLayout,
   WindowFrameContainer,
+  type WindowMenus,
   WindowOverview,
   WindowsContainer,
   WindowSwitcher,
 } from '../../windowing'
 import { TitleBar } from '../title-bar/index'
+import { useAppMenus } from '../title-bar/use-menu-bar-menus'
 import { AppsLauncher } from './apps'
 import { DesktopBrightnessOverlay } from './desktop-brightness-overlay'
 import { DesktopContextMenu } from './desktop-context-menu'
@@ -42,6 +43,8 @@ import { type LauncherFlyoutId, toggleLauncherFlyout } from './launcher-flyout'
 import { Spotlight, useSpotlight } from './spotlight'
 import { useDesktopMenus } from './use-desktop-menus'
 import { WidgetDndProvider } from './widgets'
+
+const NO_MENUS: WindowMenus = []
 
 export function Desktop() {
   const { apps, widgets, wallpaper, system, uiTheme, themeBehavior } = useOs63()
@@ -125,10 +128,8 @@ export function Desktop() {
     [launchApp]
   )
 
-  const windowMenus = useFocusedWindowMenus()
   const desktopMenus = useDesktopMenus()
-  const isDesktopInFront = useFocusedWindowId() === null
-  const appMenus = isDesktopInFront ? desktopMenus : windowMenus
+  const appMenus = useAppMenus()
   const isLocked = useShellSession(state => state.phase === 'locked')
 
   // Initialize desktop items from provider defaults
@@ -348,7 +349,7 @@ export function Desktop() {
         <Spotlight
           isMac={isMacShell}
           isOpen={isSpotlightOpen}
-          menus={appMenus}
+          menus={appMenus?.menus ?? NO_MENUS}
           onClose={closeSpotlight}
         />
         <WindowOverview />

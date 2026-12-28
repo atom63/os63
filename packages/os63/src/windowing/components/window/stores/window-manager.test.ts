@@ -137,6 +137,114 @@ describe('a minimized window that comes back', () => {
   })
 })
 
+describe('a hidden app', () => {
+  const states = () =>
+    [...useWindowManager.getState().windows.values()].map(({ state }) => state).join(' ')
+
+  it('goes away with all of its windows and comes back with them as they were', async () => {
+    resetWindowManager()
+    const manager = useWindowManager.getState()
+    for (const id of ['writer', 'reader']) {
+      manager.registerApp({
+        ...createFixedSizeApp(id),
+        isMaximizable: true,
+        isSingleton: false,
+        session: { restore: true },
+      })
+    }
+    const reader = manager.launchApp('reader')?.id ?? ''
+    const first = manager.launchApp('writer', { page: 1 })?.id ?? ''
+    const second = manager.launchApp('writer', { page: 2 })?.id ?? ''
+    manager.snapWindow(first, 'left')
+
+    manager.hideApp('writer')
+    expect(states()).toBe('normal minimized minimized')
+    expect(useWindowManager.getState().focusedWindowId).toBe(reader)
+    await vi.waitFor(() => {
+      expect(loadWindowSession()?.windows[1]?.metadata).toMatchObject({
+        isHidden: true,
+        stateBeforeMinimize: 'snapped',
+      })
+    })
+    clearWindowSession()
+
+    manager.focusWindow(second)
+    expect(states()).toBe('normal snapped normal')
+    const zIndexOf = (id: string) => useWindowManager.getState().windows.get(id)?.zIndex ?? 0
+    expect(zIndexOf(second)).toBeGreaterThan(zIndexOf(first))
+    expect(zIndexOf(first)).toBeGreaterThan(zIndexOf(reader))
+  })
+
+  it('leaves the windows in the Dock there when everything is shown', () => {
+    resetWindowManager()
+    const manager = useWindowManager.getState()
+    for (const id of ['writer', 'reader']) manager.registerApp(createFixedSizeApp(id))
+    const writer = manager.launchApp('writer')?.id ?? ''
+    manager.launchApp('reader')
+    manager.minimizeWindow(writer)
+
+    manager.hideOtherApps('writer')
+    expect(states()).toBe('minimized minimized')
+    expect(useWindowManager.getState().focusedWindowId).toBeNull()
+    manager.showHiddenApps()
+    expect(states()).toBe('minimized normal')
+  })
+})
+
+describe('hiding beside other windows', () => {
+  const setUp = () => {
+    resetWindowManager()
+    const manager = useWindowManager.getState()
+    for (const id of ['writer', 'reader']) {
+      manager.registerApp({
+        ...createFixedSizeApp(id),
+        isSingleton: false,
+        mountPolicy: 'preserve-minimized',
+      })
+    }
+    const open = (id: string, page = 1) => manager.launchApp(id, { page })?.id ?? ''
+    return { manager, open }
+  }
+  const getWindow = (id: string) => useWindowManager.getState().windows.get(id)
+
+  it('never leaves an app in front that is away but keeps running', () => {
+    const { manager, open } = setUp()
+    const reader = open('reader')
+    open('writer')
+    manager.hideApp('writer')
+    expect(useWindowManager.getState().focusedWindowId).toBe(reader)
+  })
+
+  it('brings the hidden windows back when the app opens a new one', () => {
+    const { manager, open } = setUp()
+    const first = open('writer', 1)
+    manager.hideApp('writer')
+    const second = open('writer', 2)
+    expect(getWindow(first)?.state).toBe('normal')
+    expect(useWindowManager.getState().focusedWindowId).toBe(second)
+  })
+
+  it('brings them back with a window that was in the Dock', () => {
+    const { manager, open } = setUp()
+    const first = open('writer', 1)
+    const second = open('writer', 2)
+    manager.minimizeWindow(second)
+    manager.hideApp('writer')
+    manager.focusWindow(second)
+    expect([getWindow(first)?.state, getWindow(second)?.state]).toEqual(['normal', 'normal'])
+  })
+
+  it('keeps the window in front there when everything is shown', () => {
+    const { manager, open } = setUp()
+    const reader = open('reader')
+    const writer = open('writer')
+    manager.hideApp('writer')
+    manager.showHiddenApps()
+    expect(useWindowManager.getState().focusedWindowId).toBe(reader)
+    expect(getWindow(reader)?.zIndex).toBeGreaterThan(getWindow(writer)?.zIndex ?? 0)
+  })
+})
+
 describe('launchApp', () => {
   it('keeps launched app content out of window state', () => {
     resetWindowManager()
