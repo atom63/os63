@@ -7,6 +7,7 @@ import type {
   Window,
   WindowState,
 } from '../../../core/types'
+import { getStateBeforeMinimize } from '../../../core/window-behavior'
 import { getCurrentAppId } from './renamed-apps'
 import type { WindowDrawerScope } from './window-drawer-store'
 import type { WindowManagerState } from './window-manager'
@@ -21,6 +22,7 @@ interface PersistedWindowSnapshot {
     restorePosition?: Position
     restoreSize?: Size
     snapDirection?: string
+    stateBeforeMinimize?: WindowState
   }
   position: Position
   props: SerializableLaunchProps
@@ -93,6 +95,10 @@ function getWindowSessionMetadata(win: Window): PersistedWindowSnapshot['metadat
 
   if (typeof win.metadata.snapDirection === 'string') {
     metadata.snapDirection = win.metadata.snapDirection
+  }
+
+  if (win.state === 'minimized') {
+    metadata.stateBeforeMinimize = getStateBeforeMinimize(win)
   }
 
   return Object.keys(metadata).length > 0 ? metadata : undefined

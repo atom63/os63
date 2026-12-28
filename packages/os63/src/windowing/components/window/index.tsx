@@ -15,6 +15,7 @@ export {
   useFocusedWindowMenus,
   useLauncherAppIds,
   useLauncherAppState,
+  useMinimizedWindowIds,
   useOverviewWindowIds,
   useRecentApps,
   useRecentDocuments,

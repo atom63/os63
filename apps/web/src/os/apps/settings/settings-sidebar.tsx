@@ -14,7 +14,8 @@ import {
 } from '@atom63/ui-react'
 import { useState } from 'react'
 
-export type SettingsSectionId = 'about' | 'appearance' | 'atom63' | 'location' | 'wallpaper'
+export type SettingsSectionId =
+  'about' | 'appearance' | 'atom63' | 'dock' | 'location' | 'wallpaper'
 
 export interface SettingsSectionInfo {
   /** The colour of the tile behind the icon. */
@@ -33,6 +34,13 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionInfo[] = [
     id: 'appearance',
     keywords: 'mode light dark auto accent color text size icon style vivid graphite',
     label: 'Appearance',
+  },
+  {
+    className: 'bg-category-neutral',
+    icon: 'appWindow',
+    id: 'dock',
+    keywords: 'dock size magnification hide minimize animate indicators taskbar',
+    label: 'Desktop & Dock',
   },
   {
     className: 'bg-category-cyan',

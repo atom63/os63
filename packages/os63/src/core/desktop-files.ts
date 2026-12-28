@@ -21,6 +21,17 @@ export interface DesktopFileActions {
 
 type DropEffect = 'copy' | 'move'
 
+/** The folder for what is thrown away, which has its place at the end of the Dock. */
+export interface DesktopTrash {
+  /** Built when the menu opens. */
+  getMenu: () => readonly AppMenuItem[]
+  /** Its folder, for `getDropEffect` and `onDrop`. */
+  id: string
+  isEmpty: boolean
+  name: string
+  onOpen: () => void
+}
+
 export interface DesktopFilesConfig {
   /** The rows for the desktop's own context menu. */
   getDesktopMenu: (actions: DesktopFileActions) => readonly AppMenuItem[]
@@ -35,4 +46,5 @@ export interface DesktopFilesConfig {
   onDrop: (event: DragEvent, folderId: string | null) => void
   onOpen: (fileId: string) => void
   onRename: (fileId: string, name: string) => void
+  trash?: DesktopTrash
 }

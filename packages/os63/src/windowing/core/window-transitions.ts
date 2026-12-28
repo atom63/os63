@@ -7,6 +7,11 @@ export const WINDOW_TRANSITION = {
     duration: 0.16,
     ease: WINDOW_EASE,
   },
+  /** Between a window's place on the desktop and its place in the Dock. */
+  dock: {
+    duration: 0.36,
+    ease: [0.32, 0.08, 0.16, 1],
+  },
   fast: {
     duration: 0.12,
     ease: WINDOW_EASE,

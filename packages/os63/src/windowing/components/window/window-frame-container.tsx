@@ -83,10 +83,16 @@ const WindowFrameContainerComponent = ({
     [snapWindow, windowId]
   )
 
+  // On its way out, a window is drawn as it last was. A minimized one knows where it goes.
+  const isMinimizing = !isPresent && window?.state === 'minimized'
   const frameWindow =
     isPresent || !lastVisibleWindowRef.current
       ? window
-      : { ...lastVisibleWindowRef.current, state: 'normal' as const }
+      : {
+          ...lastVisibleWindowRef.current,
+          launchOrigin: isMinimizing ? window.launchOrigin : undefined,
+          state: 'normal' as const,
+        }
 
   // Window was closed or doesn't exist outside AnimatePresence exit.
   if (!frameWindow) {
@@ -95,6 +101,7 @@ const WindowFrameContainerComponent = ({
 
   return (
     <WindowFrame
+      exit={isPresent ? null : isMinimizing ? 'minimize' : 'close'}
       isFocused={windowId === focusedWindowId}
       onClose={handleClose}
       onFocus={handleFocus}

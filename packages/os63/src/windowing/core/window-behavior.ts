@@ -4,7 +4,7 @@ import {
   WINDOWS_PADDING,
   type WindowConstraintArea,
 } from './constants/layout'
-import type { Position, Size } from './types'
+import type { Position, Size, Window, WindowState } from './types'
 
 export type SnapDirection =
   'left' | 'right' | 'top' | 'bottom' | 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'
@@ -171,4 +171,13 @@ export function calculateResizeGeometry({
     position: { x, y },
     size: { width: nextWidth, height: nextHeight },
   }
+}
+
+/** The state a minimized window goes back to. */
+export function getStateBeforeMinimize({ metadata }: Pick<Window, 'metadata'>): WindowState {
+  const { restoreSize, snapDirection, stateBeforeMinimize } = metadata
+  if (stateBeforeMinimize) return stateBeforeMinimize as WindowState
+  // Sessions from before that was saved. Only a window that fills a region has a size to go back to.
+  if (!restoreSize) return 'normal'
+  return snapDirection ? 'snapped' : 'maximized'
 }

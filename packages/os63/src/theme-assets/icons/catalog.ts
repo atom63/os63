@@ -16,6 +16,8 @@ export const APP_ICON_ASSETS: Partial<Record<string, IconAsset>> = {
   slides: { appId: 'slides', src: 'slides', platform: 'macos' },
   'start-menu': { appId: 'start-menu', src: 'gallery', platform: 'macos' },
   'task-view': { appId: 'task-view', src: 'task-view', platform: 'macos' },
+  trash: { appId: 'trash', src: 'trash', platform: 'macos' },
+  'trash-full': { appId: 'trash-full', src: 'trash-full', platform: 'macos' },
 }
 
 export function resolveIconSrc(
