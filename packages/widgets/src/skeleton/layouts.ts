@@ -4,12 +4,30 @@ import { block, circle, eyebrow, pill, text, type SkeletonShape } from './shapes
 
 type SizedLayouts = Record<WidgetSize, SkeletonShape[]>
 
-/** Five forecast rows: day, icon, high and low. `x` is where the day sits. */
-const forecast = (x: number, top: number, step: number) =>
-  Array.from({ length: 5 }, (_, i) => {
-    const y = top + i * step
-    return [text(x, y + 12, 38, 11), circle(x + 52, y, 33), text(443, y + 11, 54, 11)]
+/** The conditions at the end of the first line: an icon, then two lines under it. */
+const conditions = [circle(473, 23, 27), text(420, 62, 80, 12), text(406, 87, 94, 12)]
+
+/** Six hours in a row: the hour, its icon and its temperature. */
+const hours = (top: number) =>
+  Array.from({ length: 6 }, (_, i) => {
+    const x = 23 + i * 89
+    return [text(x, top + 4, 33, 11), circle(x + 3, top + 27, 27), text(x + 3, top + 66, 27, 11)]
   }).flat()
+
+/** Five days, one under the other: the day, its icon, the low and the high. */
+const days = (top: number) =>
+  Array.from({ length: 5 }, (_, i) => {
+    const y = top + i * 49.75
+    return [text(23, y + 4, 34, 12), circle(103, y - 2, 27), text(418, y + 4, 82, 12)]
+  }).flat()
+
+/** A dial with its city and what day and time it is there. */
+const cityClock = (x: number, y: number, dial: number, lines: number) => [
+  circle(x, y, dial),
+  ...Array.from({ length: lines }, (_, i) =>
+    text(x + dial / 2 - 34, y + dial + 17 + i * 22.5, 68, 11)
+  ),
+]
 
 /**
  * Each widget's loaded layout at every size it supports, reduced to its main
@@ -17,26 +35,9 @@ const forecast = (x: number, top: number, step: number) =>
  */
 export const WIDGET_SKELETON_LAYOUTS: Partial<Record<WidgetId, SizedLayouts>> = {
   'local-time': {
-    small: [circle(46, 33, 164), text(88, 211, 80, 11)],
-    medium: [
-      eyebrow(84, 27, 31),
-      pill(390, 22, 111, 24),
-      text(27, 169, 37, 16),
-      text(27, 200, 37, 12),
-      block(86, 155, 93, 68, 8),
-      block(209, 155, 93, 68, 8),
-      block(332, 155, 93, 68, 8),
-    ],
-    large: [
-      eyebrow(84, 27, 34),
-      pill(387, 25, 109, 27),
-      circle(160, 137, 204),
-      text(112, 380, 37, 17),
-      text(112, 412, 37, 12),
-      block(171, 380, 60, 40, 8),
-      block(262, 380, 60, 40, 8),
-      block(352, 380, 60, 40, 8),
-    ],
+    small: [circle(17, 17, 221)],
+    medium: [23, 146, 269, 392].flatMap(x => cityClock(x, 35, 107, 3)),
+    large: [30, 279].flatMap(y => [54, 303].flatMap(x => cityClock(x, y, 164, 2))),
   },
   'sticky-note': {
     small: [text(21, 30, 110, 13)],
@@ -45,27 +46,19 @@ export const WIDGET_SKELETON_LAYOUTS: Partial<Record<WidgetId, SizedLayouts>> = 
   },
   weather: {
     small: [
-      text(21, 28, 140, 15),
-      text(21, 95, 90, 40),
-      text(21, 188, 80, 12),
-      text(21, 215, 92, 12),
-      circle(180, 180, 54),
+      text(17, 23, 92, 14),
+      text(17, 52, 74, 40),
+      circle(17, 155, 27),
+      text(17, 193, 80, 12),
+      text(17, 219, 94, 12),
     ],
-    medium: [
-      text(27, 37, 140, 16),
-      text(27, 102, 87, 32),
-      text(27, 184, 80, 12),
-      text(27, 211, 92, 12),
-      circle(185, 174, 54),
-      ...forecast(284, 25, 43.5),
-    ],
+    medium: [text(23, 29, 101, 15), text(23, 57, 68, 36), ...conditions, ...hours(150)],
     large: [
-      text(27, 38, 140, 17),
-      text(27, 105, 120, 47),
-      text(27, 201, 80, 12),
-      text(27, 227, 92, 12),
-      circle(442, 190, 54),
-      ...forecast(27, 284, 43.75),
+      text(23, 30, 111, 16),
+      text(23, 66, 99, 52),
+      ...conditions,
+      ...hours(158),
+      ...days(276),
     ],
   },
 }

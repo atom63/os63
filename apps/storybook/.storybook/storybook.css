@@ -108,7 +108,6 @@
 
 @theme inline {
   --font-departure-mono: 'Departure Mono', monospace;
-  --font-digital: 'Doto', Consolas, Monaco, 'Courier New', monospace;
   --font-pixel: 'Geist Pixel Square', monospace;
   --font-pixel-square: 'Geist Pixel Square', monospace;
   --font-pixel-grid: 'Geist Pixel Grid', monospace;
@@ -147,11 +146,6 @@
     /* overrides Storybook's runtime-injected canvas background so previews match the app theme */
     background-color: var(--background) !important;
     @apply text-foreground min-h-full;
-  }
-
-  .font-digital {
-    font-family: 'Doto', Consolas, Monaco, 'Courier New', monospace;
-    font-variation-settings: 'ROND' var(--doto-rounded, 100);
   }
 }
 

@@ -79,10 +79,6 @@ export default defineConfig({
       },
       { find: '@atom63/os63', replacement: path.join(os63Src, 'index.ts') },
       {
-        find: '@os63/widgets/host',
-        replacement: path.join(widgetsSrc, 'foundation/host/index.ts'),
-      },
-      {
         find: '@os63/widgets/weather',
         replacement: path.join(widgetsSrc, 'weather/index.ts'),
       },

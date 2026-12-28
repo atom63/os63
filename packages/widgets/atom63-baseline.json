@@ -1,29 +1,16 @@
 {
   "grid-columns": {
-    "src/foundation/host/widget-catalog-layout.test.tsx": 1,
     "src/widget-catalog.test.ts": 1
   },
-  "no-component-override": {
-    "src/foundation/host/widget-host-chrome.tsx": 2
-  },
   "no-inline-style": {
-    "src/foundation/host/widget-catalog-layout.tsx": 1,
-    "src/foundation/host/widget-host-chrome.tsx": 1,
-    "src/local-time/analog-clock.tsx": 2,
-    "src/local-time/local-time-view.tsx": 1,
     "src/sticky-note/sticky-note-view.tsx": 1
   },
   "no-raw-control": {
-    "src/foundation/host/widget-host-chrome.tsx": 2,
     "src/sticky-note/sticky-note-view.tsx": 1,
     "src/weather/weather-client.test.tsx": 1,
     "src/weather/weather-view.tsx": 1
   },
   "no-raw-value": {
     "src/sticky-note/sticky-note-view.tsx": 2
-  },
-  "token-role": {
-    "src/foundation/host/widget-host-chrome.tsx": 4,
-    "src/local-time/digital-clock.tsx": 2
   }
 }

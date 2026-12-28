@@ -1,18 +1,6 @@
 export * from './fixtures'
-export {
-  WIDGET_HOST_CONTROLS_VISIBILITY_CLASS,
-  WIDGET_HOST_OPTIONS_PLACEMENT_CLASS,
-  WIDGET_HOST_OPTIONS_VISIBILITY_CLASS,
-  WidgetCatalogEmpty,
-  WidgetCatalogGrid,
-  WidgetCatalogTile,
-  WidgetHostDragHandle,
-  WidgetHostDragPlaceholder,
-  WidgetHostNotFound,
-  WidgetHostOptionsButton,
-} from './foundation/host'
 export { LocalTimeContent, LocalTimeView, LocalTimeWidgetView } from './local-time'
-export type { LocalTimeData, LocalTimeWidgetViewProps } from './local-time'
+export type { ClockCity, LocalTimeData, LocalTimeWidgetViewProps } from './local-time'
 export { StickyNoteContent, StickyNoteView } from './sticky-note'
 export type { StickyNoteData } from './sticky-note'
 export {

@@ -210,7 +210,6 @@ export default defineConfig(({ mode }) => {
         '@os63/widgets/sticky-note': path.join(widgetsSrc, 'sticky-note/index.ts'),
         '@os63/widgets/weather': path.join(widgetsSrc, 'weather/index.ts'),
         '@os63/widgets/local-time': path.join(widgetsSrc, 'local-time/index.ts'),
-        '@os63/widgets/host': path.join(widgetsSrc, 'foundation/host/index.ts'),
         '@os63/widgets': path.join(widgetsSrc, 'index.ts'),
         '@atom63/os63': path.join(os63Src, 'index.ts'),
       },
@@ -232,7 +231,6 @@ export default defineConfig(({ mode }) => {
         '@atom63/os63/lock-screen',
         '@atom63/os63/provider',
         '@atom63/os63/widgets',
-        '@os63/widgets/host',
       ],
     },
     server: {

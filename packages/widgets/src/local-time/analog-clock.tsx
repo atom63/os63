@@ -1,137 +1,141 @@
-import { memo, useEffect, useState } from 'react'
-import { wu } from '@atom63/ui-react/widgets'
 import { cn } from '../utils'
+import { type ClockTime, isNight } from './clock-time'
+
+const DIAL = 200
+const CENTER = DIAL / 2
+
+function polar(angle: number, radius: number) {
+  const radians = ((angle - 90) * Math.PI) / 180
+  return { x: CENTER + radius * Math.cos(radians), y: CENTER + radius * Math.sin(radians) }
+}
+
+/** A hand with a thin neck at the pin and a thick blade. */
+function Hand({ angle, length, slot }: { angle: number; length: number; slot: string }) {
+  return (
+    <g
+      className="stroke-current"
+      data-slot={slot}
+      strokeLinecap="round"
+      transform={`rotate(${angle} ${CENTER} ${CENTER})`}
+    >
+      <line strokeWidth={3.5} x1={CENTER} x2={CENTER} y1={CENTER} y2={CENTER - 18} />
+      <line strokeWidth={8} x1={CENTER} x2={CENTER} y1={CENTER - 20} y2={CENTER - length} />
+    </g>
+  )
+}
 
 interface AnalogClockProps {
   className?: string
-  /**
-   * Diameter in DESIGN px, against the 256 authoring canvas — not CSS px.
-   *
-   * This is an authoring-convention choice, not a scaling fix. `WidgetViewport`
-   * wraps the widget in a transform-scaled canvas, so the previous raw CSS px
-   * on the SVG's `width` / `height` scaled with the host exactly as design px
-   * does; 164 and 204 were picked to render the same 120px and 150px face at
-   * the canonical cell. The reason to prefer design px is that every other
-   * length in this widget is authored on the 256 canvas, so the dial now moves
-   * with them instead of having to be converted by hand.
-   *
-   * Geometry is all derived from `size` in viewBox units, so sizing the box in
-   * design px and letting the viewBox do the scaling keeps every stroke
-   * proportional.
-   */
-  size?: number
+  /** What the clock is called, for people who cannot see it. */
+  label: string
+  /** Written on the dial, under the 12. */
+  name?: string
+  /** Minute marks around the edge. Too fine for a dial that shares its tile with others. */
+  ticks?: boolean
+  time: ClockTime
 }
 
-export const AnalogClock = memo(({ size = 110, className }: AnalogClockProps) => {
-  const [time, setTime] = useState<Date | null>(null)
-
-  useEffect(() => {
-    setTime(new Date())
-    const timer = setInterval(() => setTime(new Date()), 1000)
-    return () => clearInterval(timer)
-  }, [])
-
-  if (!time) {
-    return (
-      <div
-        className={cn('bg-muted rounded-full', className)}
-        style={{ width: wu(size), height: wu(size) }}
-      />
-    )
-  }
-
-  const hours = time.getHours() % 12
-  const minutes = time.getMinutes()
-  const seconds = time.getSeconds()
-
-  const hourAngle = (hours + minutes / 60) * 30
-  const minuteAngle = (minutes + seconds / 60) * 6
-  const secondAngle = seconds * 6
-
-  const center = size / 2
-  const hourLength = size * 0.25
-  const minuteLength = size * 0.35
-  const secondLength = size * 0.38
+/** A clock face, white by day and black by night. It fills the width it is given, unless its class sets one. */
+export function AnalogClock({ className, label, name, ticks = false, time }: AnalogClockProps) {
+  const { hours, minutes, seconds } = time
+  const night = isNight(time)
+  const numeralRadius = ticks ? 74 : 79
 
   return (
     <svg
-      aria-label="Analog Clock"
-      className={cn('text-foreground', className)}
+      aria-label={`${label}, ${hours % 12 || 12}:${String(minutes).padStart(2, '0')} ${hours < 12 ? 'AM' : 'PM'}`}
+      className={cn(
+        'block aspect-square',
+        night ? 'text-[color:var(--a63-on-media-foreground)]' : 'text-paper-foreground',
+        className ?? 'w-full'
+      )}
+      data-night={night ? '' : undefined}
       data-slot="analog-clock"
       role="img"
-      style={{ width: wu(size), height: wu(size) }}
-      viewBox={`0 0 ${size} ${size}`}
+      viewBox={`0 0 ${DIAL} ${DIAL}`}
     >
-      <title>Analog clock</title>
       <circle
-        className="fill-muted stroke-border"
-        cx={center}
+        className={night ? 'fill-[color:var(--a63-media-stage)]' : 'fill-paper'}
+        cx={CENTER}
+        cy={CENTER}
         data-slot="analog-clock-face"
-        cy={center}
-        r={center - 2}
-        strokeWidth={1.5}
+        r={CENTER}
       />
 
-      {Array.from({ length: 12 }).map((_, i) => {
-        const angle = (i * 30 - 90) * (Math.PI / 180)
-        const innerRadius = size * 0.38
-        const outerRadius = size * 0.42
-        const x1 = center + innerRadius * Math.cos(angle)
-        const y1 = center + innerRadius * Math.sin(angle)
-        const x2 = center + outerRadius * Math.cos(angle)
-        const y2 = center + outerRadius * Math.sin(angle)
+      {ticks &&
+        Array.from({ length: 60 }, (_, minute) => {
+          const from = polar(minute * 6, 96)
+          const to = polar(minute * 6, 90)
+          return (
+            <line
+              className="stroke-current"
+              data-slot="analog-clock-marker"
+              key={minute}
+              opacity={minute % 5 === 0 ? 0.9 : 0.3}
+              strokeLinecap="round"
+              strokeWidth={1.5}
+              x1={from.x}
+              x2={to.x}
+              y1={from.y}
+              y2={to.y}
+            />
+          )
+        })}
+
+      {Array.from({ length: 12 }, (_, index) => {
+        const hour = index + 1
+        const { x, y } = polar(hour * 30, numeralRadius)
         return (
-          <line
-            className="stroke-muted-foreground"
-            data-slot="analog-clock-marker"
-            // Static clock markers
-            key={i}
-            strokeLinecap="round"
-            strokeWidth={i % 3 === 0 ? 2 : 1}
-            x1={x1}
-            x2={x2}
-            y1={y1}
-            y2={y2}
-          />
+          <text
+            className="fill-current font-medium"
+            data-slot="analog-clock-numeral"
+            dominantBaseline="central"
+            fontSize={ticks ? 20 : 25}
+            key={hour}
+            textAnchor="middle"
+            x={x}
+            y={y}
+          >
+            {hour}
+          </text>
         )
       })}
 
+      {name && (
+        <text
+          className="fill-current"
+          data-slot="analog-clock-name"
+          fontSize={11}
+          opacity={0.6}
+          textAnchor="middle"
+          x={CENTER}
+          y={64}
+        >
+          {name}
+        </text>
+      )}
+
+      <Hand angle={(hours % 12) * 30 + minutes / 2} length={50} slot="analog-clock-hour-hand" />
+      <Hand angle={minutes * 6 + seconds / 10} length={78} slot="analog-clock-minute-hand" />
+      <circle className="fill-current" cx={CENTER} cy={CENTER} r={6} />
       <line
-        className="stroke-foreground"
-        data-slot="analog-clock-hour-hand"
-        strokeLinecap="round"
-        strokeWidth={3}
-        transform={`rotate(${hourAngle}, ${center}, ${center})`}
-        x1={center}
-        x2={center}
-        y1={center}
-        y2={center - hourLength}
-      />
-      <line
-        className="stroke-foreground"
-        data-slot="analog-clock-minute-hand"
-        strokeLinecap="round"
-        strokeWidth={2}
-        transform={`rotate(${minuteAngle}, ${center}, ${center})`}
-        x1={center}
-        x2={center}
-        y1={center}
-        y2={center - minuteLength}
-      />
-      <line
-        className="stroke-primary"
+        className="stroke-category-orange"
         data-slot="analog-clock-second-hand"
         strokeLinecap="round"
-        strokeWidth={1}
-        transform={`rotate(${secondAngle}, ${center}, ${center})`}
-        x1={center}
-        x2={center}
-        y1={center + size * 0.08}
-        y2={center - secondLength}
+        strokeWidth={2}
+        transform={`rotate(${seconds * 6} ${CENTER} ${CENTER})`}
+        x1={CENTER}
+        x2={CENTER}
+        y1={CENTER + 18}
+        y2={CENTER - 86}
       />
-      <circle className="fill-primary" cx={center} cy={center} data-slot="analog-clock-pin" r={3} />
+      <circle
+        className="fill-category-orange"
+        cx={CENTER}
+        cy={CENTER}
+        data-slot="analog-clock-pin"
+        r={3.5}
+      />
     </svg>
   )
-})
-
-AnalogClock.displayName = 'AnalogClock'
+}

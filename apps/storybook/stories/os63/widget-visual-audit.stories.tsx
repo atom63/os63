@@ -59,10 +59,6 @@ const frameClassNames = {
 } as const satisfies Record<WidgetSize, string>
 const widgetFootprints = ['small', 'medium', 'large'] as const satisfies readonly WidgetSize[]
 
-function getError() {
-  return new globalThis.Error('Audit fixture intentionally exercises the error state.')
-}
-
 function AuditCell({
   children,
   mode,
@@ -218,15 +214,14 @@ const auditItems: AuditItem[] = [
     render: ({ size = 'large', state = 'default' } = {}) => (
       <WeatherView
         data={state === 'default' || state === 'refreshing' ? weatherFixtureData : null}
-        error={state === 'error' ? getError() : undefined}
         isLoading={state === 'loading'}
-        isRefreshing={state === 'refreshing'}
+        location="Los Angeles"
         onRetry={widgetFixtureHandlers.noop}
         size={size}
       />
     ),
     sizes: ['small', 'medium', 'large'],
-    states: ['default', 'loading', 'error', 'empty'],
+    states: ['default', 'loading', 'error'],
   },
   {
     name: 'Local Time',

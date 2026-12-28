@@ -56,9 +56,10 @@ describe('widget skeletons', () => {
       expect(getWidgetSkeletonFace('weather')?.attributes?.['data-weather-tone']).toBe('overcast')
     })
 
-    it('gives the sticky note its paper face and leaves plain widgets alone', () => {
+    it('gives the sticky note its paper, the clock its dark ground, and leaves other widgets alone', () => {
       expect(getWidgetSkeletonFace('sticky-note')?.className).toBeTruthy()
-      expect(getWidgetSkeletonFace('local-time')).toBeUndefined()
+      expect(getWidgetSkeletonFace('local-time')?.className).toBeTruthy()
+      expect(getWidgetSkeletonFace('unknown' as never)).toBeUndefined()
     })
   })
 })

@@ -13,8 +13,8 @@ export interface WidgetCatalogEntry {
 export const widgetCatalog = {
   'local-time': {
     id: 'local-time',
-    name: 'Local Time',
-    description: 'The current time',
+    name: 'Clock',
+    description: 'The time here and in three other cities',
     keywords: ['time', 'timezone', 'location', 'clock', 'date'],
     supportedSizes: ['small', 'medium', 'large'],
     defaultSize: 'medium',

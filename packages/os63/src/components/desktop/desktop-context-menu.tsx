@@ -18,15 +18,15 @@ import {
   ContextMenuTrigger,
 } from '@atom63/ui-react'
 import type * as React from 'react'
-import { useCallback, useMemo, useState } from 'react'
-import { toast } from 'sonner'
+import { useCallback, useState } from 'react'
+import { useIsMobile } from '../../core/hooks/use-mobile'
 import { useOs63 } from '../../provider'
-import { useDesktopItemsStore } from '../../stores/desktop-items-store'
 import { clearOs63ShellStorage } from '../../stores/shell-reset'
 import { getAllWidgets, isDesktopWidget } from '../../widgets/registry'
 import { useWindowManager } from '../../windowing'
 import { AppContextMenuItems } from '../files/app-context-menu-items'
 import { desktopFileActions } from './use-desktop-menus'
+import { useWidgetEditing } from './widgets'
 
 interface DesktopContextMenuProps {
   children: React.ReactNode
@@ -36,7 +36,9 @@ export function DesktopContextMenu({ children }: DesktopContextMenuProps) {
   const [showRefreshDialog, setShowRefreshDialog] = useState(false)
   const { desktopFiles, theme, wallpaperConfig } = useOs63()
   const launchApp = useWindowManager(state => state.launchApp)
-  const addWidgetInstance = useDesktopItemsStore(state => state.addWidgetInstance)
+  const { start: startEditingWidgets } = useWidgetEditing()
+  const isMobile = useIsMobile()
+  const hasWidgets = getAllWidgets().some(isDesktopWidget)
 
   const handleRefresh = useCallback(() => {
     setShowRefreshDialog(true)
@@ -58,18 +60,6 @@ export function DesktopContextMenu({ children }: DesktopContextMenuProps) {
     [theme]
   )
 
-  const handleAddWidget = useCallback(
-    (widgetId: string) => {
-      const created = addWidgetInstance(widgetId)
-      if (!created) {
-        toast.error('Not enough space to add widget')
-      }
-    },
-    [addWidgetInstance]
-  )
-
-  const desktopWidgets = useMemo(() => getAllWidgets().filter(isDesktopWidget), [])
-
   const currentTheme = theme?.theme
 
   return (
@@ -84,20 +74,9 @@ export function DesktopContextMenu({ children }: DesktopContextMenuProps) {
             </>
           )}
 
-          {/* Add Widget submenu */}
-          {desktopWidgets.length > 0 && (
-            <ContextMenuSub>
-              <ContextMenuSubTrigger>
-                <span>Add Widget</span>
-              </ContextMenuSubTrigger>
-              <ContextMenuSubContent className="w-48">
-                {desktopWidgets.map(widget => (
-                  <ContextMenuItem key={widget.id} onClick={() => handleAddWidget(widget.id)}>
-                    <span>{widget.name}</span>
-                  </ContextMenuItem>
-                ))}
-              </ContextMenuSubContent>
-            </ContextMenuSub>
+          {/* A phone has no widgets on its desktop. */}
+          {hasWidgets && !isMobile && (
+            <ContextMenuItem onClick={startEditingWidgets}>Edit Widgets…</ContextMenuItem>
           )}
 
           {/* Wallpaper submenu */}

@@ -5,7 +5,6 @@ import type { SearchItem } from './core/search-items'
 import type { StripTone } from './core/image-tone'
 import { configureOs63Storage } from './core/storage'
 import type { AppDefinition } from './core/types'
-import { useDesktopItemsStore } from './stores/desktop-items-store'
 import type { IconStyle } from './theme-assets/icons/types'
 import { registerWidgets } from './widgets/registry'
 import type { WidgetDefinition } from './widgets/types'
@@ -36,7 +35,6 @@ export type IconTheme = 'color' | 'neutral' | 'primary' | 'realistic'
 export interface Os63Config {
   apps: AppDefinition[]
   defaultDesktopItems?: DesktopItem[]
-  defaultWidgetCatalogOrder?: string[]
   /** The app whose name and menus the menu bar shows while no window is in front. */
   desktopAppId?: string
   /** The files on the desktop, and what can be done with them. */
@@ -73,13 +71,6 @@ export function Os63Provider({ children, ...config }: Os63Config & { children: R
     registerWidgets(config.widgets)
   }
 
-  if (config.defaultWidgetCatalogOrder?.length) {
-    const { reorderCatalog, widgetCatalogOrder } = useDesktopItemsStore.getState()
-    if (widgetCatalogOrder.length === 0) {
-      reorderCatalog(config.defaultWidgetCatalogOrder)
-    }
-  }
-
   // intentionally listing individual fields to avoid new-object-per-render deps
   const value = useMemo(
     () => ({
@@ -90,7 +81,6 @@ export function Os63Provider({ children, ...config }: Os63Config & { children: R
       config.apps,
       config.widgets,
       config.defaultDesktopItems,
-      config.defaultWidgetCatalogOrder,
       config.desktopAppId,
       config.desktopFiles,
       config.getSearchItems,

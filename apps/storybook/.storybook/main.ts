@@ -79,10 +79,6 @@ const config: StorybookConfig = {
             find: '@os63/widgets/local-time',
             replacement: path.join(widgetsSrc, 'local-time/index.ts'),
           },
-          {
-            find: '@os63/widgets/host',
-            replacement: path.join(widgetsSrc, 'foundation/host/index.ts'),
-          },
           { find: /^@os63\/widgets$/, replacement: path.join(widgetsSrc, 'index.ts') },
         ],
       },

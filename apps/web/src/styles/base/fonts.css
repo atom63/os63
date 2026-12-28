@@ -32,16 +32,5 @@
 
 @theme inline {
   --font-departure-mono: 'Departure Mono', monospace;
-  --font-digital: 'Doto', Consolas, Monaco, 'Courier New', monospace;
-
   --font-pixel: 'Doto', monospace;
-}
-
-/* Base Typography Styles */
-@layer base {
-  /* Doto Variable Font Configuration */
-  .font-digital {
-    font-family: 'Doto', Consolas, Monaco, 'Courier New', monospace;
-    font-variation-settings: 'ROND' var(--doto-rounded, 100);
-  }
 }

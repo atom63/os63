@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { weatherFixtureData } from '../fixtures'
 import { useWeather } from './use-weather'
 import { WeatherMiniView } from './weather-mini-view'
@@ -103,6 +103,63 @@ describe('weather client', () => {
     await ensureWeatherClientData()
     expect(readLastWeatherTone()).toBe('partly-cloudy-day')
     localStorage.clear()
+  })
+
+  describe('on a desktop left open', () => {
+    const fetchMock = vi.fn()
+    const Probe = () => {
+      const { data, error } = useWeather({ renderIcon: () => null })
+      return <p>{data ? data.current.temp : error ? 'failed' : 'loading'}</p>
+    }
+    const answer = (temperature: number) => ({
+      ok: true,
+      json: async () => ({
+        ...mockWeatherResponse,
+        current: { ...mockWeatherResponse.current, temperature_2m: temperature },
+      }),
+    })
+    const pass = (minutes: number) =>
+      act(async () => {
+        await vi.advanceTimersByTimeAsync(minutes * 60 * 1000)
+      })
+
+    beforeEach(() => {
+      vi.useFakeTimers({ now: new Date('2026-06-14T16:10:00Z') })
+      fetchMock.mockReset().mockResolvedValue(answer(72))
+      vi.stubGlobal('fetch', fetchMock)
+    })
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    it('reads the weather again by itself', async () => {
+      render(<Probe />)
+      await pass(0)
+      expect(screen.getByText('72')).toBeInTheDocument()
+      await pass(20)
+      expect(fetchMock).toHaveBeenCalledOnce()
+      fetchMock.mockResolvedValue(answer(65))
+      await pass(15)
+      expect(screen.getByText('65')).toBeInTheDocument()
+    })
+
+    it('moves on with the hour, even when the reading is recent', async () => {
+      vi.setSystemTime(new Date('2026-06-14T16:55:00Z'))
+      render(<Probe />)
+      await pass(0)
+      await pass(10)
+      expect(fetchMock).toHaveBeenCalledTimes(2)
+    })
+
+    it('keeps the last reading for an hour when it cannot get another', async () => {
+      render(<Probe />)
+      await pass(0)
+      fetchMock.mockRejectedValue(new Error('offline'))
+      await pass(45)
+      expect(screen.getByText('72')).toBeInTheDocument()
+      await pass(20)
+      expect(screen.getByText('failed')).toBeInTheDocument()
+    })
   })
 
   it('keeps temperature units local to each widget instance', () => {

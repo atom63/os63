@@ -3,7 +3,7 @@
   "version": "0.3.1",
   "private": true,
   "type": "module",
-  "description": "OS63 widget views and the widget host chrome, on the @atom63/ui-react/widgets foundation",
+  "description": "OS63 widget views, on the @atom63/ui-react/widgets foundation",
   "main": "./dist/index.js",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -12,11 +12,6 @@
       "typescript": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
-    },
-    "./host": {
-      "typescript": "./src/foundation/host/index.ts",
-      "types": "./dist/foundation/host/index.d.ts",
-      "import": "./dist/foundation/host/index.js"
     },
     "./sticky-note": {
       "typescript": "./src/sticky-note/index.ts",

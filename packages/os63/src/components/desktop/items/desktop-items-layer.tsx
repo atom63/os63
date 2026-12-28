@@ -21,9 +21,9 @@ import { useWindowConstraintArea } from '../../../windowing/core/hooks/use-windo
 import {
   isCatalogDragData,
   isInstanceDragData,
-  moveBefore,
-  parseCatalogDropId,
   useWidgetDnd,
+  useWidgetEditing,
+  WIDGET_GALLERY_DROP_ID,
 } from '../widgets'
 import { DesktopItem } from './desktop-item'
 import { AppIcon, FileIcon, StackIcon } from './icons'
@@ -71,8 +71,6 @@ function DesktopItemDragOverlay({ item }: { item: DesktopItemType }) {
 export function DesktopItemsLayer() {
   const { updateItemPosition, isPositionOccupied, clearSelection } = useDesktopItemsStore()
   const addWidgetInstance = useDesktopItemsStore(state => state.addWidgetInstance)
-  const reorderCatalog = useDesktopItemsStore(state => state.reorderCatalog)
-  const getOrderedCatalogIds = useDesktopItemsStore(state => state.getOrderedCatalogIds)
   const itemsMap = useDesktopItemsStore(state => state.items)
   const selectedItemId = useDesktopItemsStore(state => state.selectedItemId)
   const apps = useWindowManager(state => state.apps)
@@ -80,6 +78,7 @@ export function DesktopItemsLayer() {
   const { insets } = useWindowConstraintArea()
 
   const { setHandlers, setOverlay } = useWidgetDnd()
+  const { stop: stopEditing } = useWidgetEditing()
   const containerRef = useRef<HTMLDivElement>(null)
 
   const [dropPreview, setDropPreview] = useState<DropPreview | null>(null)
@@ -143,12 +142,10 @@ export function DesktopItemsLayer() {
         return
       }
       if (isCatalogDragData(data)) {
-        const overId = event.over ? String(event.over.id) : null
-        if (parseCatalogDropId(overId ?? '')) {
-          setDropPreview(null)
-          return
-        }
-        const cell = cellFromOverlayRect(event.active.rect.current.translated)
+        const cell =
+          event.over?.id === WIDGET_GALLERY_DROP_ID
+            ? null
+            : cellFromOverlayRect(event.active.rect.current.translated)
         if (!cell) {
           setDropPreview(null)
           return
@@ -182,31 +179,18 @@ export function DesktopItemsLayer() {
           updateItemPosition(item.id, newGridPos)
         }
       } else if (isCatalogDragData(data)) {
-        const overId = event.over ? String(event.over.id) : null
-        const overTypeId = overId ? parseCatalogDropId(overId) : null
-        if (overTypeId) {
-          if (overTypeId !== data.widgetId) {
-            reorderCatalog(moveBefore(getOrderedCatalogIds(), data.widgetId, overTypeId))
-          }
-        } else {
-          const cell = cellFromOverlayRect(event.active.rect.current.translated)
-          const itemSize = getWidgetGridSize(data.size)
-          if (cell && isValidGridPosition(cell.x, cell.y) && !isPositionOccupied(cell, itemSize)) {
-            addWidgetInstance(data.widgetId, data.size, cell)
-          }
+        const cell =
+          event.over?.id === WIDGET_GALLERY_DROP_ID
+            ? null
+            : cellFromOverlayRect(event.active.rect.current.translated)
+        const itemSize = getWidgetGridSize(data.size)
+        if (cell && isValidGridPosition(cell.x, cell.y) && !isPositionOccupied(cell, itemSize)) {
+          addWidgetInstance(data.widgetId, data.size, cell)
         }
       }
       setDropPreview(null)
     },
-    [
-      isPositionOccupied,
-      isMobile,
-      updateItemPosition,
-      cellFromOverlayRect,
-      addWidgetInstance,
-      reorderCatalog,
-      getOrderedCatalogIds,
-    ]
+    [isPositionOccupied, isMobile, updateItemPosition, cellFromOverlayRect, addWidgetInstance]
   )
 
   const handleDragCancel = useCallback(() => {
@@ -227,9 +211,10 @@ export function DesktopItemsLayer() {
     (e: React.MouseEvent) => {
       if (e.target === e.currentTarget) {
         clearSelection()
+        stopEditing()
       }
     },
-    [clearSelection]
+    [clearSelection, stopEditing]
   )
 
   // Files are dragged with the browser's own drag and drop, so they can go to and come from windows.

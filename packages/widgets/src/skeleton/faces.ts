@@ -1,3 +1,4 @@
+import { CLOCK_FACE_CLASS } from '../local-time/face'
 import { STICKY_NOTE_FACE_CLASS } from '../sticky-note/face'
 import { readLastWeatherTone } from '../weather/last-tone'
 import type { WidgetId } from '../widget-catalog'
@@ -15,6 +16,7 @@ export interface SkeletonFace {
 }
 
 const SKELETON_FACES: Partial<Record<WidgetId, SkeletonFace>> = {
+  'local-time': { className: CLOCK_FACE_CLASS, tinted: true },
   'sticky-note': { className: STICKY_NOTE_FACE_CLASS, tinted: true },
 }
 

@@ -28,6 +28,7 @@ export const DesktopItem = memo(({ item }: DesktopItemProps) => {
   const focusWindow = useWindowManager(state => state.focusWindow)
   const selectedItemId = useDesktopItemsStore(state => state.selectedItemId)
   const selectItem = useDesktopItemsStore(state => state.selectItem)
+  const clearSelection = useDesktopItemsStore(state => state.clearSelection)
   const removeItem = useDesktopItemsStore(state => state.removeItem)
   const resizeWidget = useDesktopItemsStore(state => state.resizeWidget)
 
@@ -36,10 +37,11 @@ export const DesktopItem = memo(({ item }: DesktopItemProps) => {
 
   const { x: pixelX, y: pixelY } = gridToPixel(item.position.x, item.position.y)
 
-  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
-    id: item.id,
-    data: { kind: 'instance', item },
-  })
+  const { attributes, listeners, setActivatorNodeRef, setNodeRef, transform, isDragging } =
+    useDraggable({
+      id: item.id,
+      data: { kind: 'instance', item },
+    })
 
   const widgetMotionX = useMotionValue(pixelX)
   const widgetMotionY = useMotionValue(pixelY)
@@ -141,7 +143,7 @@ export const DesktopItem = memo(({ item }: DesktopItemProps) => {
     [item, launchApp, focusWindow]
   )
 
-  const handleWidgetClose = useCallback(() => {
+  const handleWidgetRemove = useCallback(() => {
     removeItem(item.id)
   }, [removeItem, item.id])
 
@@ -187,12 +189,15 @@ export const DesktopItem = memo(({ item }: DesktopItemProps) => {
 
       {isWidgetItem(item) && (
         <DesktopWidget
-          dragAttributes={attributes}
+          dragAttributes={{
+            'aria-describedby': attributes['aria-describedby'],
+            'aria-roledescription': attributes['aria-roledescription'],
+          }}
           dragListeners={listeners}
+          dragRef={setActivatorNodeRef}
           isDragging={isDragging}
-          isSelected={isSelected}
-          onClick={handleSelect}
-          onClose={handleWidgetClose}
+          onPress={clearSelection}
+          onRemove={handleWidgetRemove}
           onResize={handleWidgetResize}
           sizeVariant={item.sizeVariant}
           widgetId={item.widgetId}

@@ -2,19 +2,17 @@ import { ScrollArea } from '@atom63/ui-react'
 import { cn } from '../../../../../core/cn'
 import { useIsMobile } from '../../../../../core/hooks/use-mobile'
 import { FlyoutPanel } from '../../../flyout-panel/flyout-panel'
-import { useWidgetDnd, WidgetCatalog } from '../../../widgets'
+import { WidgetColumn } from '../../../widgets'
 import type { TaskbarPanelProps } from './types'
 
 const TASKBAR_PANEL_BOTTOM_OFFSET = 'mb-[calc(var(--os-launcher-height,3rem)+0.75rem)]' as const
 
 export function TaskbarWidgetsPanel({ onClose, open }: TaskbarPanelProps) {
   const isMobile = useIsMobile()
-  const { isDragging } = useWidgetDnd()
 
   return (
     <FlyoutPanel
       ariaLabel="Widgets"
-      backdropInert={isDragging}
       backdropLabel="Close widgets"
       className="size-full"
       contentClassName={cn(
@@ -37,7 +35,7 @@ export function TaskbarWidgetsPanel({ onClose, open }: TaskbarPanelProps) {
         <div className="p-4 pb-0 text-base font-semibold">Widgets</div>
         <ScrollArea className="h-0 flex-1" showScrollbarOnHover>
           <div className="p-4 pt-0">
-            <WidgetCatalog />
+            <WidgetColumn />
           </div>
         </ScrollArea>
       </div>

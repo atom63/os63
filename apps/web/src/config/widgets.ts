@@ -1,1 +1,1 @@
-export { defaultWidgetCatalogOrder, widgetRegistry as widgets } from './widget-registry'
+export { widgetRegistry as widgets } from './widget-registry'

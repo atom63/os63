@@ -17,14 +17,14 @@ describe('@os63/widgets views', () => {
     const { container } = render(
       <div>
         <WeatherView data={weatherFixtureData} size="medium" />
-        <LocalTimeView data={localTimeFixtureData} size="medium" />
+        <LocalTimeView data={localTimeFixtureData} size="small" />
         <StickyNoteView data={stickyNoteFixtureData} size="medium" />
       </div>
     )
 
-    expect(screen.getByText('Los Angeles')).toBeInTheDocument()
-    expect(container.querySelectorAll('[data-slot="weather-forecast-row"]')).toHaveLength(
-      weatherFixtureData.forecast.length
+    expect(screen.getAllByText('Los Angeles').length).toBeGreaterThan(0)
+    expect(container.querySelectorAll('[data-slot="weather-hour"]')).toHaveLength(
+      weatherFixtureData.hourly.length
     )
     expect(container.querySelector('[data-slot="local-time-view"]')).toBeInTheDocument()
     expect(screen.getByDisplayValue('Sketch the package boundary')).toBeInTheDocument()
