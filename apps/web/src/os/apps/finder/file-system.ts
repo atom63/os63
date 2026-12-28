@@ -1,10 +1,11 @@
-import { isAppPutAway } from '@/config/apps.metadata'
+import { appMetadata, isAppPutAway } from '@/config/apps.metadata'
 import { getAllSlideDecks } from '@/os/apps/slides/slides-content'
 import {
   getSystemFiles,
   getVfsFolderByPath,
   listVfsSidebarFolders,
   type VfsFileType,
+  VFS_TRASH_ID,
   type VfsItem,
 } from '@/services/vfs'
 import {
@@ -50,8 +51,20 @@ if (!isAppPutAway('slides')) {
   })
 }
 
+/** The apps of the system. They are not files, so they are never saved, moved or renamed. */
+const getApplications = (): FileSystemItem[] =>
+  appMetadata
+    .filter(app => !isAppPutAway(app.id) && !('isHelper' in app && app.isHelper))
+    .map(({ id, name }) => ({
+      appId: id,
+      id: `app-${id}`,
+      name,
+      path: `/Applications/${name}`,
+      type: 'unknown',
+    }))
+
 function withSystemFiles(item: FileSystemItem): FileSystemItem {
-  const systemFiles = getSystemFiles(item.path)
+  const systemFiles = item.path === '/Applications' ? getApplications() : getSystemFiles(item.path)
   if (systemFiles.length === 0) return item
   return { ...item, children: [...(item.children ?? []), ...systemFiles] }
 }
@@ -82,7 +95,11 @@ export function getFolderByPath(path: string): FileSystemItem | null {
     }))
     return {
       ...folder,
-      children: [...virtualItems, ...(folder.children ?? []).map(withSystemFiles)],
+      children: [
+        ...virtualItems,
+        // The Trash is a place of its own, in the sidebar and the Go menu.
+        ...(folder.children ?? []).filter(({ id }) => id !== VFS_TRASH_ID).map(withSystemFiles),
+      ],
     }
   }
   return folder && withSystemFiles(folder)

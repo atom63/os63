@@ -27,108 +27,56 @@ interface FileIconProps {
   thumbnail?: string
 }
 
-// Folder base SVG with inner shadow effects
-function FolderBase({ className }: { className?: string }) {
+/** The mark on the folders that come with the system. */
+const PLACE_ICONS: Partial<Record<string, IconName>> = {
+  applications: 'dashboard',
+  audio: 'musicNote',
+  desktop: 'monitor',
+  documents: 'file',
+  downloads: 'download',
+  pictures: 'image',
+}
+
+/** Our own folder: a deeper back with a tab, and a lighter front that catches the light at its top edge. */
+function FolderIcon({ className, placeId }: FileIconProps & { placeId?: string }) {
   const id = useId()
+  const markName = placeId ? PLACE_ICONS[placeId] : undefined
+  const Mark = markName && Icons[markName]
   return (
-    <svg className={className} fill="none" viewBox="0 0 72 60" xmlns="http://www.w3.org/2000/svg">
-      <title>Folder base</title>
-      <defs>
-        <filter
-          colorInterpolationFilters="sRGB"
-          filterUnits="userSpaceOnUse"
-          height="90"
-          id={`${id}-base-shadow`}
-          width="72"
-          x="0"
-          y="-20"
-        >
-          <feFlood floodOpacity="0" result="BackgroundImageFix" />
-          <feBlend in="SourceGraphic" in2="BackgroundImageFix" mode="normal" result="shape" />
-          <feColorMatrix
-            in="SourceAlpha"
-            result="hardAlpha"
-            type="matrix"
-            values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0"
-          />
-          <feOffset dy="10" />
-          <feGaussianBlur stdDeviation="10" />
-          <feComposite in2="hardAlpha" k2="-1" k3="1" operator="arithmetic" />
-          <feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.3 0" />
-          <feBlend in2="shape" mode="normal" result="effect1" />
-          <feColorMatrix
-            in="SourceAlpha"
-            result="hardAlpha"
-            type="matrix"
-            values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0"
-          />
-          <feOffset dy="-40" />
-          <feGaussianBlur stdDeviation="10" />
-          <feComposite in2="hardAlpha" k2="-1" k3="1" operator="arithmetic" />
-          <feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.2 0" />
-          <feBlend in2="effect1" mode="normal" result="effect2" />
-        </filter>
-      </defs>
-      <g filter={`url(#${id}-base-shadow)`}>
+    <div className={cn('@container relative flex items-center justify-center', className)}>
+      <svg aria-hidden className="size-full" fill="none" viewBox="0 0 72 60">
+        <defs>
+          <linearGradient id={id} x1="0" x2="0" y1="0" y2="1">
+            <stop className="[stop-color:var(--a63-on-media-foreground)]" stopOpacity="0.38" />
+            <stop
+              className="[stop-color:var(--a63-on-media-foreground)]"
+              offset="1"
+              stopOpacity="0"
+            />
+          </linearGradient>
+        </defs>
         <path
-          d="M21.3333 0C23.0643 0 24.7486 0.561423 26.1333 1.6L29.8667 4.4C31.2514 5.43858 32.9357 6 34.6667 6H64C68.4183 6 72 9.58172 72 14V52C72 56.4183 68.4183 60 64 60H8C3.58172 60 0 56.4183 0 52V8C0 3.58172 3.58172 0 8 0H21.3333Z"
+          className="text-[color-mix(in_oklch,var(--a63-category-sky)_45%,var(--a63-category-blue))]"
+          d="M9 2h15.5c1.8 0 3.5.6 4.9 1.7l3 2.4A8 8 0 0 0 37.300 8H63a7 7 0 0 1 7 7v30H2V9a7 7 0 0 1 7-7Z"
           fill="currentColor"
         />
-      </g>
-    </svg>
-  )
-}
-
-// Folder front SVG with inner shadow effect
-function FolderFront({ className }: { className?: string }) {
-  const id = useId()
-  return (
-    <svg className={className} fill="none" viewBox="0 0 72 48" xmlns="http://www.w3.org/2000/svg">
-      <title>Folder front</title>
-      <defs>
-        <filter
-          colorInterpolationFilters="sRGB"
-          filterUnits="userSpaceOnUse"
-          height="58"
-          id={`${id}-front-shadow`}
-          width="72"
-          x="0"
-          y="0"
-        >
-          <feFlood floodOpacity="0" result="BackgroundImageFix" />
-          <feBlend in="SourceGraphic" in2="BackgroundImageFix" mode="normal" result="shape" />
-          <feColorMatrix
-            in="SourceAlpha"
-            result="hardAlpha"
-            type="matrix"
-            values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0"
-          />
-          <feOffset dy="10" />
-          <feGaussianBlur stdDeviation="10" />
-          <feComposite in2="hardAlpha" k2="-1" k3="1" operator="arithmetic" />
-          <feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.3 0" />
-          <feBlend in2="shape" mode="normal" result="effect1" />
-        </filter>
-      </defs>
-      <g filter={`url(#${id}-front-shadow)`}>
-        <rect fill="currentColor" height="48" rx="8" width="72" />
-      </g>
-    </svg>
-  )
-}
-
-function FolderIcon({ className }: FileIconProps) {
-  return (
-    <div className={cn('group relative', className)}>
-      {/* Base Layer - Folder Body */}
-      <div className="absolute inset-0 z-0 text-(--a63-text-accent)">
-        <FolderBase className="size-full" />
-      </div>
-
-      {/* Front Layer - Folder Front */}
-      <div className="absolute inset-x-0 bottom-0 z-10 h-4/5 text-(--a63-text-accent)">
-        <FolderFront className="size-full" />
-      </div>
+        <g className="text-(--a63-category-sky)">
+          <rect fill="currentColor" height="44" rx="7" width="68" x="2" y="14" />
+        </g>
+        <rect fill={`url(#${id})`} height="44" rx="7" width="68" x="2" y="14" />
+        <path
+          className="[stroke:var(--a63-on-media-foreground)]"
+          d="M9 14.500h54"
+          strokeLinecap="round"
+          strokeOpacity="0.55"
+        />
+      </svg>
+      {Mark && (
+        <Mark
+          aria-hidden
+          className="absolute top-2/5 size-1/3! text-[color-mix(in_oklch,var(--a63-category-sky)_45%,var(--a63-category-blue))] opacity-80"
+        />
+      )}
     </div>
   )
 }
@@ -220,7 +168,7 @@ function resolveItemIcon(item: VfsItem): IconName {
 export function FileIcon({ item }: { item: VfsItem }) {
   switch (item.type) {
     case 'folder':
-      return <FolderIcon className="size-full" />
+      return <FolderIcon className="size-full" placeId={item.id} />
     case 'image':
       return <ImageFileIcon className="size-full" thumbnail={item.thumbnail} />
     case 'video':
@@ -239,8 +187,21 @@ export function FileIcon({ item }: { item: VfsItem }) {
 }
 
 /** A file at the size of a line of text. */
-export function FileRowIcon({ item }: { item: VfsItem }) {
+export function FileRowIcon({ isOnAccent, item }: { isOnAccent?: boolean; item: VfsItem }) {
+  if (item.type === 'folder') return <FolderIcon className="size-full" />
   if (item.appId) return <FinderAppItemIcon glyphSize={20} item={item} />
+  if (item.thumbnail) {
+    return (
+      <img
+        alt=""
+        className="size-full rounded-xs object-cover"
+        loading="lazy"
+        src={item.thumbnail}
+      />
+    )
+  }
   const Icon = Icons[resolveItemIcon(item)]
-  return <Icon aria-hidden className="text-(--a63-text-accent)" size={20} />
+  return (
+    <Icon aria-hidden className={isOnAccent ? undefined : 'text-(--a63-text-accent)'} size={20} />
+  )
 }

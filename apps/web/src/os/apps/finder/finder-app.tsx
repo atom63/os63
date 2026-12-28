@@ -1,17 +1,13 @@
 import {
-  getWindowDrawerScope,
-  useWindowDrawerStore,
+  useWindowKeydown,
   useWindowManager,
   useWindowMenu,
   useWindowScroll,
   useWindowUIStore,
   WindowChrome,
-  WindowDrawer,
-  WindowDrawerContent,
-  WindowDrawerFooter,
   WindowScrollArea,
   WindowSidebar,
-} from '@/os/components/window'
+} from '@atom63/os63/windowing/components'
 import {
   getEditMenuItems,
   getFileCommands,
@@ -27,22 +23,39 @@ import { getVfsFolderByPath, getVfsItemById, VFS_TRASH_ID } from '@/services/vfs
 import { cn } from '@atom63/os63/windowing'
 import { SIDEBAR_OVERLAY_BREAKPOINT } from '@atom63/os63/windowing/constants'
 import type { WindowMenus } from '@atom63/os63/windowing/types'
-import { Button, platformCommands } from '@atom63/ui-react'
-import type { AppCommand } from '@atom63/ui-react/desktop'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { platformCommands } from '@atom63/ui-react'
+import type { AppCommand, AppMenu } from '@atom63/ui-react/desktop'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { closeWindowCommand } from '@/os/apps/common'
 import {
+  type FileColumn,
+  FileColumnsView,
   FileGridView,
   FileListView,
+  FilePreviewPane,
   FinderEmptyContextMenu,
   FinderNavigation,
+  FinderScopeBar,
+  FinderSearchField,
   FinderSidebar,
   FinderStatusBar,
   FinderViewTools,
   type NavigationState,
+  QuickLook,
+  type SearchScope,
   type ViewMode,
 } from './components'
-import { type FileSystemItem, formatFileSize, getFolderByPath, getParentPath } from './file-system'
+import {
+  type FileSort,
+  getNextSort,
+  searchFiles,
+  SORT_KEYS,
+  SORT_LABELS,
+  sortFiles,
+  type SortKey,
+} from './file-query'
+import { type FileSystemItem, getFolderByPath, getParentPath } from './file-system'
+import { usePersonalizationStore } from '@/stores/personalization-store'
 
 /** Where a folder is now: it may have a new name or place, or be gone since the window went there. */
 function findPath({ folderId, path }: NavigationState): string {
@@ -53,10 +66,24 @@ function findPath({ folderId, path }: NavigationState): string {
   return found
 }
 
-const getPlace = (path: string): NavigationState => ({
+const isInside = (path: string, folderPath: string) =>
+  folderPath === '/' || path === folderPath || path.startsWith(`${folderPath}/`)
+
+const getPlace = (path: string, root = path): NavigationState => ({
   folderId: getVfsFolderByPath(path)?.id,
   path,
+  root: isInside(path, root) ? root : path,
 })
+
+/** The folders from one down to another, both included. */
+function getFolderPaths(root: string, path: string): string[] {
+  const paths = [path]
+  while (paths[0] !== root && paths[0] !== '/') paths.unshift(getParentPath(paths[0]))
+  return paths
+}
+
+const getFolderName = (path: string) =>
+  path === '/' ? 'Home' : (getFolderByPath(path)?.name ?? '')
 
 interface FinderAppProps {
   appId: string
@@ -83,11 +110,16 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
 
   // Get window manager for launching apps
   const { launchApp } = useWindowManager()
-  const drawerScope = getWindowDrawerScope(windowId)
-  const activeDrawer = useWindowDrawerStore(state => state.drawers.get(drawerScope) ?? null)
-  const openDrawer = useWindowDrawerStore(state => state.openDrawer)
-  const closeDrawer = useWindowDrawerStore(state => state.closeDrawer)
-  const isInspectorVisible = activeDrawer === 'finder-inspector'
+  const isMac = usePersonalizationStore(state => state.osSystem === 'macos')
+  const [sort, setSort] = useState<FileSort | null>(null)
+  const [query, setQuery] = useState('')
+  const [scope, setScope] = useState<SearchScope>('home')
+  const [isSearchOpen, setIsSearchOpen] = useState(false)
+  const searchRef = useRef<HTMLInputElement>(null)
+  const [isQuickLookOpen, setIsQuickLookOpen] = useState(false)
+  // Until the person says otherwise, a preview belongs to the columns.
+  const [isPreviewWanted, setIsPreviewWanted] = useState<boolean | null>(null)
+  const isPreviewVisible = isPreviewWanted ?? (viewMode === 'columns' && !isOverlay)
 
   // Get sidebar state from store
   const isSidebarVisible = useWindowUIStore(state => state.sidebarStates[windowId] ?? true)
@@ -96,16 +128,27 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
 
   // Get current folder and its contents
   const currentPath = findPath(navigation)
-  const currentFolder = getFolderByPath(currentPath)
-  const folderId = getVfsFolderByPath(currentPath)?.id ?? null
-  const { dropProps, isDropTarget } = useFileDrop(folderId)
-  const currentItems = currentFolder?.children ?? []
+  const isSearching = query.trim() !== ''
+  // Results come from many folders, so there is no one folder for new files.
+  const folderId = isSearching ? null : (getVfsFolderByPath(currentPath)?.id ?? null)
+  // Results have no folders to go through, so they are a list.
+  const isColumns = viewMode === 'columns' && !isSearching
+  // Each column takes files for its own folder.
+  const { dropProps, isDropTarget } = useFileDrop(isColumns ? null : folderId)
+  const currentItems = useMemo(() => {
+    // Reading the files again when they change is what `files` is for.
+    void files
+    const found = isSearching
+      ? searchFiles(query, scope === 'home' ? '/' : currentPath)
+      : (getFolderByPath(currentPath)?.children ?? [])
+    return sortFiles(found, sort)
+  }, [currentPath, files, isSearching, query, scope, sort])
   const selectedItems = currentItems.filter(item => selectedIds.has(item.id))
 
   // Navigation with history tracking
   const navigateTo = useCallback(
-    (newPath: string) => {
-      const newState = getPlace(newPath)
+    (newPath: string, root?: string) => {
+      const newState = getPlace(newPath, root ?? navigation.root)
       // Add to history
       setNavigationHistory(prev => {
         const newHistory = prev.slice(0, historyIndex + 1)
@@ -115,17 +158,40 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
       })
       setNavigation(newState)
       setSelectedIds(new Set())
+      setQuery('')
+      setIsSearchOpen(false)
     },
-    [historyIndex]
+    [historyIndex, navigation.root]
   )
 
-  const handleToggleInspector = useCallback(() => {
-    if (isInspectorVisible) {
-      closeDrawer(drawerScope)
-      return
-    }
-    openDrawer(drawerScope, 'finder-inspector')
-  }, [closeDrawer, drawerScope, isInspectorVisible, openDrawer])
+  const goToPlace = useCallback((place: string) => navigateTo(place, place), [navigateTo])
+
+  const showInFolder = (item: FileSystemItem) => {
+    goToPlace(getParentPath(item.path))
+    setSelectedIds(new Set([item.id]))
+  }
+
+  const handleTogglePreview = () => setIsPreviewWanted(!isPreviewVisible)
+
+  const handleFind = () => {
+    setIsSearchOpen(true)
+    // The field of a narrow window is there only after this.
+    requestAnimationFrame(() => {
+      searchRef.current?.focus()
+      searchRef.current?.select()
+    })
+  }
+
+  const handleSearch = (newQuery: string) => {
+    setQuery(newQuery)
+    setSelectedIds(new Set())
+  }
+
+  const closeSearch = () => {
+    handleSearch('')
+    setIsSearchOpen(false)
+    searchRef.current?.blur()
+  }
 
   // Dragging one of the selected files takes them all along.
   const handleDragStart = (event: React.DragEvent, id: string) => {
@@ -145,15 +211,10 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
     })
   }, [])
 
-  const handleGetInfo = useCallback(
-    (item: FileSystemItem) => {
-      setSelectedIds(new Set([item.id]))
-      if (!isInspectorVisible) {
-        openDrawer(drawerScope, 'finder-inspector')
-      }
-    },
-    [drawerScope, isInspectorVisible, openDrawer]
-  )
+  const handleGetInfo = (item: FileSystemItem) => {
+    setSelectedIds(new Set([item.id]))
+    setIsPreviewWanted(true)
+  }
 
   // Handle item open (double-click)
   const handleItemOpen = (item: FileSystemItem) => {
@@ -181,21 +242,17 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
   }, [currentPath, navigateTo])
 
   // History navigation
-  const handleGoBack = useCallback(() => {
-    if (historyIndex > 0) {
-      const newIndex = historyIndex - 1
-      setHistoryIndex(newIndex)
-      setNavigation(navigationHistory[newIndex])
-    }
-  }, [historyIndex, navigationHistory])
-
-  const handleGoForward = useCallback(() => {
-    if (historyIndex < navigationHistory.length - 1) {
-      const newIndex = historyIndex + 1
-      setHistoryIndex(newIndex)
-      setNavigation(navigationHistory[newIndex])
-    }
-  }, [historyIndex, navigationHistory])
+  const goInHistory = (index: number) => {
+    const place = navigationHistory.at(index)
+    if (index < 0 || !place) return
+    setHistoryIndex(index)
+    setNavigation(place)
+    setSelectedIds(new Set())
+    setQuery('')
+    setIsSearchOpen(false)
+  }
+  const handleGoBack = () => goInHistory(historyIndex - 1)
+  const handleGoForward = () => goInHistory(historyIndex + 1)
 
   const canGoBack = historyIndex > 0
   const canGoForward = historyIndex < navigationHistory.length - 1
@@ -259,6 +316,53 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
 
   const selectedItem = selectedItems.length === 1 ? selectedItems[0] : undefined
 
+  // Its file went away: the panel does not wait for the next one.
+  if (isQuickLookOpen && !selectedItem) setIsQuickLookOpen(false)
+
+  const isPreviewOnTop = isPreviewVisible && isOverlay
+  const isQuickLookReady = isMac && selectedItem !== undefined && renamingId === null
+  useWindowKeydown(event => {
+    if (event.key === 'Escape' && isPreviewOnTop) {
+      setIsPreviewWanted(false)
+      return
+    }
+    const hasModifier = event.altKey || event.ctrlKey || event.metaKey || event.shiftKey
+    const isOnControl = event.target instanceof Element && event.target.closest('button, a')
+    if (event.key !== ' ' || hasModifier || isOnControl || !isQuickLookReady) return
+    event.preventDefault()
+    setIsQuickLookOpen(true)
+  })
+
+  const handleQuickLookStep = (step: number) => {
+    const index = currentItems.findIndex(item => item.id === selectedItem?.id)
+    const next = index < 0 ? undefined : currentItems[index + step]
+    if (next) setSelectedIds(new Set([next.id]))
+  }
+
+  const root = isInside(currentPath, navigation.root) ? navigation.root : currentPath
+  const columnPaths = getFolderPaths(root, currentPath)
+  if (selectedItem?.type === 'folder') columnPaths.push(selectedItem.path)
+  const getColumns = (): FileColumn[] =>
+    columnPaths.map((path, index) => {
+      const isActive = path === currentPath
+      const items = isActive ? currentItems : sortFiles(getFolderByPath(path)?.children ?? [], sort)
+      const next = items.find(item => item.path === columnPaths[index + 1])
+      return {
+        folderId: getVfsFolderByPath(path)?.id ?? null,
+        isActive,
+        items,
+        name: getFolderName(path),
+        path,
+        selectedIds: isActive ? selectedIds : new Set(next ? [next.id] : []),
+      }
+    })
+  const handleColumnSelect = ({ folderId: id, path }: FileColumn, ids: ReadonlySet<string>) => {
+    // The press that brings the person here may just have given the folder a new name.
+    const target = findPath({ folderId: id ?? undefined, path, root })
+    if (target !== findPath(navigation)) navigateTo(target)
+    setSelectedIds(ids)
+  }
+
   const commands = getFileCommands({
     copiedIds,
     folderId,
@@ -268,6 +372,8 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
     onSelect: ids => setSelectedIds(new Set(ids)),
     snapshot: files,
   })
+
+  const handleSort = (key: SortKey) => setSort(getNextSort(sort, key))
 
   const infoCommand: AppCommand = {
     id: 'get-info',
@@ -286,6 +392,29 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
       if (selectedItem) handleCopyName(selectedItem)
     },
   }
+  const quickLookCommand: AppCommand = {
+    id: 'quick-look',
+    label: selectedItem ? `Quick Look “${selectedItem.name}”` : 'Quick Look',
+    keys: { macos: 'Mod+Y', windows: null },
+    disabled: !isQuickLookReady,
+    run: () => setIsQuickLookOpen(true),
+  }
+  const showInFolderCommand: AppCommand = {
+    id: 'show-in-folder',
+    label: 'Show in Enclosing Folder',
+    disabled: !selectedItem,
+    run: () => {
+      if (selectedItem) showInFolder(selectedItem)
+    },
+  }
+  // Windows has no Quick Look.
+  const fileMenuExtras = [
+    infoCommand,
+    ...(isMac ? [quickLookCommand] : []),
+    ...(isSearching ? [showInFolderCommand] : []),
+    copyNameCommand,
+  ]
+  const getItemMenu = () => getFileContextMenu(commands, fileMenuExtras)
   const viewCommands: AppCommand[] = [
     {
       id: 'as-icons',
@@ -299,7 +428,28 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
       checked: viewMode === 'list',
       run: () => setViewMode('list'),
     },
+    {
+      id: 'as-columns',
+      label: 'as Columns',
+      checked: viewMode === 'columns',
+      run: () => setViewMode('columns'),
+    },
   ]
+
+  const sortMenu: AppMenu = {
+    id: 'sort-by',
+    label: 'Sort By',
+    items: [
+      { id: 'sort-none', label: 'None', checked: sort === null, run: () => setSort(null) },
+      'separator',
+      ...SORT_KEYS.map(key => ({
+        id: `sort-${key}`,
+        label: SORT_LABELS[key],
+        checked: sort?.key === key,
+        run: () => handleSort(key),
+      })),
+    ],
+  }
 
   // Finder's commands: the menus, the shortcuts and the command palette all come from here.
   const menus: WindowMenus = [
@@ -320,6 +470,7 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
         infoCommand,
         commands.rename,
         commands.duplicate,
+        ...(isMac ? [quickLookCommand] : []),
         'separator',
         commands.trash,
         commands.deleteForever,
@@ -337,6 +488,8 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
           keys: platformCommands.selectAll,
           run: () => setSelectedIds(new Set(currentItems.map(item => item.id))),
         },
+        'separator',
+        { id: 'find', label: 'Find', keys: platformCommands.find, run: handleFind },
       ],
     },
     {
@@ -344,6 +497,8 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
       label: 'View',
       items: [
         ...viewCommands,
+        'separator',
+        sortMenu,
         'separator',
         {
           id: 'show-sidebar',
@@ -353,11 +508,11 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
           run: handleToggleSidebar,
         },
         {
-          id: 'show-inspector',
-          label: 'Show Inspector',
-          keys: 'Alt+Mod+I',
-          checked: isInspectorVisible,
-          run: handleToggleInspector,
+          id: 'show-preview',
+          label: 'Show Preview',
+          keys: 'Shift+Mod+P',
+          checked: isPreviewVisible,
+          run: handleTogglePreview,
         },
       ],
     },
@@ -387,13 +542,13 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
           run: handleNavigateUp,
         },
         'separator',
-        { id: 'home', label: 'Home', keys: 'Shift+Mod+H', run: () => navigateTo('/') },
-        { id: 'desktop', label: 'Desktop', keys: 'Shift+Mod+D', run: () => navigateTo('/Desktop') },
+        { id: 'home', label: 'Home', keys: 'Shift+Mod+H', run: () => goToPlace('/') },
+        { id: 'desktop', label: 'Desktop', keys: 'Shift+Mod+D', run: () => goToPlace('/Desktop') },
         {
           id: 'documents',
           label: 'Documents',
           keys: 'Shift+Mod+O',
-          run: () => navigateTo('/Documents'),
+          run: () => goToPlace('/Documents'),
         },
       ],
     },
@@ -401,6 +556,29 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
 
   useWindowMenu(windowId, menus)
 
+  const isSearchBarVisible = isSearching || (isOverlay && isSearchOpen)
+  const renderSearchField = (className: string) => (
+    <FinderSearchField
+      className={className}
+      fieldRef={searchRef}
+      onChange={handleSearch}
+      onLeave={closeSearch}
+      query={query}
+    />
+  )
+  const viewProps = {
+    getMenu: getItemMenu,
+    onDragStart: handleDragStart,
+    onOpen: handleItemsOpen,
+    onRenamed: handleRenamed,
+    renamingId,
+  }
+  const listProps = {
+    ...viewProps,
+    items: currentItems,
+    onSelectedIdsChange: setSelectedIds,
+    selectedIds,
+  }
   return (
     <div className="relative flex h-full overflow-hidden" ref={containerRef}>
       <WindowChrome
@@ -418,14 +596,17 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
           />
         }
         isSidebarOpen={isSidebarVisible && !isOverlay}
-        sidebar={<FinderSidebar currentPath={currentPath} onNavigate={navigateTo} />}
-        title={currentPath === '/' ? 'Home' : currentFolder?.name}
+        sidebar={<FinderSidebar currentPath={currentPath} onNavigate={goToPlace} />}
+        title={isSearching ? 'Searching' : getFolderName(currentPath)}
         tools={
           <FinderViewTools
-            isInspectorVisible={isInspectorVisible}
             isNarrow={isOverlay}
-            onToggleInspector={handleToggleInspector}
+            isPreviewVisible={isPreviewVisible}
+            isSearching={isSearchBarVisible}
+            onTogglePreview={handleTogglePreview}
+            onToggleSearch={() => (isSearchBarVisible ? closeSearch() : handleFind())}
             onViewModeChange={setViewMode}
+            searchField={renderSearchField('w-44')}
             viewMode={viewMode}
           />
         }
@@ -442,7 +623,7 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
           <FinderSidebar
             currentPath={currentPath}
             onNavigate={path => {
-              navigateTo(path)
+              goToPlace(path)
               handleCloseSidebar()
             }}
           />
@@ -451,157 +632,102 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
 
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Scrollable Content */}
-        <WindowScrollArea
-          // The content is at least as tall as the pane, so the list of files can fill it.
-          viewportClassName="flex flex-col *:shrink-0 *:grow"
-          viewportRef={contentScrollRef}
-        >
+        {isSearchBarVisible && (
+          <FinderScopeBar
+            folder={getFolderByPath(currentPath)}
+            onScopeChange={setScope}
+            scope={currentPath === '/' ? 'home' : scope}
+          >
+            {isOverlay && renderSearchField('mb-1 w-full')}
+          </FinderScopeBar>
+        )}
+        <div className="relative flex min-h-0 flex-1">
           <FinderEmptyContextMenu
             items={
-              folderId === VFS_TRASH_ID
-                ? getFolderContextMenu(commands, folderId)
-                : [...getFolderContextMenu(commands, folderId), 'separator', ...viewCommands]
+              folderId === VFS_TRASH_ID || isSearching
+                ? [...getFolderContextMenu(commands, folderId), 'separator', sortMenu]
+                : [
+                    ...getFolderContextMenu(commands, folderId),
+                    'separator',
+                    ...viewCommands,
+                    sortMenu,
+                  ]
             }
             onOpen={() => setSelectedIds(new Set())}
           >
             <div
               {...dropProps}
+              inert={isPreviewOnTop}
               className={cn(
-                'flex min-h-full flex-col *:grow',
+                'flex min-w-0 flex-1 flex-col',
                 isDropTarget && 'outline-ring outline-2 -outline-offset-2 outline-solid'
               )}
             >
-              {viewMode === 'grid' ? (
-                <FileGridView
-                  items={currentItems}
-                  getMenu={() => getFileContextMenu(commands, [infoCommand, copyNameCommand])}
-                  onDragStart={handleDragStart}
-                  onRenamed={handleRenamed}
-                  renamingId={renamingId}
-                  onOpen={handleItemsOpen}
-                  onSelectedIdsChange={setSelectedIds}
-                  selectedIds={selectedIds}
+              {isColumns ? (
+                <FileColumnsView
+                  {...viewProps}
+                  columns={getColumns()}
+                  onSelect={handleColumnSelect}
                 />
               ) : (
-                <FileListView
-                  items={currentItems}
-                  getMenu={() => getFileContextMenu(commands, [infoCommand, copyNameCommand])}
-                  onDragStart={handleDragStart}
-                  onRenamed={handleRenamed}
-                  renamingId={renamingId}
-                  onOpen={handleItemsOpen}
-                  onSelectedIdsChange={setSelectedIds}
-                  selectedIds={selectedIds}
-                />
+                <WindowScrollArea
+                  // The content is at least as tall as the pane, so the list of files can fill it.
+                  viewportClassName="flex flex-col *:shrink-0 *:grow"
+                  viewportRef={contentScrollRef}
+                >
+                  <div className="flex min-h-full flex-col *:grow">
+                    {isSearching && currentItems.length === 0 ? (
+                      <p className="text-muted-foreground content-center p-6 text-center text-sm">
+                        No files with “{query.trim()}” in the name
+                      </p>
+                    ) : viewMode === 'grid' ? (
+                      <FileGridView {...listProps} />
+                    ) : (
+                      <FileListView {...listProps} onSort={handleSort} sort={sort} />
+                    )}
+                  </div>
+                </WindowScrollArea>
               )}
             </div>
           </FinderEmptyContextMenu>
-        </WindowScrollArea>
+          {isPreviewVisible && (
+            <aside
+              aria-label="Preview"
+              className={cn(
+                'bg-background flex flex-col overflow-y-auto',
+                // A narrow window has room for the files or the preview, not both.
+                isOverlay
+                  ? 'absolute inset-0 z-10'
+                  : 'w-60 shrink-0 border-s [border-color:var(--a63-border-subtle)]'
+              )}
+            >
+              <FilePreviewPane items={selectedItems} />
+            </aside>
+          )}
+        </div>
 
         {/* Fixed Status Bar */}
-        <FinderStatusBar currentPath={currentPath} itemCount={currentItems.length} />
+        <FinderStatusBar
+          isSearching={isSearching}
+          itemCount={currentItems.length}
+          selectedCount={selectedItems.length}
+        />
       </div>
-      <WindowDrawer
-        description="Selected item metadata and quick actions."
-        onOpenChange={open => {
-          if (!open) {
-            closeDrawer(drawerScope)
-          }
+      <QuickLook
+        getFinalFocus={() =>
+          containerRef.current?.querySelector<HTMLElement>(
+            `[data-file-id="${CSS.escape(selectedItem?.id ?? '')}"]`
+          ) ?? null
+        }
+        isOpen={isQuickLookOpen}
+        item={selectedItem}
+        onClose={() => setIsQuickLookOpen(false)}
+        onOpen={item => {
+          setIsQuickLookOpen(false)
+          handleItemOpen(item)
         }}
-        open={isInspectorVisible}
-        scope="window"
-        side="right"
-        title="Inspector"
-      >
-        <WindowDrawerContent>
-          <FinderInspector items={selectedItems} path={currentPath} />
-        </WindowDrawerContent>
-        <WindowDrawerFooter>
-          <Button onClick={() => closeDrawer(drawerScope)} size="sm" tone="muted" variant="ghost">
-            Close
-          </Button>
-          <Button
-            disabled={selectedItems.length !== 1}
-            onClick={() => {
-              const selectedItem = selectedItems.at(0)
-              if (selectedItem) {
-                handleItemOpen(selectedItem)
-              }
-            }}
-            size="sm"
-          >
-            Open
-          </Button>
-        </WindowDrawerFooter>
-      </WindowDrawer>
-    </div>
-  )
-}
-
-interface FinderInspectorProps {
-  items: FileSystemItem[]
-  path: string
-}
-
-function FinderInspector({ items, path }: FinderInspectorProps) {
-  if (items.length === 0) {
-    return (
-      <div className="border-border/70 bg-muted/40 text-muted-foreground rounded-lg border p-4 text-sm">
-        Select a file or folder to inspect its metadata.
-      </div>
-    )
-  }
-
-  if (items.length > 1) {
-    return (
-      <div className="space-y-4">
-        <div>
-          <p className="text-foreground font-semibold">{items.length} items</p>
-          <p className="text-muted-foreground text-sm">
-            Selected in {path === '/' ? 'Home' : path}
-          </p>
-        </div>
-        <div className="border-border/70 bg-muted/30 rounded-lg border p-2">
-          {items.map(item => (
-            <div className="truncate rounded-md px-2 py-1.5 text-sm" key={item.id}>
-              {item.name}
-            </div>
-          ))}
-        </div>
-      </div>
-    )
-  }
-
-  const item = items[0]
-  const rows = [
-    ['Kind', item.type],
-    ['Location', path === '/' ? 'Home' : path],
-    ['Size', item.type === 'folder' ? 'Folder' : formatFileSize(item.size)],
-    ['Modified', item.modified ?? 'Unknown'],
-    ['Items', item.children ? `${item.children.length}` : '—'],
-  ] as const
-
-  return (
-    <div className="space-y-5">
-      <div>
-        <p className="text-foreground text-lg font-semibold break-words">{item.name}</p>
-        <p className="text-muted-foreground text-sm">{item.path}</p>
-      </div>
-      <dl className="border-border/70 bg-muted/30 grid grid-cols-1 gap-2 rounded-lg border p-3">
-        {rows.map(([label, value]) => (
-          <div className="grid grid-cols-[5rem_1fr] gap-3 text-sm" key={label}>
-            <dt className="text-muted-foreground">{label}</dt>
-            <dd className="text-foreground truncate">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      {item.url ? (
-        <div className="border-border/70 bg-muted/30 rounded-lg border p-3">
-          <p className="text-sm font-medium">Source</p>
-          <p className="text-muted-foreground text-xs break-all">{item.url}</p>
-        </div>
-      ) : null}
+        onStep={handleQuickLookStep}
+      />
     </div>
   )
 }

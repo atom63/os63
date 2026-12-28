@@ -1,17 +1,21 @@
-import { WindowStatusBar } from '@/os/components/window'
+import { WindowStatusBar } from '@atom63/os63/windowing/components'
 
 interface FinderStatusBarProps {
-  currentPath: string
+  isSearching: boolean
   itemCount: number
+  selectedCount: number
 }
 
-export function FinderStatusBar({ itemCount }: FinderStatusBarProps) {
-  const getStatusText = () => {
-    if (itemCount === 0) {
-      return 'Empty folder'
-    }
-    return `${itemCount} ${itemCount === 1 ? 'item' : 'items'}`
-  }
+const count = (items: number) => `${items} ${items === 1 ? 'item' : 'items'}`
 
-  return <WindowStatusBar>{getStatusText()}</WindowStatusBar>
+export function FinderStatusBar({ isSearching, itemCount, selectedCount }: FinderStatusBarProps) {
+  const text =
+    selectedCount > 0
+      ? `${selectedCount} of ${itemCount} selected`
+      : `${count(itemCount)}${isSearching ? ' found' : ''}`
+  return (
+    <WindowStatusBar>
+      <span role="status">{text}</span>
+    </WindowStatusBar>
+  )
 }

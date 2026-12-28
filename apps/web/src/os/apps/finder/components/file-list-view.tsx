@@ -1,9 +1,37 @@
+import { cn } from '@atom63/os63/windowing'
+import { Icons } from '@atom63/icons/icons'
+import { Button } from '@atom63/ui-react'
+import {
+  type FileSort,
+  formatFileDate,
+  getFileKind,
+  SORT_LABELS,
+  type SortKey,
+} from '../file-query'
 import { formatFileSize } from '../file-system'
 import { SelectionBox } from '@atom63/ui-react/desktop'
 import { FinderItemContextMenu } from './finder-context-menu'
 import { ListItem } from './finder-item'
 import type { FileViewProps } from './types'
 import { focusFile, useFileSelection } from './use-file-selection'
+
+/** The columns after the name, each once the window has room for it. */
+const DETAILS = [
+  { className: 'hidden w-28 @md:block', key: 'modified' },
+  { className: 'w-18 text-end', key: 'size' },
+  { className: 'hidden w-28 @xl:block', key: 'kind' },
+] as const satisfies readonly { className: string; key: SortKey }[]
+
+function getDetail(item: FileViewProps['items'][number], key: SortKey): string {
+  if (key === 'modified') return formatFileDate(item.modified) ?? '--'
+  if (key === 'size') return formatFileSize(item.size) || '--'
+  return getFileKind(item)
+}
+
+interface FileListViewProps extends FileViewProps {
+  onSort: (key: SortKey) => void
+  sort: FileSort | null
+}
 
 export function FileListView({
   items,
@@ -12,9 +40,11 @@ export function FileListView({
   onOpen,
   onRenamed,
   onSelectedIdsChange,
+  onSort,
   renamingId,
   selectedIds: givenIds,
-}: FileViewProps) {
+  sort,
+}: FileListViewProps) {
   const { getItemProps, listProps, listRef, selectedIds, selectionBox } = useFileSelection({
     items,
     layout: 'list',
@@ -23,23 +53,39 @@ export function FileListView({
     selectedIds: givenIds,
   })
 
+  const renderHeading = (key: SortKey, className: string) => (
+    <div className={className} key={key}>
+      <Button
+        aria-label={`Sort by ${SORT_LABELS[key]}`}
+        aria-pressed={sort?.key === key}
+        className="px-1"
+        onClick={() => onSort(key)}
+        size="xs"
+        tone="muted"
+        variant="ghost"
+      >
+        {SORT_LABELS[key]}
+        {sort?.key === key &&
+          (sort.isDescending ? <Icons.chevronDown aria-hidden /> : <Icons.chevronUp aria-hidden />)}
+      </Button>
+    </div>
+  )
+
   return (
-    <div className="flex min-h-full flex-col">
-      {/* Header row */}
-      <div className="text-muted-foreground flex items-center gap-3 border-b [border-color:var(--a63-border-subtle)] px-3 py-2">
-        <span className="flex-1 text-sm font-medium">Name</span>
-        <span className="w-20 text-end text-sm font-medium">Size</span>
-        <span className="w-24 text-end text-sm font-medium">Modified</span>
+    <div className="@container flex min-h-full flex-col">
+      <div className="flex shrink-0 items-center gap-3 border-b [border-color:var(--a63-border-subtle)] px-3 py-0.5">
+        {renderHeading('name', 'min-w-0 flex-1 ps-6')}
+        {DETAILS.map(({ className, key }) => renderHeading(key, className))}
       </div>
 
       {/* The listbox fills the pane, so a press below the last file is a press beside the files. */}
       <div
         {...listProps}
         aria-label="Files"
-        className="relative flex flex-1 flex-col gap-0.5 px-1 pt-1"
+        className="relative flex flex-1 flex-col p-1"
         ref={listRef}
       >
-        {items.map(item => (
+        {items.map((item, index) => (
           <FinderItemContextMenu
             item={item}
             key={item.id}
@@ -48,7 +94,7 @@ export function FileListView({
             onSelect={() => onSelectedIdsChange(new Set([item.id]))}
           >
             <ListItem
-              className="w-full"
+              className={cn('w-full', index % 2 === 1 && 'bg-muted/40')}
               isSelected={selectedIds.has(item.id)}
               item={item}
               isRenaming={renamingId === item.id}
@@ -60,12 +106,11 @@ export function FileListView({
               onOpen={() => onOpen([item])}
               option={getItemProps(item.id)}
             >
-              <span className="text-muted-foreground w-20 text-end text-sm">
-                {item.type === 'folder' ? '--' : formatFileSize(item.size)}
-              </span>
-              <span className="text-muted-foreground w-24 text-end text-sm">
-                {item.modified || '--'}
-              </span>
+              {DETAILS.map(({ className, key }) => (
+                <span className={cn('truncate text-xs opacity-70', className)} key={key}>
+                  {getDetail(item, key)}
+                </span>
+              ))}
             </ListItem>
           </FinderItemContextMenu>
         ))}

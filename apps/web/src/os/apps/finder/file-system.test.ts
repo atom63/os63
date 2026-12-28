@@ -31,4 +31,11 @@ describe('Finder folders', () => {
     expect(getSidebarFolders().map(folder => folder.name)).not.toContain('Slides')
     expect(getFolderByPath('/Slides')).toBeNull()
   })
+
+  it('lists the apps on the desktop in Applications, and keeps the Trash out of Home', () => {
+    const names = (path: string) => getFolderByPath(path)?.children?.map(item => item.name)
+    expect(names('/Applications')).toEqual(['Finder', 'Preview', 'Notes', 'Settings'])
+    expect(names('/')).not.toContain('Trash')
+    expect(getFolderByPath('/Trash')).not.toBeNull()
+  })
 })

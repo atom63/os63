@@ -3,12 +3,22 @@ import { FileIcon, FileRowIcon } from '@/os/files/file-icon'
 import { FileNameField } from '@atom63/os63'
 import { cn } from '@atom63/os63/windowing'
 import type { ListSelection } from '@atom63/ui-react/desktop'
+import { usePersonalizationStore } from '@/stores/personalization-store'
+import { useWindowHasKeyboard } from '@atom63/os63/windowing/components'
 import { useRef, useState } from 'react'
 import type { FileSystemItem } from '../file-system'
 
 /** Files can be dropped on a folder that is saved, not on one that an app makes up. */
 const getDropFolderId = (item: FileSystemItem) =>
   item.type === 'folder' && !item.appId ? item.id : null
+
+/** A Mac paints selected files in the accent, and in grey once another window is in front. */
+function useSelectionLook(isQuiet = false): 'accent' | 'quiet' | 'tint' {
+  const isMac = usePersonalizationStore(state => state.osSystem === 'macos')
+  const hasKeyboard = useWindowHasKeyboard()
+  if (!isMac) return 'tint'
+  return hasKeyboard && !isQuiet ? 'accent' : 'quiet'
+}
 
 type OptionProps = ReturnType<ListSelection['getItemProps']>
 
@@ -60,6 +70,7 @@ export function GridItem({
   onRenamed,
   option,
 }: GridItemProps) {
+  const look = useSelectionLook()
   const { isOpening, onDoubleClick, onTouchEnd } = useOpening(option, onOpen)
   const { dropProps, isDropTarget } = useFileDrop(getDropFolderId(item))
   const nameField = (
@@ -88,8 +99,10 @@ export function GridItem({
             'ring-ring ring-2 [background:color-mix(in_oklch,var(--a63-action-primary)_15%,transparent)]',
           !isDropTarget &&
             (isSelected
-              ? 'ring-primary/20 ring-1 [background:color-mix(in_oklch,var(--a63-action-primary)_15%,transparent)]'
-              : 'group-hover:[background:var(--a63-surface-control-hover)]')
+              ? look === 'tint'
+                ? 'ring-primary/20 ring-1 [background:color-mix(in_oklch,var(--a63-action-primary)_15%,transparent)]'
+                : 'bg-(--a63-surface-control-hover)'
+              : look === 'tint' && 'group-hover:[background:var(--a63-surface-control-hover)]')
         )}
       >
         <FileIcon item={item} />
@@ -103,7 +116,9 @@ export function GridItem({
           <span
             className={cn(
               'max-w-full truncate rounded-xs px-1.5 py-px text-center text-[13px] leading-tight transition-colors',
-              isSelected ? 'bg-primary text-primary-foreground' : 'text-foreground'
+              isSelected && look !== 'quiet' && 'bg-primary text-primary-foreground',
+              isSelected && look === 'quiet' && 'text-foreground bg-(--a63-surface-control-hover)',
+              !isSelected && 'text-foreground'
             )}
           >
             {item.name}
@@ -118,6 +133,8 @@ export function GridItem({
 interface ListItemProps {
   children?: React.ReactNode
   className?: string
+  /** Selected, but in a column the person has moved on from. */
+  isQuiet?: boolean
   isSelected: boolean
   item: FileSystemItem
   isRenaming: boolean
@@ -133,6 +150,7 @@ export function ListItem({
   children,
   className,
   item,
+  isQuiet,
   isRenaming,
   isSelected,
   onDragStart,
@@ -140,6 +158,7 @@ export function ListItem({
   onRenamed,
   option,
 }: ListItemProps) {
+  const look = useSelectionLook(isQuiet)
   const { isOpening, onDoubleClick, onTouchEnd } = useOpening(option, onOpen)
   const { dropProps, isDropTarget } = useFileDrop(getDropFolderId(item))
   const nameField = (
@@ -150,15 +169,19 @@ export function ListItem({
     <div
       {...option}
       className={cn(
-        'duration-fast focus-visible:outline-ring flex cursor-default items-center gap-3 rounded-md px-3 py-1.5 text-start transition-all select-none focus-visible:outline-2 focus-visible:-outline-offset-2',
+        'duration-fast focus-visible:outline-ring text-foreground flex cursor-default items-center gap-3 rounded-md px-3 py-1.5 text-start select-none focus-visible:outline-2 focus-visible:-outline-offset-2',
+        className,
         isOpening && 'scale-[0.99] opacity-60',
         isDropTarget &&
           'ring-ring ring-2 [background:color-mix(in_oklch,var(--a63-action-primary)_15%,transparent)]',
         !isDropTarget &&
           (isSelected
-            ? '[color:var(--a63-text-primary)] [background:color-mix(in_oklch,var(--a63-action-primary)_15%,transparent)]'
-            : 'hover:[background:var(--a63-surface-control-hover)]'),
-        className
+            ? {
+                accent: 'bg-primary text-primary-foreground',
+                quiet: 'bg-(--a63-surface-control-hover)',
+                tint: '[background:color-mix(in_oklch,var(--a63-action-primary)_15%,transparent)]',
+              }[look]
+            : look === 'tint' && 'hover:[background:var(--a63-surface-control-hover)]')
       )}
       {...dropProps}
       data-file-id={item.id}
@@ -170,21 +193,14 @@ export function ListItem({
     >
       {/* Icon - Compact file icon */}
       <div className="relative flex size-5 shrink-0 items-center justify-center">
-        <FileRowIcon item={item} />
+        <FileRowIcon isOnAccent={isSelected && look === 'accent'} item={item} />
       </div>
 
       {/* Label */}
       {isRenaming ? (
         <div className="flex-1">{nameField}</div>
       ) : (
-        <span
-          className={cn(
-            'flex-1 text-sm transition-colors',
-            isSelected ? '[color:var(--a63-text-primary)]' : 'text-foreground'
-          )}
-        >
-          {item.name}
-        </span>
+        <span className="min-w-0 flex-1 truncate text-sm">{item.name}</span>
       )}
 
       {children}

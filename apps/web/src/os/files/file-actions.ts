@@ -120,6 +120,7 @@ function open(appId: string, props: Record<string, unknown>): void {
 export function openFile(item: VfsItem): void {
   const { name: title, type, url } = item
   if (type === 'folder') open('finder', { path: item.path })
+  else if (item.appId && !url) open(item.appId, {})
   else if (!url) return
   else if (type === 'pdf') open('document', { src: url, title })
   else if (type === 'image') open('preview', { images: [url], initialIndex: 0, title })
@@ -129,6 +130,7 @@ export function openFile(item: VfsItem): void {
 
 const canOpen = (item: VfsItem) =>
   item.type === 'folder' ||
+  item.appId !== undefined ||
   (item.url !== undefined && ['image', 'markdown', 'pdf', 'presentation'].includes(item.type))
 
 export interface FileCommandContext {

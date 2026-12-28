@@ -4,6 +4,8 @@ import { useWindowHasKeyboard, useWindowKeydown } from '@atom63/os63/windowing/c
 import type { FileSystemItem } from '../file-system'
 
 interface UseFileSelectionOptions {
+  /** False for a list beside the one in use: keys that no file has are not for it. */
+  isActive?: boolean
   items: FileSystemItem[]
   layout: 'grid' | 'list'
   onOpen: (items: FileSystemItem[]) => void
@@ -27,6 +29,7 @@ const LIST_KEYS = new Set(['ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'E
 
 /** Selecting files with the habits of the chosen system, for as long as the window is in front. */
 export function useFileSelection({
+  isActive = true,
   items,
   layout,
   onOpen,
@@ -45,6 +48,8 @@ export function useFileSelection({
   })
 
   useWindowKeydown(event => {
+    // Under the preview of a narrow window the files take no keys.
+    if (!isActive || listRef.current?.closest('[inert]')) return
     // Keys with a modifier are commands, which Finder's menus answer.
     if (event.ctrlKey || event.metaKey || event.altKey) return
     if (event.key === 'Escape') {
