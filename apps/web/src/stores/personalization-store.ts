@@ -4,6 +4,7 @@ import {
   getWallpapersByCategory,
   resolveWallpaperSrc,
   WALLPAPER_CATALOG,
+  type IconStyle,
   type WallpaperShuffle,
 } from '@atom63/os63/theme-assets'
 import {
@@ -61,6 +62,8 @@ export type IconTheme = 'color' | 'neutral' | 'primary' | 'realistic'
 
 interface PersonalizationSettings {
   fontFamily: FontFamily
+  /** Which drawings the realistic icon theme shows */
+  iconStyle: IconStyle
   iconTheme: IconTheme
   osSystem: OSSystem
   primary: PrimaryPalette
@@ -95,6 +98,7 @@ interface PersonalizationActions {
   reset: () => void
   setDebugMode: (enabled: boolean) => void
   setFontFamily: (fontFamily: FontFamily) => void
+  setIconStyle: (iconStyle: IconStyle) => void
   setIconTheme: (iconTheme: IconTheme) => void
   setOSSystem: (osSystem: OSSystem) => void
   setPrimary: (primary: PrimaryPalette) => void
@@ -129,6 +133,7 @@ const defaultSettings: PersonalizationSettings = {
   },
   uiTheme: 'modern',
   osSystem: 'macos',
+  iconStyle: 'vivid',
   iconTheme: 'realistic',
 }
 
@@ -321,6 +326,7 @@ export const usePersonalizationStore = create<PersonalizationStore>()(
           setTypographyScale: scale => change(state => void (state.typographyScale = scale)),
           setRadiusScale: scale => change(state => void (state.radiusScale = scale)),
           setOSSystem: osSystem => change(state => void (state.osSystem = osSystem)),
+          setIconStyle: iconStyle => change(state => void (state.iconStyle = iconStyle)),
           setIconTheme: iconTheme => change(state => void (state.iconTheme = iconTheme)),
           setWallpaper: wallpaper => change(state => void (state.wallpaper = wallpaper)),
           setWallpaperFilter: filter => change(state => void (state.wallpaperFilter = filter)),

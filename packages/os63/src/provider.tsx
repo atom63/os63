@@ -6,6 +6,7 @@ import type { StripTone } from './core/image-tone'
 import { configureOs63Storage } from './core/storage'
 import type { AppDefinition } from './core/types'
 import { useDesktopItemsStore } from './stores/desktop-items-store'
+import type { IconStyle } from './theme-assets/icons/types'
 import { registerWidgets } from './widgets/registry'
 import type { WidgetDefinition } from './widgets/types'
 import {
@@ -46,6 +47,8 @@ export interface Os63Config {
   desktopAppId?: string
   /** The files on the desktop, and what can be done with them. */
   desktopFiles?: DesktopFilesConfig
+  /** Which set of drawings the `realistic` icon theme shows. */
+  iconStyle?: IconStyle
   iconTheme?: IconTheme
   notificationFeed?: NotificationFeedState
   setSystem?: (system: OsSystemId) => void
@@ -95,6 +98,7 @@ export function Os63Provider({ children, ...config }: Os63Config & { children: R
       config.defaultWidgetCatalogOrder,
       config.desktopAppId,
       config.desktopFiles,
+      config.iconStyle,
       config.iconTheme,
       config.notificationFeed,
       config.system,

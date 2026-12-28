@@ -64,6 +64,20 @@ describe('personalization OS themes', () => {
     expect(document.documentElement.getAttribute('data-a63-radius')).toBe('theme')
   })
 
+  it('keeps the icon style a person picks, and undoes it as one step', () => {
+    expect(usePersonalizationStore.getState().iconStyle).toBe('vivid')
+
+    usePersonalizationStore.getState().setIconStyle('graphite')
+    expect(usePersonalizationStore.getState().iconStyle).toBe('graphite')
+    const partialize = usePersonalizationStore.persist.getOptions().partialize
+    expect(partialize?.(usePersonalizationStore.getState())).toMatchObject({
+      iconStyle: 'graphite',
+    })
+
+    usePersonalizationStore.getState().undo()
+    expect(usePersonalizationStore.getState().iconStyle).toBe('vivid')
+  })
+
   it('supports primary-tinted icon theme selection', () => {
     usePersonalizationStore.getState().setIconTheme('primary')
 
