@@ -1,4 +1,4 @@
-import { Popover, PopoverContent, PopoverTrigger } from '@atom63/ui-react'
+import { Popover, PopoverAnchor, PopoverContent } from '@atom63/ui-react'
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import { cn } from '../../../../core/cn'
 import type {
@@ -206,25 +206,21 @@ function DockContextMenuComponent({
         }
       }}
     >
-      <PopoverTrigger
-        nativeButton={false}
-        render={
-          // No layout class: a plain block wrapper lets the dock magnification
-          // animate the button's size freely (a flex wrapper would stretch it).
-          // context menu trigger requires a div wrapper
-          <div
-            onClickCapture={handleClickCapture}
-            onContextMenu={handleContextMenu}
-            onPointerCancel={clearLongPress}
-            onPointerDown={handlePointerDown}
-            onPointerLeave={clearLongPress}
-            onPointerMove={handlePointerMove}
-            onPointerUp={clearLongPress}
-          />
-        }
+      {/* An anchor, not a trigger: the launcher button inside is the control, and a trigger here would put a
+          second, nameless button around it. */}
+      <PopoverAnchor
+        // No layout class: a plain block wrapper lets the dock magnification animate the button's size
+        // freely (a flex wrapper would stretch it).
+        onClickCapture={handleClickCapture}
+        onContextMenu={handleContextMenu}
+        onPointerCancel={clearLongPress}
+        onPointerDown={handlePointerDown}
+        onPointerLeave={clearLongPress}
+        onPointerMove={handlePointerMove}
+        onPointerUp={clearLongPress}
       >
         {trigger}
-      </PopoverTrigger>
+      </PopoverAnchor>
 
       <PopoverContent
         side="top"

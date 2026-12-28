@@ -231,6 +231,7 @@ function DockItemComponent({
     >
       {() => (
         <LauncherItemButton
+          aria-label={appState.name}
           buttonRef={motion.ref}
           data-focused={appState.isFocused ? '' : undefined}
           data-launch-origin-app-id={appId}
