@@ -1,4 +1,4 @@
-import type { IconAsset } from './types'
+import type { IconAsset, IconStyle } from './types'
 
 export const APP_ICON_ASSETS: Partial<Record<string, IconAsset>> = {
   'about-system': { appId: 'about-system', src: 'about-system', platform: 'macos' },
@@ -20,8 +20,9 @@ export const APP_ICON_ASSETS: Partial<Record<string, IconAsset>> = {
 
 export function resolveIconSrc(
   icon: IconAsset,
-  options: { size?: number; basePath?: string } = {}
+  options: { size?: number; basePath?: string; style?: IconStyle } = {}
 ): string {
-  const { size = 128, basePath = '/icons' } = options
-  return `${basePath}/${icon.platform}/${icon.src}-${size}.webp`
+  const { size = 128, basePath = '/icons', style = 'vivid' } = options
+  const set = style === 'vivid' ? icon.platform : `${icon.platform}-${style}`
+  return `${basePath}/${set}/${icon.src}-${size}.webp`
 }
