@@ -17,6 +17,11 @@ const respond = (url: string) => {
   )
 }
 
+/** The build this page was made from, as the build manifest plugin writes it into index.html. */
+const runBuild = (buildHash: string) => {
+  document.head.innerHTML = `<script id="build-manifest" type="application/json">${JSON.stringify({ buildHash, version: '1.0.0' })}</script>`
+}
+
 beforeEach(() => {
   vi.useFakeTimers()
   vi.stubGlobal('fetch', vi.fn(respond))
@@ -24,6 +29,7 @@ beforeEach(() => {
   sessionStorage.clear()
   requested.length = 0
   files = { '/build-manifest.json': { buildHash: 'aaaaaaaaaa', version: '1.0.0' } }
+  runBuild('aaaaaaaaaa')
   stop = startUpdateChecks()
 })
 
@@ -32,6 +38,7 @@ afterEach(() => {
   vi.clearAllMocks()
   vi.unstubAllGlobals()
   vi.useRealTimers()
+  document.head.innerHTML = ''
 })
 
 // The first run used to download 31 wallpapers, avatars and sounds, most of them long gone from the
@@ -51,8 +58,32 @@ it('offers a reboot once when a newer build is live', async () => {
   expect(success).toHaveBeenCalledTimes(1)
   expect(success).toHaveBeenCalledWith(
     'Updated to OS63 v1.1.0 (bbbbbbb)',
-    expect.objectContaining({ action: expect.objectContaining({ label: 'Reboot' }) })
+    expect.objectContaining({
+      closeButton: true,
+      action: expect.objectContaining({ label: 'Reboot' }),
+    })
   )
+})
+
+// The last build seen used to live in localStorage, which every tab shares: the first tab to look
+// took the news, and the others never heard it.
+it('tells every open tab, and a first visit that got an old page', async () => {
+  const stopSecond = startUpdateChecks()
+  files['/build-manifest.json'] = { buildHash: 'bbbbbbbbbb', version: '1.1.0' }
+  await vi.advanceTimersByTimeAsync(2000)
+  expect(success).toHaveBeenCalledTimes(2)
+  stopSecond()
+})
+
+it('offers the next build after one was put off, and never the running one', async () => {
+  for (const buildHash of ['bbbbbbbbbb', 'aaaaaaaaaa', 'bbbbbbbbbb', 'cccccccccc']) {
+    files['/build-manifest.json'] = { buildHash, version: '1.1.0' }
+    await vi.advanceTimersByTimeAsync(5 * 60 * 1000)
+  }
+  expect(success.mock.calls.map(([title]) => title)).toEqual([
+    'Updated to OS63 v1.1.0 (bbbbbbb)',
+    'Updated to OS63 v1.1.0 (ccccccc)',
+  ])
 })
 
 it('reboots without waiting on the network', async () => {
