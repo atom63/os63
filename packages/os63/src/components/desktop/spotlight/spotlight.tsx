@@ -11,7 +11,7 @@ import {
   CommandShortcut,
 } from '@atom63/ui-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { useMemo, useState } from 'react'
+import { type KeyboardEvent, useMemo, useState } from 'react'
 import { type SearchItem, type SearchItemGroup, searchItems } from '../../../core/search-items'
 import type { WindowMenus } from '../../../windowing'
 import { useSpotlightItems } from './use-spotlight-items'
@@ -25,6 +25,15 @@ interface SpotlightProps {
   onClose: () => void
 }
 
+/** Shortcuts of the shell that also answer while someone types in Spotlight. */
+const SHELL_KEYS = new Set(['k', ','])
+
+/** The window behind stays as it is: its shortcuts are not for what is typed here. */
+function keepShortcuts(event: KeyboardEvent<HTMLElement>) {
+  const hasModifier = event.metaKey || event.ctrlKey || event.altKey
+  if (hasModifier && !SHELL_KEYS.has(event.key.toLowerCase())) event.stopPropagation()
+}
+
 /** One field that finds apps, files, settings and the commands of the app in front. */
 export function Spotlight({ isOpen, onClose, ...props }: SpotlightProps) {
   return (
@@ -35,7 +44,7 @@ export function Spotlight({ isOpen, onClose, ...props }: SpotlightProps) {
       }}
       open={isOpen}
     >
-      <CommandDialogPopup className="sm:mt-16" title="Spotlight">
+      <CommandDialogPopup className="sm:mt-16" onKeyDown={keepShortcuts} title="Spotlight">
         <SpotlightSearch {...props} onClose={onClose} />
       </CommandDialogPopup>
     </CommandDialog>
@@ -50,7 +59,9 @@ function SpotlightSearch({ isMac, menus, onClose }: Omit<SpotlightProps, 'isOpen
     if (query.trim()) return searchItems(items, query)
     return !isMac && recentItems.length > 0 ? [{ items: recentItems, label: 'Recent' }] : []
   }, [items, query, recentItems, isMac])
-  const hasPanel = groups.length > 0 || query.trim() !== ''
+  const isNothingFound = groups.length === 0 && query.trim() !== ''
+  const hasPanel = groups.length > 0 || isNothingFound
+  const nothingFound = `No results for “${query.trim()}”`
 
   const placeholder = isMac ? 'Spotlight Search' : 'Search'
 
@@ -69,6 +80,10 @@ function SpotlightSearch({ isMac, menus, onClose }: Omit<SpotlightProps, 'isOpen
       value={query}
     >
       <CommandInput label={placeholder} placeholder={placeholder} />
+      {/* Always there, so a screen reader hears it change. */}
+      <p className="sr-only" role="status">
+        {isNothingFound ? nothingFound : ''}
+      </p>
       <AnimatePresence initial={false}>
         {hasPanel && (
           <motion.div
@@ -89,9 +104,9 @@ function SpotlightSearch({ isMac, menus, onClose }: Omit<SpotlightProps, 'isOpen
                   </CommandGroup>
                 ))}
               </CommandList>
-              {groups.length === 0 && (
-                <p className="text-muted-foreground px-4 py-6 text-center text-sm" role="status">
-                  No results for “{query.trim()}”
+              {isNothingFound && (
+                <p aria-hidden className="text-muted-foreground px-4 py-6 text-center text-sm">
+                  {nothingFound}
                 </p>
               )}
             </CommandPanel>

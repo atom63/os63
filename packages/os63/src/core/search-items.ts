@@ -34,26 +34,49 @@ export const foldText = (text: string) =>
 
 export const getSearchWords = (query: string) => foldText(query).split(/\s+/).filter(Boolean)
 
-const MAX_GROUP_SIZE = 5
+const MAX_GROUP_SIZE = 10
 export const TOP_HIT = 'Top Hit'
 
-/** Whether a word of the text starts with this one. Chinese and the like are written without spaces. */
-const hasWord = (text: string, word: string) =>
-  /^[^\p{Script=Latin}\p{N}]/u.test(word)
-    ? text.includes(word)
-    : text.split(/[^\p{L}\p{N}]+/u).some(part => part.startsWith(word))
+interface SearchText {
+  name: string
+  nameParts: string[]
+  text: string
+}
 
-/** How well a title fits, from 0 for not at all to 5 for the title itself. */
-function getScore({ keywords = '', title }: SearchItem, words: readonly string[]): number {
-  const name = foldText(title)
+// Letters are folded once an item, not once a key: a note can be long.
+const searchTexts = new WeakMap<SearchItem, SearchText>()
+
+const getParts = (text: string) => text.split(/[^\p{L}\p{N}]+/u)
+
+function getSearchText(item: SearchItem): SearchText {
+  const known = searchTexts.get(item)
+  if (known) return known
+  const name = foldText(item.title)
+  const text = { name, nameParts: getParts(name), text: foldText(item.keywords ?? '') }
+  searchTexts.set(item, text)
+  return text
+}
+
+/** One or two Latin letters are in the middle of nearly everything, so they have to start a word. */
+const isShort = (word: string) => /^[\p{Script=Latin}\p{N}]{1,2}$/u.test(word)
+
+/** How well an item fits, from 0 for not at all to 5 for the title itself. */
+function getScore(item: SearchItem, words: readonly string[]): number {
+  const { name, nameParts, text } = getSearchText(item)
   const phrase = words.join(' ')
   if (name === phrase) return 5
   if (name.startsWith(phrase)) return 4
-  if (words.every(word => hasWord(name, word))) return 3
-  const text = `${name} ${foldText(keywords)}`
-  // One letter is in the middle of nearly everything.
-  if (phrase.length > 1 && words.every(word => name.includes(word))) return 2
-  return words.every(word => hasWord(text, word)) ? 1 : 0
+  const starts = (parts: string[], word: string) => parts.some(part => part.startsWith(word))
+  if (words.every(word => starts(nameParts, word))) return 3
+  if (words.every(word => name.includes(word) && !isShort(word))) return 2
+  const textParts = words.some(isShort) ? getParts(text) : []
+  return words.every(
+    word =>
+      starts(nameParts, word) ||
+      (isShort(word) ? starts(textParts, word) : name.includes(word) || text.includes(word))
+  )
+    ? 1
+    : 0
 }
 
 /**

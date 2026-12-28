@@ -106,6 +106,36 @@ describe('Spotlight', () => {
     expect(screen.getByRole('status').textContent).toContain('helper')
   })
 
+  it('keeps shortcuts from the window behind, but not those of the shell', async () => {
+    const onKeyDown = vi.fn((event: KeyboardEvent) => event.key)
+    window.addEventListener('keydown', onKeyDown)
+    show()
+    screen.getByRole('combobox').focus()
+    await userEvent.keyboard('{Control>}fk{/Control}')
+    window.removeEventListener('keydown', onKeyDown)
+    expect(onKeyDown.mock.results.map(({ value }) => value as string)).not.toContain('f')
+    expect(onKeyDown.mock.results.map(({ value }) => value as string)).toContain('k')
+  })
+
+  it('does not find a document only because it was open once', async () => {
+    useWindowManager.setState({
+      recentDocuments: [
+        {
+          appId: 'notes',
+          id: 'old',
+          kind: 'document',
+          lastOpenedAt: new Date(0),
+          title: 'Gone.pdf',
+          url: '/gone.pdf',
+        },
+      ],
+    })
+    show()
+    await userEvent.type(screen.getByRole('combobox'), 'gone')
+    expect(getRows()).toEqual([])
+    useWindowManager.setState({ recentDocuments: [] })
+  })
+
   it('lists what was used last on Windows', async () => {
     act(() => void useWindowManager.getState().launchApp('finder'))
     show(false)

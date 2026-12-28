@@ -16,7 +16,6 @@ const items = [
   item('System Settings', 'Desktop & Dock', 'size magnification taskbar'),
   item('Documents', 'Résumé.pdf'),
   item('Documents', 'Release notes.pdf'),
-  item('Notes', '买菜', '牛奶 鸡蛋'),
 ]
 
 const search = (query: string) =>
@@ -38,7 +37,6 @@ describe('searchItems', () => {
     ])
     expect(search('re')).toEqual([
       ['Top Hit', 'Résumé.pdf'],
-      ['Applications', 'Preview'],
       ['Documents', 'Release notes.pdf'],
     ])
   })
@@ -49,18 +47,23 @@ describe('searchItems', () => {
     expect(search('desktop & d')).toEqual([['Top Hit', 'Desktop & Dock']])
   })
 
-  it('looks in the other words too, from their start', () => {
+  it('looks in the other words too', () => {
     expect(search('magn')).toEqual([['Top Hit', 'Desktop & Dock']])
-    expect(search('gnif')).toEqual([])
-    expect(search('蛋')).toEqual([['Top Hit', '买菜']])
+    expect(search('gn')).toEqual([])
+  })
+
+  // Text is not only words with spaces between them, and the search in Notes finds all of these.
+  it.each(['蛋', 'figma', "don't", 'follow-up', 'node.js', '12:30'])('finds %s in a note', word => {
+    const note = item('Notes', 'Ideas', `鸡蛋 我用Figma做设计 don't follow-up on node.js at 12:30`)
+    expect(searchItems([note], word)).toHaveLength(1)
   })
 
   it('does not take one letter in the middle of a word', () => {
     expect(search('v')).toEqual([])
   })
 
-  it('lists five of a kind', () => {
-    const many = Array.from({ length: 9 }, (_, index) => item('Documents', `Page ${index}`))
-    expect(searchItems(many, 'page').map(group => group.items.length)).toEqual([1, 5])
+  it('lists ten of a kind', () => {
+    const many = Array.from({ length: 15 }, (_, index) => item('Documents', `Page ${index}`))
+    expect(searchItems(many, 'page').map(group => group.items.length)).toEqual([1, 10])
   })
 })
