@@ -10,10 +10,10 @@ import { useSystemMenu } from './use-menu-bar-menus'
 
 interface TitleBarProps {
   isWidgetsOpen?: boolean
-  isQuickSettingsOpen?: boolean
+  isControlCenterOpen?: boolean
   onOpenSearch?: () => void
   onToggleWidgets?: () => void
-  onToggleQuickSettings?: () => void
+  onToggleControlCenter?: () => void
 }
 
 /**
@@ -24,10 +24,10 @@ interface TitleBarProps {
  */
 export function TitleBar({
   isWidgetsOpen = false,
-  isQuickSettingsOpen = false,
+  isControlCenterOpen = false,
   onOpenSearch,
   onToggleWidgets,
-  onToggleQuickSettings,
+  onToggleControlCenter,
 }: TitleBarProps) {
   const { wallpaperTone } = useOs63()
   const systemMenu = useSystemMenu()
@@ -76,9 +76,9 @@ export function TitleBar({
         {/* Right side - status icons, then the clock */}
         <div className="flex shrink-0 items-center" data-slot="desktop-menu-bar-trailing">
           <MenuBarStatus
-            isQuickSettingsOpen={isQuickSettingsOpen}
+            isControlCenterOpen={isControlCenterOpen}
             onOpenSearch={onOpenSearch}
-            onToggleQuickSettings={onToggleQuickSettings}
+            onToggleControlCenter={onToggleControlCenter}
           />
 
           <MenuBarDateTime isWidgetsOpen={isWidgetsOpen} onToggleWidgets={onToggleWidgets} />

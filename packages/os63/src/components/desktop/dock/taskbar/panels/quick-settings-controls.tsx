@@ -1,11 +1,12 @@
 import { Icons } from '@atom63/icons/icons'
 import { Slider } from '@atom63/ui-react'
-import { memo, type ReactNode, useCallback, useEffect, useState } from 'react'
+import { memo, type ReactNode, useCallback } from 'react'
 import { cn } from '../../../../../core/cn'
 import {
   QUICK_SETTINGS_MIN_BRIGHTNESS,
   useQuickSettingsStore,
 } from '../../../../../stores/quick-settings-store'
+import { useBattery } from '../../../../../core/hooks/use-battery'
 import { AssetPreloader } from '../../../../asset-preloader'
 import { QUICK_SETTINGS_SECTION_CLASS } from './quick-settings-actions'
 
@@ -43,6 +44,11 @@ export function QuickSettingsIconPreload() {
     <AssetPreloader>
       <Icons.wbSunny className="size-4" />
       <Icons.sunny className="size-4" />
+      <Icons.battery className="size-4" />
+      <Icons.batteryCharging className="size-4" />
+      <Icons.maximize className="size-4" />
+      <Icons.appearance className="size-4" />
+      <Icons.nightlight className="size-4" />
     </AssetPreloader>
   )
 }
@@ -122,72 +128,8 @@ function QuickSettingsBrightnessControlComponent() {
 
 export const QuickSettingsBrightnessControl = memo(QuickSettingsBrightnessControlComponent)
 
-interface BatteryStatus {
-  charging: boolean | null
-  level: number | null
-}
-
-interface QuickSettingsBatteryManager extends EventTarget {
-  charging: boolean
-  level: number
-}
-
-interface NavigatorWithBattery extends Navigator {
-  getBattery?: () => Promise<QuickSettingsBatteryManager>
-}
-
-function readBatteryStatus(battery: QuickSettingsBatteryManager): BatteryStatus {
-  return {
-    charging: battery.charging,
-    level: Math.round(battery.level * 100),
-  }
-}
-
 function QuickSettingsBatteryStatusComponent() {
-  const [batteryStatus, setBatteryStatus] = useState<BatteryStatus>({
-    charging: null,
-    level: null,
-  })
-
-  useEffect(() => {
-    if (!('getBattery' in navigator)) {
-      return
-    }
-
-    let batteryManager: QuickSettingsBatteryManager | null = null
-
-    const syncBattery = () => {
-      if (!batteryManager) {
-        return
-      }
-      setBatteryStatus(readBatteryStatus(batteryManager))
-    }
-
-    const navigatorWithBattery = navigator as NavigatorWithBattery
-    // `getBattery()` rejects in some browsers/contexts (e.g. insecure origins, or when
-    // the permission is denied). Swallow that explicitly: no battery means we simply
-    // keep the null status and render nothing.
-    navigatorWithBattery.getBattery?.().then(
-      battery => {
-        batteryManager = battery
-        syncBattery()
-        battery.addEventListener('levelchange', syncBattery)
-        battery.addEventListener('chargingchange', syncBattery)
-      },
-      () => {
-        // No battery info available — keep the null status (the control renders nothing).
-      }
-    )
-
-    return () => {
-      if (!batteryManager) {
-        return
-      }
-      batteryManager.removeEventListener('levelchange', syncBattery)
-      batteryManager.removeEventListener('chargingchange', syncBattery)
-    }
-  }, [])
-
+  const batteryStatus = useBattery()
   const level = batteryStatus.level
   const hasBattery = level !== null
   const charging = batteryStatus.charging === true

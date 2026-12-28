@@ -170,7 +170,6 @@ export function Taskbar({
           open={openLauncherFlyout === 'widgets'}
         />
         <QuickSettingsPanel
-          anchor="taskbar"
           onClose={() => closeLauncherFlyout?.()}
           open={openLauncherFlyout === 'quick-settings'}
         />

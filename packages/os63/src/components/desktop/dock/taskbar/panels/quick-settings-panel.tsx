@@ -1,5 +1,4 @@
 import { FlyoutPanel } from '../../../flyout-panel/flyout-panel'
-import { getLauncherFlyoutLayout } from './panel-layout'
 import {
   QuickSettingsResetDesktop,
   QuickSettingsSystemToggle,
@@ -11,20 +10,19 @@ import {
 } from './quick-settings-controls'
 import type { TaskbarPanelProps } from './types'
 
-export function QuickSettingsPanel({ anchor = 'taskbar', onClose, open }: TaskbarPanelProps) {
-  const layout = getLauncherFlyoutLayout(anchor)
-
+/** The panel over the end of the taskbar. The Mac has the Control Center. */
+export function QuickSettingsPanel({ onClose, open }: TaskbarPanelProps) {
   return (
     <FlyoutPanel
-      animation={layout.quickSettingsAnimation}
+      animation="slide"
       ariaLabel="Quick settings"
       backdropLabel="Close quick settings"
-      chromeInset={layout.chromeInset}
-      contentClassName={layout.quickSettingsContentClassName}
+      chromeInset="launcher-bottom"
+      contentClassName="me-3 mb-[calc(var(--os-launcher-height,3rem)+0.75rem)] w-[min(22rem,calc(100vw-2rem))] p-4"
       contentDataAttributes={{ 'data-taskbar-panel': 'quick-settings' }}
       contentSlot="os-quick-settings"
-      direction={layout.quickSettingsDirection}
-      layerClassName={layout.layerClassName}
+      direction="bottom"
+      layerClassName="items-end justify-end"
       onClose={onClose}
       open={open}
     >

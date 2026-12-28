@@ -130,7 +130,11 @@ export function FlyoutPanel({
   zLayer = '--z-layer-flyout',
 }: FlyoutPanelProps) {
   const effectiveDirection = getEffectiveDirection(direction, taskbarPosition)
-  const motionState = getMotionState(animation, effectiveDirection, edgeGap)
+  // The pieces of a floating panel fade by themselves, with variants of these names.
+  const motionState =
+    floating && animation === 'fade'
+      ? { animate: 'shown', exit: 'hidden', initial: 'hidden' }
+      : getMotionState(animation, effectiveDirection, edgeGap)
 
   return (
     <AnimatePresence>
