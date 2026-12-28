@@ -1,6 +1,7 @@
 import { createContext, type ReactNode, useContext, useMemo } from 'react'
 import type { DesktopFilesConfig } from './core/desktop-files'
 import type { DesktopItem } from './core/desktop-item-types'
+import type { SearchItem } from './core/search-items'
 import type { StripTone } from './core/image-tone'
 import { configureOs63Storage } from './core/storage'
 import type { AppDefinition } from './core/types'
@@ -40,6 +41,8 @@ export interface Os63Config {
   desktopAppId?: string
   /** The files on the desktop, and what can be done with them. */
   desktopFiles?: DesktopFilesConfig
+  /** What Spotlight can find besides the apps and their commands. Asked while it is open. */
+  getSearchItems?: () => SearchItem[]
   /** Which set of drawings the `realistic` icon theme shows. */
   iconStyle?: IconStyle
   iconTheme?: IconTheme
@@ -90,6 +93,7 @@ export function Os63Provider({ children, ...config }: Os63Config & { children: R
       config.defaultWidgetCatalogOrder,
       config.desktopAppId,
       config.desktopFiles,
+      config.getSearchItems,
       config.iconStyle,
       config.iconTheme,
       config.system,

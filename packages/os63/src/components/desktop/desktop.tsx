@@ -1,5 +1,3 @@
-import type { IconName } from '@atom63/icons/icons'
-import { isCommandAvailable, listAppCommands } from '@atom63/ui-react/desktop'
 import { UIProvider } from '@atom63/ui-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import type { CSSProperties } from 'react'
@@ -10,11 +8,8 @@ import { selectIsDesktopReady, useShellSession } from '../../stores/shell-sessio
 import { registerWidgets } from '../../widgets/registry'
 import {
   FocusedWindowShortcuts,
-  getRecentDocumentIcon,
-  getRecentDocumentLaunchProps,
   inferOsSystemId,
   type LaunchOriginRect,
-  resolveAppPreview,
   useFocusedWindowId,
   useFocusedWindowMenus,
   useOverviewWindowIds,
@@ -32,8 +27,6 @@ import {
 } from '../../windowing'
 import { TitleBar } from '../title-bar/index'
 import { AppsLauncher } from './apps'
-import type { CommandItem } from './command-palette'
-import { CommandPalette, useCommandPalette } from './command-palette'
 import { DesktopBrightnessOverlay } from './desktop-brightness-overlay'
 import { DesktopContextMenu } from './desktop-context-menu'
 import { DesktopGridDebug } from './desktop-grid-debug'
@@ -46,16 +39,16 @@ import { QuickSettingsIconPreload } from './dock/taskbar/panels/quick-settings-c
 import { useDockItemSize } from './dock/use-dock-size'
 import { DesktopItemsLayer } from './items'
 import { type LauncherFlyoutId, toggleLauncherFlyout } from './launcher-flyout'
+import { Spotlight, useSpotlight } from './spotlight'
 import { useDesktopMenus } from './use-desktop-menus'
 import { WidgetDndProvider } from './widgets'
 
 export function Desktop() {
-  const { apps, widgets, theme, wallpaper, system, uiTheme, themeBehavior } = useOs63()
+  const { apps, widgets, wallpaper, system, uiTheme, themeBehavior } = useOs63()
   const osSystem = inferOsSystemId(system, uiTheme)
   const registerApp = useWindowManager(state => state.registerApp)
   const restoreWindowSession = useWindowManager(state => state.restoreWindowSession)
   const launchApp = useWindowManager(state => state.launchApp)
-  const toggleOverview = useWindowManager(state => state.toggleOverview)
   const adjustWindowsToViewport = useWindowManager(state => state.adjustWindowsToViewport)
   const offsetWindows = useWindowManager(state => state.offsetWindows)
   const getAllApps = useWindowManager(state => state.getAllApps)
@@ -79,12 +72,7 @@ export function Desktop() {
     }
   }, [widgets])
 
-  // Command palette
-  const {
-    isOpen: isCommandPaletteOpen,
-    close: closeCommandPalette,
-    open: openCommandPalette,
-  } = useCommandPalette()
+  const { isOpen: isSpotlightOpen, close: closeSpotlight, open: openSpotlight } = useSpotlight()
   const registeredApps = getAllApps()
   const listedApps = registeredApps.filter(app => !app.isHelper)
   const recentApps = useRecentApps()
@@ -125,16 +113,10 @@ export function Desktop() {
     if (openLauncherFlyout) {
       closeLauncherFlyout()
     }
-    if (isCommandPaletteOpen) {
-      closeCommandPalette()
+    if (isSpotlightOpen) {
+      closeSpotlight()
     }
-  }, [
-    closeCommandPalette,
-    closeLauncherFlyout,
-    isCommandPaletteOpen,
-    isOverviewOpen,
-    openLauncherFlyout,
-  ])
+  }, [closeSpotlight, closeLauncherFlyout, isSpotlightOpen, isOverviewOpen, openLauncherFlyout])
   const launchAppFromCenter = useCallback(
     (appId: string, launchOrigin?: LaunchOriginRect) => {
       launchApp(appId, {}, { launchOrigin })
@@ -148,108 +130,6 @@ export function Desktop() {
   const isDesktopInFront = useFocusedWindowId() === null
   const appMenus = isDesktopInFront ? desktopMenus : windowMenus
   const isLocked = useShellSession(state => state.phase === 'locked')
-  const quickActions: CommandItem[] = useMemo(() => {
-    const actions: CommandItem[] = listAppCommands(appMenus)
-      .filter(isCommandAvailable)
-      .map(({ id, keys, label, path, run }) => ({
-        id: `app-command-${[...path, id].join('-')}`,
-        type: 'action',
-        title: label,
-        subtitle: path.join(' › '),
-        icon: 'appWindow',
-        keys,
-        action: () => {
-          closeCommandPalette()
-          run?.()
-        },
-      }))
-    for (const document of recentDocuments) {
-      const app = registeredApps.find(registeredApp => registeredApp.id === document.appId)
-      const launchProps = getRecentDocumentLaunchProps(document)
-      const preview = resolveAppPreview(app, launchProps)
-      actions.push({
-        id: `recent-document-${document.id}`,
-        type: 'recent',
-        title: preview.title,
-        subtitle: preview.subtitle ?? 'Recent document',
-        icon: getRecentDocumentIcon(document),
-        action: () => {
-          launchApp(document.appId, launchProps)
-          closeCommandPalette()
-        },
-        intent: app?.prefetch,
-        keywords: [
-          'recent',
-          'document',
-          document.kind,
-          preview.title,
-          document.title,
-          document.url,
-        ],
-      })
-    }
-
-    for (const app of recentApps) {
-      const registeredApp = registeredApps.find(entry => entry.id === app.appId)
-      // Every registered app already appears in the palette's app list, so a bare
-      // "recent app" entry would duplicate it (e.g. two "Slides" rows). Skip recents
-      // that map to a registered app; recent *documents* above stay because they
-      // deep-link to a specific file/deck rather than just relaunching the app.
-      if (registeredApp) {
-        continue
-      }
-      const preview = resolveAppPreview(undefined)
-      actions.push({
-        id: `recent-app-${app.appId}`,
-        type: 'recent',
-        title: preview.title,
-        subtitle: preview.subtitle ?? 'Recent app',
-        icon: (typeof app.icon === 'string' ? app.icon : 'appWindow') as IconName,
-        action: () => {
-          launchApp(app.appId)
-          closeCommandPalette()
-        },
-        keywords: ['recent', 'app', preview.title, app.name],
-      })
-    }
-
-    if (theme) {
-      actions.push({
-        id: 'toggle-theme',
-        type: 'action',
-        title: `Switch to ${theme.theme === 'dark' ? 'Light' : 'Dark'} Mode`,
-        subtitle: 'Change theme',
-        icon: theme.theme === 'dark' ? 'sunDuotone' : 'moonDuotone',
-        action: () => {
-          theme.setTheme(theme.theme === 'dark' ? 'light' : 'dark')
-          closeCommandPalette()
-        },
-        keywords: ['theme', 'dark', 'light', 'mode', 'appearance'],
-      })
-    }
-    actions.push({
-      id: 'window-overview',
-      type: 'action',
-      title: 'Window Overview',
-      subtitle: 'Show open windows',
-      icon: 'layoutGrid',
-      action: () => {
-        toggleOverview()
-        closeCommandPalette()
-      },
-      keywords: ['overview', 'expose', 'mission control', 'windows'],
-    })
-    return actions
-  }, [
-    appMenus,
-    recentDocuments,
-    recentApps,
-    theme,
-    toggleOverview,
-    closeCommandPalette,
-    registeredApps,
-    launchApp,
-  ])
 
   // Initialize desktop items from provider defaults
   const { defaultDesktopItems } = useOs63()
@@ -398,7 +278,7 @@ export function Desktop() {
               <TitleBar
                 isWidgetsOpen={openLauncherFlyout === 'widgets'}
                 isQuickSettingsOpen={openLauncherFlyout === 'quick-settings'}
-                onOpenSearch={openCommandPalette}
+                onOpenSearch={openSpotlight}
                 onToggleWidgets={() => toggleLauncherFlyoutPanel('widgets')}
                 onToggleQuickSettings={() => toggleLauncherFlyoutPanel('quick-settings')}
               />
@@ -465,19 +345,11 @@ export function Desktop() {
           />
         </DockShelf>
 
-        <CommandPalette
-          actions={quickActions}
-          apps={listedApps.map(app => ({
-            id: app.id,
-            name: app.name,
-            icon: (typeof app.icon === 'string' ? app.icon : 'layoutGrid') as IconName,
-            onIntent: app.prefetch,
-            onClick: () => {
-              launchApp(app.id)
-            },
-          }))}
-          isOpen={isCommandPaletteOpen}
-          onClose={closeCommandPalette}
+        <Spotlight
+          isMac={isMacShell}
+          isOpen={isSpotlightOpen}
+          menus={appMenus}
+          onClose={closeSpotlight}
         />
         <WindowOverview />
         <WindowSwitcher />

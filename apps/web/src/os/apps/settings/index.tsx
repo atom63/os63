@@ -18,7 +18,9 @@ import { Atom63Section } from './appearance/atom63-section'
 import { WallpaperSelector } from './appearance/wallpaper'
 import { DockSection } from './dock-section'
 import { LocationSection } from './location-section'
-import { SETTINGS_SECTIONS, type SettingsSectionId, SettingsSidebar } from './settings-sidebar'
+import { useRequestedSection } from './open-settings'
+import { SETTINGS_SECTIONS, type SettingsSectionId } from './settings-sections'
+import { SettingsSidebar } from './settings-sidebar'
 
 /** Narrower than this, the list and the page do not fit side by side. */
 const TWO_COLUMN_WIDTH = 560
@@ -68,6 +70,13 @@ export function SettingsApp({ windowId }: SettingsAppProps) {
     setCanSlide(true)
     if (id !== section) scrollRef.current?.scrollTo({ top: 0 })
   }
+
+  const requested = useRequestedSection(state => state.section)
+  useEffect(() => {
+    if (!requested) return
+    goTo(requested)
+    useRequestedSection.setState({ section: null })
+  })
 
   const canUndo = usePersonalizationStore(state => state.undoStack.length > 0)
   const canRedo = usePersonalizationStore(state => state.redoStack.length > 0)

@@ -202,6 +202,12 @@ export function FileRowIcon({ isOnAccent, item }: { isOnAccent?: boolean; item: 
   }
   const Icon = Icons[resolveItemIcon(item)]
   return (
-    <Icon aria-hidden className={isOnAccent ? undefined : 'text-(--a63-text-accent)'} size={20} />
+    <Icon
+      aria-hidden
+      className={
+        isOnAccent ? undefined : 'text-(--a63-text-accent) in-data-highlighted:text-current'
+      }
+      size={20}
+    />
   )
 }

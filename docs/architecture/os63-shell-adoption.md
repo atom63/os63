@@ -33,7 +33,7 @@ App definitions are split into lightweight metadata and component bindings.
 - `apps/web/src/config/apps.ts`
 
 This keeps app metadata cheap to scan and lets app components lazy-load behind a
-stable registry shape. Intent points such as dock hover/focus and command palette
+stable registry shape. Intent points such as dock hover/focus and Spotlight
 focus can prefetch app chunks without pulling the whole app tree into the shell.
 
 The metadata layer also exposes app identity helpers:
@@ -122,7 +122,7 @@ The window manager tracks recent apps and recent documents.
 - `packages/os63/src/windowing/core/recent-documents.ts`
 
 Recent apps are reconstructed from registered app metadata. Recent documents keep
-only document launch data, not app-local data objects. Command palette and dock
+only document launch data, not app-local data objects. Spotlight and dock
 menus consume these entries through package helpers.
 
 Recents now persist through `localStorage`, with dates restored as `Date`
@@ -173,7 +173,7 @@ OS63 now has package-level primitives for window overview and keyboard switching
 - `packages/os63/src/windowing/components/window/window-switcher.tsx`
 - `packages/os63/src/windowing/components/window/hooks/use-window-keyboard.ts`
 
-Overview is reachable through F3, the command palette, and package window APIs.
+Overview is reachable through F3, Spotlight, and package window APIs.
 The switcher supports Cmd/Ctrl+Tab and same-app cycling with Cmd/Ctrl+Backquote.
 
 ### Window Drawer
@@ -273,7 +273,7 @@ Apps can now describe how their launch props should appear across OS surfaces.
 - `packages/os63/src/windowing/core/window-preview.ts`
 - `apps/web/src/config/apps.metadata.ts`
 - window manager launch and restore
-- window overview, switcher, dock window menus, and command palette recents
+- window overview, switcher, dock window menus, and Spotlight recents
 
 The app registry accepts a `preview` contract with optional title, subtitle,
 icon, and thumbnail resolvers. `resolveAppPreview()` and

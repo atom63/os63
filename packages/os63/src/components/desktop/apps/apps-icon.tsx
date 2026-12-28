@@ -1,5 +1,6 @@
 import { type IconName, Icons } from '@atom63/icons/icons'
 import { APP_ICON_ASSETS } from '../../../theme-assets'
+import { cn } from '../../../core/cn'
 import { useOs63 } from '../../../provider'
 import type { OsAppCenterBehavior } from '../../../windowing/core/os-theme'
 import { AppIconPlate } from '../items/icons/app-icon-plate'
@@ -9,7 +10,8 @@ import { getAppIconTheme } from '../items/icons/icon-themes'
 interface AppsIconProps {
   appId?: string
   iconName: IconName
-  variant: OsAppCenterBehavior['variant']
+  /** `search` fills the box it is in. */
+  variant: OsAppCenterBehavior['variant'] | 'search'
 }
 
 export function AppsIcon({ appId, iconName, variant }: AppsIconProps) {
@@ -36,7 +38,10 @@ export function AppsIcon({ appId, iconName, variant }: AppsIconProps) {
   }
 
   return (
-    <span className="block size-12 shrink-0" data-slot="os-app-center-app-icon">
+    <span
+      className={cn('block shrink-0', variant === 'search' ? 'size-full' : 'size-12')}
+      data-slot="os-app-center-app-icon"
+    >
       {hasRealisticAsset && appId ? (
         <AppIconRealistic appId={appId} className="size-full" />
       ) : (

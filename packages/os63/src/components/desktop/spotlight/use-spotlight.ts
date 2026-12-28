@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react'
 
 /**
- * Hook to manage command palette state and keyboard shortcuts
- * Listens for Cmd+K / Ctrl+K
+ * Whether Spotlight is open, and its shortcut
  */
-export function useCommandPalette() {
+export function useSpotlight() {
   const [isOpen, setIsOpen] = useState(false)
 
   useEffect(() => {

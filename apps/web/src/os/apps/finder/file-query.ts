@@ -1,22 +1,16 @@
+import { foldText, getSearchWords } from '@atom63/os63'
 import { VFS_TRASH_ID } from '@/services/vfs'
 import { type FileSystemItem, getFolderByPath } from './file-system'
 
-/** The same letters, whatever their case or accents. */
-const fold = (text: string) =>
-  text
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase()
-
 /** Every file and folder under a place whose name has the words, in any order. */
 export function searchFiles(query: string, path: string): FileSystemItem[] {
-  const words = fold(query).split(/\s+/).filter(Boolean)
+  const words = getSearchWords(query)
   if (words.length === 0) return []
   const found: FileSystemItem[] = []
   const visit = (items: readonly FileSystemItem[]) => {
     for (const item of items) {
       if (item.id === VFS_TRASH_ID) continue
-      const name = fold(item.name)
+      const name = foldText(item.name)
       if (words.every(word => name.includes(word))) found.push(item)
       visit(item.children ?? [])
     }
