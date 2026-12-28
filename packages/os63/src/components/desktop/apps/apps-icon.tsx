@@ -39,7 +39,7 @@ export function AppsIcon({ appId, iconName, variant }: AppsIconProps) {
 
   return (
     <span
-      className={cn('block shrink-0', variant === 'search' ? 'size-full' : 'size-12')}
+      className={cn('block shrink-0', variant === 'search' ? 'size-full' : 'size-14 sm:size-16')}
       data-slot="os-app-center-app-icon"
     >
       {hasRealisticAsset && appId ? (

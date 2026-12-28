@@ -328,7 +328,7 @@ export function Desktop() {
 
         <AppsLauncher
           apps={listedApps}
-          behavior={themeBehavior.appCenter}
+          variant={themeBehavior.appCenter.variant}
           isOpen={openLauncherFlyout === 'start-menu'}
           onClose={closeLauncherFlyout}
           onLaunchApp={launchAppFromCenter}
