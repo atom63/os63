@@ -1,3 +1,4 @@
+import { SelectionBox } from '@atom63/ui-react/desktop'
 import { FinderItemContextMenu } from './finder-context-menu'
 import { GridItem } from './finder-item'
 import type { FileViewProps } from './types'
@@ -13,7 +14,7 @@ export function FileGridView({
   renamingId,
   selectedIds: givenIds,
 }: FileViewProps) {
-  const { getItemProps, listProps, listRef, selectedIds } = useFileSelection({
+  const { getItemProps, listProps, listRef, selectedIds, selectionBox } = useFileSelection({
     items,
     layout: 'grid',
     onOpen,
@@ -26,7 +27,7 @@ export function FileGridView({
     <div
       {...listProps}
       aria-label="Files"
-      className="grid min-h-full grid-cols-[repeat(auto-fill,--spacing(32))] content-start justify-around gap-6 p-6"
+      className="relative grid min-h-full grid-cols-[repeat(auto-fill,--spacing(32))] content-start justify-around gap-6 p-6"
       ref={listRef}
     >
       {items.map(item => (
@@ -51,6 +52,7 @@ export function FileGridView({
           />
         </FinderItemContextMenu>
       ))}
+      <SelectionBox box={selectionBox} />
     </div>
   )
 }

@@ -1,0 +1,106 @@
+import { Button } from '@atom63/ui-react'
+import { Window } from '@atom63/ui-react/desktop'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { createContext, useContext, useState } from 'react'
+import { describe, expect, it, vi } from 'vitest'
+import { useWindowChromeSlots, WindowChrome, WindowChromeProvider } from './window-chrome'
+import { WindowSideColumn } from './window-side-column'
+import { WindowTitleBar } from './window-title-bar'
+
+const Place = createContext('nowhere')
+
+function App({ hasSidebar = true, isOpen }: { hasSidebar?: boolean; isOpen?: boolean }) {
+  const [count, setCount] = useState(0)
+  return (
+    <Place.Provider value="Documents">
+      <WindowChrome
+        isSidebarOpen={isOpen}
+        leading={<Button>Back</Button>}
+        sidebar={hasSidebar && <PlaceName />}
+        title="Documents folder"
+        tools={<Button onClick={() => setCount(count + 1)}>Pressed {count}</Button>}
+      />
+    </Place.Provider>
+  )
+}
+
+const PlaceName = () => <p>In {useContext(Place)}</p>
+
+function Frame({ children, onDragStart }: { children?: React.ReactNode; onDragStart: () => void }) {
+  const { setLeading, setSidebar, setTools, shape, slots } = useWindowChromeSlots()
+  return (
+    <Window active>
+      <WindowTitleBar
+        isClosable
+        isDraggable
+        isMaximizable
+        isMinimizable
+        leading={shape?.hasLeading && <div ref={setLeading} />}
+        onClose={vi.fn()}
+        onDragStart={onDragStart}
+        onMaximize={vi.fn()}
+        onMinimize={vi.fn()}
+        title={shape?.title ?? 'Finder'}
+      >
+        {shape?.hasTools && <div ref={setTools} />}
+      </WindowTitleBar>
+      {shape?.hasSidebar && <WindowSideColumn slotRef={setSidebar} windowId="w1" />}
+      <WindowChromeProvider value={slots}>{children}</WindowChromeProvider>
+    </Window>
+  )
+}
+
+describe('WindowChrome', () => {
+  it("puts the app's tools and places in the window, with the app's state and context", () => {
+    const onDragStart = vi.fn()
+    render(
+      <Frame onDragStart={onDragStart}>
+        <App />
+      </Frame>
+    )
+    const bar = document.querySelector('[data-slot="window-title-bar"]')
+    const tool = screen.getByRole('button', { name: 'Pressed 0' })
+    expect(bar).toContainElement(tool)
+    expect(bar).toContainElement(screen.getByRole('button', { name: 'Back' }))
+    expect(screen.getByRole('region', { name: 'Documents folder' })).toBeInTheDocument()
+    expect(document.querySelector('[data-slot="window-sidebar"]')).toHaveTextContent('In Documents')
+
+    fireEvent.mouseDown(tool)
+    fireEvent.click(tool)
+    expect(screen.getByRole('button', { name: 'Pressed 1' })).toBeInTheDocument()
+    expect(onDragStart).not.toHaveBeenCalled()
+  })
+
+  it('closes the column with the sidebar, and leaves a plain bar when the app goes', () => {
+    const { rerender } = render(
+      <Frame onDragStart={vi.fn()}>
+        <App hasSidebar={false} />
+      </Frame>
+    )
+    expect(document.querySelector('[data-slot="window-sidebar"]')).toBeNull()
+
+    rerender(
+      <Frame onDragStart={vi.fn()}>
+        <App isOpen={false} />
+      </Frame>
+    )
+    expect(document.querySelector('[data-slot="window-sidebar"]')).toBeNull()
+
+    rerender(<Frame onDragStart={vi.fn()} />)
+    expect(screen.queryByRole('button', { name: 'Back' })).toBeNull()
+    expect(screen.getByRole('region', { name: 'Finder' })).toBeInTheDocument()
+  })
+
+  it('resizes the column with the arrow keys, between its limits', () => {
+    render(
+      <Frame onDragStart={vi.fn()}>
+        <App />
+      </Frame>
+    )
+    const handle = screen.getByRole('separator', { name: 'Resize sidebar' })
+    fireEvent.keyDown(handle, { key: 'ArrowRight' })
+    expect(handle).toHaveAttribute('aria-valuenow', '224')
+    for (let press = 0; press < 20; press++) fireEvent.keyDown(handle, { key: 'ArrowLeft' })
+    expect(handle).toHaveAttribute('aria-valuenow', '160')
+  })
+})

@@ -1,3 +1,4 @@
+import { WindowBody } from '@atom63/ui-react/desktop'
 import { memo, type ReactNode, useEffect, useMemo, useRef } from 'react'
 import { cn } from '../../core/cn'
 import type { WindowState } from '../../core/types'
@@ -116,9 +117,9 @@ const WindowContentComponent = ({
 
   return (
     <WindowPerformanceContext.Provider value={performanceContext}>
-      <div
+      <WindowBody
         className={cn(
-          'relative z-0 flex min-h-0 flex-1 flex-col overflow-hidden',
+          'relative z-0 flex flex-col overflow-hidden!',
           isFocused
             ? '[background-color:var(--a63-surface-page)] [background-image:var(--a63-overlay-gloss),var(--a63-overlay-texture-image)] [background-blend-mode:normal,var(--a63-overlay-texture-blend)]'
             : '[background-color:color-mix(in_oklch,var(--a63-surface-page)_95%,transparent)] [background-image:var(--a63-overlay-gloss),var(--a63-overlay-texture-image)] [background-blend-mode:normal,var(--a63-overlay-texture-blend)]'
@@ -146,7 +147,7 @@ const WindowContentComponent = ({
             data-slot="window-content-shield"
           />
         )}
-      </div>
+      </WindowBody>
     </WindowPerformanceContext.Provider>
   )
 }

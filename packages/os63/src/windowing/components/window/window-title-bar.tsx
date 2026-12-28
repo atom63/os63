@@ -5,20 +5,28 @@ import { cn } from '../../core/cn'
 const DOUBLE_TAP_DELAY = 300 // ms between taps to count as double-tap
 
 interface WindowTitleBarProps {
+  /** The app's tools at the end of the bar. */
+  children?: React.ReactNode
   isClosable: boolean
   isDraggable: boolean
   isMaximizable: boolean
   isMinimizable: boolean
+  /** The app's tools before the title. */
+  leading?: React.ReactNode
   onClose: () => void
   onDragStart: (e: React.MouseEvent) => void
   onMaximize: () => void
   onMinimize: () => void
   onTouchStart?: (e: React.TouchEvent) => void
-  title: string
+  title: React.ReactNode
+  /** `toolbar` makes room for the app's tools. */
+  variant?: 'title' | 'toolbar'
 }
 
 /** The design system's title bar with this window manager's drag and double tap. */
 const WindowTitleBarComponent = ({
+  children,
+  leading,
   title,
   isClosable,
   isMinimizable,
@@ -29,6 +37,7 @@ const WindowTitleBarComponent = ({
   onMaximize,
   onDragStart,
   onTouchStart,
+  variant,
 }: WindowTitleBarProps) => {
   // Double-tap detection for mobile
   const lastTapRef = useRef<number>(0)
@@ -69,13 +78,17 @@ const WindowTitleBarComponent = ({
         'z-sticky relative',
         isDraggable && 'cursor-grab touch-none active:cursor-grabbing'
       )}
+      leading={leading}
       onClose={isClosable ? onClose : undefined}
       onMaximize={isMaximizable ? onMaximize : undefined}
       onMinimize={isMinimizable ? onMinimize : undefined}
       onMouseDown={handleMouseDown}
       onTouchStart={handleTouchStart}
       title={title}
-    />
+      variant={variant}
+    >
+      {children}
+    </DesktopTitleBar>
   )
 }
 
@@ -83,6 +96,9 @@ const WindowTitleBarComponent = ({
 export const WindowTitleBar = memo(WindowTitleBarComponent, (prevProps, nextProps) => {
   return (
     prevProps.title === nextProps.title &&
+    prevProps.variant === nextProps.variant &&
+    prevProps.leading === nextProps.leading &&
+    prevProps.children === nextProps.children &&
     prevProps.isClosable === nextProps.isClosable &&
     prevProps.isMinimizable === nextProps.isMinimizable &&
     prevProps.isMaximizable === nextProps.isMaximizable &&

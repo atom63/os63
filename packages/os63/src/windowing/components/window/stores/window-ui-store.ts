@@ -28,7 +28,7 @@ interface WindowUIActions {
   setWindowVariant: (windowId: string, variant: string) => void
 }
 
-const DEFAULT_SIDEBAR_WIDTH = 208 // 13rem = 208px
+export const DEFAULT_SIDEBAR_WIDTH = 208 // 13rem = 208px
 
 export const useWindowUIStore = create<WindowUIState & WindowUIActions>()(
   persist(

@@ -11,7 +11,7 @@ const SPLASH = `<div class="bg-background fixed inset-0 flex items-center justif
  */
 const SCRIPT = `(function(){var root=document.documentElement,look={};
 try{var mode=localStorage.getItem('theme')||'dark';if(mode==='system')mode=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';root.classList.add(mode);look=JSON.parse(localStorage.getItem('personalization-settings')).state}catch(e){}
-root.dataset.a63Theme=look.uiTheme||'modern';root.dataset.a63Surface=look.surface||'gray';
+root.dataset.a63Theme=look.uiTheme||'macos';root.dataset.a63Surface=look.surface||'gray';
 try{if(sessionStorage.getItem('os63-boot-flag')==='reboot'||!sessionStorage.getItem('os63-lock-session'))document.getElementById('boot-splash').hidden=false}catch(e){}})()`
 
 /** Puts the boot logo in the page itself, so it is on screen while the app downloads. */

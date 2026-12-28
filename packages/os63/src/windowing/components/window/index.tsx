@@ -27,6 +27,7 @@ export { WindowBanner } from './window-banner'
 
 // Core
 export { FocusedWindowShortcuts } from './focused-window-shortcuts'
+export { WindowChrome } from './window-chrome'
 export { WindowContent } from './window-content'
 export {
   WindowDialog,
@@ -52,7 +53,7 @@ export { WindowScrollArea } from './window-scroll-area'
 export { WindowSidebar } from './window-sidebar'
 // Sidebar
 export { SidebarCheckboxItem, SidebarItem, SidebarSection } from './window-sidebar-items'
-export { WindowSidebarToggle } from './window-sidebar-toggle'
+export { ToolbarSidebarButton, WindowSidebarToggle } from './window-sidebar-toggle'
 
 export { WindowStatusBar } from './window-status-bar'
 export { WindowSwitcher } from './window-switcher'

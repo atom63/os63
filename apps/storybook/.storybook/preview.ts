@@ -18,7 +18,7 @@ import './theme-previews.css'
 
 type ThemeMode = 'dark' | 'light'
 type OsSystem = 'macos' | 'windows'
-type ProductTheme = 'aqua' | 'default' | 'terminal' | 'retro'
+type ProductTheme = 'aqua' | 'default' | 'macos' | 'terminal' | 'retro'
 
 const primaryPalettes = BRAND_OPTIONS.map(option => option.id)
 const surfacePalettes = SURFACE_OPTIONS.map(option => option.id)
@@ -273,6 +273,7 @@ const preview: Preview = {
         icon: 'paintbrush',
         items: [
           { title: 'Default', value: 'default' },
+          { title: 'macOS', value: 'macos' },
           { title: 'Retro', value: 'retro' },
           { title: 'Aqua', value: 'aqua' },
           { title: 'Terminal', value: 'terminal' },
@@ -382,6 +383,7 @@ const preview: Preview = {
       const mode = context.globals.mode === 'light' ? 'light' : 'dark'
       const productTheme =
         context.globals.productTheme === 'aqua' ||
+        context.globals.productTheme === 'macos' ||
         context.globals.productTheme === 'terminal' ||
         context.globals.productTheme === 'retro'
           ? context.globals.productTheme

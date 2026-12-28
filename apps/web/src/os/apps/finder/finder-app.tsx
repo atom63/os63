@@ -5,10 +5,12 @@ import {
   useWindowMenu,
   useWindowScroll,
   useWindowUIStore,
+  WindowChrome,
   WindowDrawer,
   WindowDrawerContent,
   WindowDrawerFooter,
   WindowScrollArea,
+  WindowSidebar,
 } from '@/os/components/window'
 import {
   getEditMenuItems,
@@ -33,9 +35,10 @@ import {
   FileGridView,
   FileListView,
   FinderEmptyContextMenu,
+  FinderNavigation,
   FinderSidebar,
   FinderStatusBar,
-  FinderToolbar,
+  FinderViewTools,
   type NavigationState,
   type ViewMode,
 } from './components'
@@ -90,7 +93,6 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
   const isSidebarVisible = useWindowUIStore(state => state.sidebarStates[windowId] ?? true)
   const sidebarWidth = useWindowUIStore(state => state.sidebarWidths[windowId] ?? 208)
   const setSidebarState = useWindowUIStore(state => state.setSidebarState)
-  const setSidebarWidth = useWindowUIStore(state => state.setSidebarWidth)
 
   // Get current folder and its contents
   const currentPath = findPath(navigation)
@@ -200,7 +202,8 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
 
   // Auto-collapse sidebar based on window/viewport width
   useEffect(() => {
-    const container = containerRef.current
+    // The whole window: its own column would narrow the content and close itself.
+    const container = containerRef.current?.closest<HTMLElement>('[data-window-frame]')
     if (!container) {
       return
     }
@@ -400,36 +403,54 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
 
   return (
     <div className="relative flex h-full overflow-hidden" ref={containerRef}>
-      {/* Sidebar */}
-      <FinderSidebar
-        currentPath={currentPath}
-        isOverlay={isOverlay}
-        isVisible={isSidebarVisible}
-        onClose={handleCloseSidebar}
-        onNavigate={navigateTo}
-        onWidthChange={width => setSidebarWidth(windowId, width)}
-        width={sidebarWidth}
-        windowId={windowId}
+      <WindowChrome
+        leading={
+          <FinderNavigation
+            canGoBack={canGoBack}
+            canGoForward={canGoForward}
+            canGoUp={currentPath !== '/'}
+            isNarrow={isOverlay}
+            isSidebarVisible={isSidebarVisible}
+            onGoBack={handleGoBack}
+            onGoForward={handleGoForward}
+            onNavigateUp={handleNavigateUp}
+            onToggleSidebar={handleToggleSidebar}
+          />
+        }
+        isSidebarOpen={isSidebarVisible && !isOverlay}
+        sidebar={<FinderSidebar currentPath={currentPath} onNavigate={navigateTo} />}
+        title={currentPath === '/' ? 'Home' : currentFolder?.name}
+        tools={
+          <FinderViewTools
+            isInspectorVisible={isInspectorVisible}
+            isNarrow={isOverlay}
+            onToggleInspector={handleToggleInspector}
+            onViewModeChange={setViewMode}
+            viewMode={viewMode}
+          />
+        }
       />
+
+      {/* A narrow window has no room for a column, so the places slide over the files. */}
+      {isOverlay && (
+        <WindowSidebar
+          isOverlay
+          isVisible={isSidebarVisible}
+          onClose={handleCloseSidebar}
+          width={sidebarWidth}
+        >
+          <FinderSidebar
+            currentPath={currentPath}
+            onNavigate={path => {
+              navigateTo(path)
+              handleCloseSidebar()
+            }}
+          />
+        </WindowSidebar>
+      )}
 
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Fixed Toolbar */}
-        <FinderToolbar
-          canGoBack={canGoBack}
-          canGoForward={canGoForward}
-          currentPath={currentPath}
-          isInspectorVisible={isInspectorVisible}
-          isSidebarVisible={isSidebarVisible}
-          onGoBack={handleGoBack}
-          onGoForward={handleGoForward}
-          onNavigateUp={handleNavigateUp}
-          onToggleInspector={handleToggleInspector}
-          onToggleSidebar={handleToggleSidebar}
-          onViewModeChange={setViewMode}
-          viewMode={viewMode}
-        />
-
         {/* Scrollable Content */}
         <WindowScrollArea
           // The content is at least as tall as the pane, so the list of files can fill it.

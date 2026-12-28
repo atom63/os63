@@ -1,9 +1,5 @@
-import {
-  Window as DesktopWindow,
-  WindowMenubar,
-  WindowTitleBar as DesktopTitleBar,
-} from '@atom63/ui-react/desktop'
-import { motion, useReducedMotion } from 'motion/react'
+import { Window as DesktopWindow, WindowMenubar } from '@atom63/ui-react/desktop'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import {
   memo,
   Suspense,
@@ -27,9 +23,11 @@ import { ErrorBoundary } from '../error-boundary'
 import { useDragResize } from './hooks/use-drag-resize'
 import type { WindowOverviewLayout } from './hooks/use-window-overview-layout'
 import { useWindowManager } from './stores/window-manager'
+import { useWindowChromeSlots, WindowChromeProvider } from './window-chrome'
 import { WindowContent } from './window-content'
 import { WindowOverviewHitTarget } from './window-overview-hit-target'
 import { WindowResizeHandles } from './window-resize-handles'
+import { WindowSideColumn } from './window-side-column'
 import { WindowSnapPreview } from './window-snap-preview'
 import { WindowTitleBar } from './window-title-bar'
 
@@ -153,6 +151,15 @@ const WindowFrameComponent = ({
     win.size.height,
     win.size.width,
   ])
+  const { setLeading, setSidebar, setTools, shape, slots } = useWindowChromeSlots()
+  const leading = useMemo(
+    () => (shape?.hasLeading ? <div className="contents" ref={setLeading} /> : undefined),
+    [setLeading, shape?.hasLeading]
+  )
+  const tools = useMemo(
+    () => (shape?.hasTools ? <div className="contents" ref={setTools} /> : undefined),
+    [setTools, shape?.hasTools]
+  )
   const appProps = useMemo(
     () =>
       win.metadata.appProps && typeof win.metadata.appProps === 'object'
@@ -222,6 +229,21 @@ const WindowFrameComponent = ({
   useEffect(() => {
     if (!isInOverview) {
       setIsOverviewHovered(false)
+    }
+  }, [isInOverview])
+
+  // An inert window gives up the focus. It gets it back when it is still in front after the overview.
+  const isInFrontRef = useRef(isFocused)
+  isInFrontRef.current = isFocused
+  useLayoutEffect(() => {
+    if (!isInOverview) return
+    const focused = document.activeElement
+    if (!(focused instanceof HTMLElement) || !windowRef.current?.contains(focused)) return
+    return () => {
+      requestAnimationFrame(() => {
+        const isFree = document.activeElement === document.body
+        if (isInFrontRef.current && isFree) focused.focus({ preventScroll: true })
+      })
     }
   }, [isInOverview])
 
@@ -334,25 +356,37 @@ const WindowFrameComponent = ({
             active={isInOverview || isFocused}
             // Lifted to the theme's drag elevation while it moves.
             className={cn('h-full w-full', isDragging && '[box-shadow:var(--a63-elevation-4)]!')}
+            // The overview shows the window as it is, for looking at only.
+            inert={isInOverview}
             maximized={isMaximized && !isInOverview}
           >
-            {isInOverview ? (
-              <DesktopTitleBar title={win.title} />
-            ) : (
-              <WindowTitleBar
-                isClosable={win.isClosable}
-                isDraggable={win.isDraggable}
-                isMaximizable={win.isMaximizable}
-                isMinimizable={win.isMinimizable}
-                onClose={onClose}
-                onDragStart={handleMouseDownDrag}
-                onMaximize={onMaximize}
-                onMinimize={onMinimize}
-                onTouchStart={handleTouchStartDrag}
-                title={win.title}
-              />
-            )}
+            <WindowTitleBar
+              isClosable={win.isClosable}
+              isDraggable={win.isDraggable}
+              isMaximizable={win.isMaximizable}
+              isMinimizable={win.isMinimizable}
+              leading={leading}
+              onClose={onClose}
+              onDragStart={handleMouseDownDrag}
+              onMaximize={onMaximize}
+              onMinimize={onMinimize}
+              onTouchStart={handleTouchStartDrag}
+              title={shape?.title ?? win.title}
+              variant={leading || tools ? 'toolbar' : 'title'}
+            >
+              {tools}
+            </WindowTitleBar>
             <WindowMenubar menus={win.menus} />
+            <AnimatePresence>
+              {shape?.hasSidebar && (
+                <WindowSideColumn
+                  isAnimated={shape.isChange}
+                  key="sidebar"
+                  slotRef={setSidebar}
+                  windowId={win.id}
+                />
+              )}
+            </AnimatePresence>
 
             <WindowContent
               isDragging={isDragging}
@@ -361,9 +395,11 @@ const WindowFrameComponent = ({
               isResizing={isResizing}
               windowState={win.state}
             >
-              <ErrorBoundary level="app">
-                <Suspense fallback={null}>{windowContent}</Suspense>
-              </ErrorBoundary>
+              <WindowChromeProvider value={slots}>
+                <ErrorBoundary level="app">
+                  <Suspense fallback={null}>{windowContent}</Suspense>
+                </ErrorBoundary>
+              </WindowChromeProvider>
             </WindowContent>
           </DesktopWindow>
         </motion.div>

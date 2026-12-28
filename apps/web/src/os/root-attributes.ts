@@ -20,7 +20,7 @@ export function applyOs63RootAttributes(state: Os63RootAttributeState) {
   document.documentElement.dataset.os63System = inferOsSystemId(state.osSystem, state.uiTheme)
   document.documentElement.dataset.os63UiTheme = isOsThemeId(state.uiTheme)
     ? state.uiTheme
-    : 'modern'
+    : 'macos'
   document.documentElement.dataset.os63ColorScheme = state.colorScheme
   document.documentElement.dataset.os63IconTheme = state.iconTheme
   document.documentElement.dataset.os63Wallpaper = state.wallpaper === 'none' ? 'none' : 'image'

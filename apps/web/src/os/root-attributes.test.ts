@@ -42,6 +42,6 @@ describe('applyOs63RootAttributes', () => {
     })
 
     expect(document.documentElement.dataset.os63System).toBe('macos')
-    expect(document.documentElement.dataset.os63UiTheme).toBe('modern')
+    expect(document.documentElement.dataset.os63UiTheme).toBe('macos')
   })
 })

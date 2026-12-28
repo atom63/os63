@@ -343,9 +343,9 @@ export function Desktop() {
       data-dock-presence={themeBehavior.dockPresence}
       data-launcher-variant={themeBehavior.launcher.variant}
       data-os63-system={osSystem}
-      data-os63-ui-theme={uiTheme ?? 'modern'}
+      data-os63-ui-theme={uiTheme ?? 'macos'}
       data-os-system={osSystem}
-      data-os-theme={uiTheme ?? 'modern'}
+      data-os-theme={uiTheme ?? 'macos'}
       data-overview-open={isOverviewOpen ? '' : undefined}
       data-slot="desktop-root"
       data-titlebar-density={themeBehavior.titleBarDensity}

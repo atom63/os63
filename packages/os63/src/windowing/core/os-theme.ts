@@ -1,5 +1,5 @@
 export type OsSystemId = 'macos' | 'windows'
-export type OsThemeId = 'modern' | 'aqua' | 'retro' | 'terminal'
+export type OsThemeId = 'macos' | 'modern' | 'aqua' | 'retro' | 'terminal'
 
 export interface OsLauncherBehavior {
   clickRunningApp: 'focus-or-minimize' | 'focus-window'
@@ -145,6 +145,17 @@ export const OS_SYSTEM_IDS = Object.keys(OS_SYSTEM_REGISTRY) as OsSystemId[]
 export const OS_SYSTEM_OPTIONS = OS_SYSTEM_IDS.map(id => OS_SYSTEM_REGISTRY[id])
 
 export const OS_THEME_REGISTRY = {
+  macos: {
+    id: 'macos',
+    name: 'macOS',
+    description: "Today's macOS: glass menus, soft window shadows and quiet grey controls.",
+    defaults: {
+      fontFamily: 'theme',
+      minSurfaceTint: 0,
+      iconTheme: 'realistic',
+      radiusScale: 'theme',
+    },
+  },
   modern: {
     id: 'modern',
     name: 'Modern',
@@ -202,7 +213,7 @@ export function isOsSystemId(system: string | undefined): system is OsSystemId {
 }
 
 export function isOsThemeId(theme: string | undefined): theme is OsThemeId {
-  return theme === 'modern' || theme === 'aqua' || theme === 'retro' || theme === 'terminal'
+  return theme !== undefined && Object.hasOwn(OS_THEME_REGISTRY, theme)
 }
 
 export function inferOsSystemId(
@@ -235,7 +246,7 @@ export function getOsSystemBehavior(
 }
 
 export function getOsTheme(theme: string | undefined): OsThemeDefinition {
-  return isOsThemeId(theme) ? OS_THEME_REGISTRY[theme] : OS_THEME_REGISTRY.modern
+  return isOsThemeId(theme) ? OS_THEME_REGISTRY[theme] : OS_THEME_REGISTRY.macos
 }
 
 export function getOsThemeBehavior(theme: string | undefined): OsThemeBehavior {

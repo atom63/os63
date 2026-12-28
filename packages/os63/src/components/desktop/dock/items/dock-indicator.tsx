@@ -2,6 +2,7 @@ import { MOTION_SPRING } from '@atom63/styles/motion'
 import { AnimatePresence, motion } from 'motion/react'
 import { memo } from 'react'
 import { cn } from '../../../../core/cn'
+import { useOs63 } from '../../../../provider'
 
 interface DockIndicatorProps {
   isFocused: boolean
@@ -10,11 +11,14 @@ interface DockIndicatorProps {
 }
 
 function DockIndicatorComponent({ isRunning, isMinimized, isFocused }: DockIndicatorProps) {
+  const { themeBehavior } = useOs63()
   if (!isRunning) {
     return null
   }
 
-  const isActive = isFocused && !isMinimized
+  // A taskbar marks the app in front; a Dock only says which apps are open.
+  const isTaskbar = themeBehavior.launcher.variant === 'taskbar'
+  const isActive = isTaskbar && isFocused && !isMinimized
 
   return (
     <div
@@ -31,7 +35,14 @@ function DockIndicatorComponent({ isRunning, isMinimized, isFocused }: DockIndic
             scale: 1,
             transition: MOTION_SPRING.springy,
           }}
-          className={cn('h-1 rounded-full', isActive ? 'bg-primary' : 'bg-muted-foreground/30')}
+          className={cn(
+            'h-1 rounded-full',
+            isActive
+              ? 'bg-primary'
+              : isTaskbar
+                ? 'text-muted-foreground/30 bg-current'
+                : 'text-foreground/80 bg-current'
+          )}
           data-active={isActive ? '' : undefined}
           data-slot="os-launcher-indicator"
           exit={{

@@ -19,7 +19,7 @@ import { RADIUS_SCALES, ThemedWidgetTokenStyles, themeRadiusScale } from './widg
  * CONTENT survive every size and state. Use this one for chrome.
  */
 
-const THEMES = ['modern', 'aqua', 'retro', 'terminal'] as const
+const THEMES = ['macos', 'modern', 'aqua', 'retro', 'terminal'] as const
 const MODES = ['dark', 'light'] as const
 const SIZES = ['small', 'medium', 'large'] as const
 
