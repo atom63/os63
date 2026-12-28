@@ -1,8 +1,8 @@
 import { closeWindowCommand } from '@/os/apps/common'
+import { NarrowPage } from '@/os/apps/common/narrow-page'
 import { useIsNarrowWindow } from '@/os/apps/common/use-is-narrow-window'
 import { usePersonalizationStore } from '@/stores/personalization-store'
 import { Icons } from '@atom63/icons/icons'
-import { cn } from '@atom63/os63/windowing'
 import {
   useWindowManager,
   useWindowMenu,
@@ -11,7 +11,6 @@ import {
   WindowScrollArea,
 } from '@atom63/os63/windowing/components'
 import { platformCommands, ToolbarButton, Toolbar } from '@atom63/ui-react'
-import { motion, useReducedMotion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { AboutSection } from './about-section'
 import { AppearanceSection } from './appearance/appearance-section'
@@ -46,7 +45,6 @@ export function SettingsApp({ windowId }: SettingsAppProps) {
   const isNarrow = useIsNarrowWindow(containerRef, TWO_COLUMN_WIDTH)
   // Beside the list a page is always open, and stays so when the window gets narrower.
   if (isNarrow === false && !isPageOpen) setIsPageOpen(true)
-  const prefersReducedMotion = useReducedMotion()
   const isFocused = useWindowManager(state => state.focusedWindowId === windowId)
   const scrollRef = useWindowScroll<HTMLDivElement>(windowId, isFocused)
 
@@ -132,28 +130,13 @@ export function SettingsApp({ windowId }: SettingsAppProps) {
           <SettingsSidebar isPage onSelect={goTo} section={section} />
         </div>
       )}
-      {/* In a narrow window the page slides over the list, and back out the way it came. It is one
-          element in both layouts, so a resize keeps what is typed and where it was scrolled to. */}
-      <motion.div
-        animate={{ x: isList ? '100%' : 0 }}
-        className={cn(
-          'bg-background flex min-w-0 flex-col',
-          isNarrow ? 'absolute inset-0 z-10' : 'flex-1'
-        )}
-        inert={isList}
-        initial={false}
-        transition={
-          canSlide && isNarrow && !prefersReducedMotion
-            ? { type: 'spring', damping: 30, stiffness: 300 }
-            : { duration: 0 }
-        }
-      >
+      <NarrowPage canSlide={canSlide} isNarrow={isNarrow === true} isOpen={isPageOpen}>
         <WindowScrollArea viewportRef={scrollRef}>
           <div className="gap-section p-inset mx-auto flex max-w-2xl flex-col">
             <Page />
           </div>
         </WindowScrollArea>
-      </motion.div>
+      </NarrowPage>
     </div>
   )
 }

@@ -1,5 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useNotesStore } from './notes-store'
+import { getNoteSummary, getNoteText, isPlainNote, toNoteDoc } from './note-doc'
+import { selectStickyNote, useNotesStore } from './notes-store'
+
+const store = () => useNotesStore.getState()
+const texts = () => store().notes.map(note => getNoteText(note.doc))
+const load = () => useNotesStore.setState({ notes: store().loadFromStorage(), selectedId: null })
+const write = (text: string) => {
+  const id = store().create()
+  store().update(id, toNoteDoc(text))
+  return id
+}
 
 // jsdom provides globalThis.localStorage as a stub object without setItem/getItem.
 // Replace it with an in-memory implementation so storage helpers work in tests.
@@ -41,66 +51,137 @@ describe('notes store', () => {
     vi.unstubAllGlobals()
   })
 
-  it('creates a note, selects it, and persists', () => {
-    const id = useNotesStore.getState().create()
-    const { notes, selectedId } = useNotesStore.getState()
-    expect(notes).toHaveLength(1)
-    expect(notes[0].id).toBe(id)
-    expect(selectedId).toBe(id)
-    expect(localStorage.getItem('os63:notes:v1')).toContain(id)
+  it('creates a note, selects it, and keeps it for the next visit', () => {
+    const id = write('Hello\nWorld')
+    expect(store().selectedId).toBe(id)
+    load()
+    expect(texts()).toEqual(['Hello\nWorld'])
   })
 
-  it('updates fields and bumps updatedAt without dropping the note', () => {
-    const id = useNotesStore.getState().create()
-    const before = useNotesStore.getState().notes[0].updatedAt
-    useNotesStore.getState().update(id, { title: 'Hello', body: 'World' })
-    const note = useNotesStore.getState().notes.find(n => n.id === id)
-    expect(note?.title).toBe('Hello')
-    expect(note?.body).toBe('World')
-    expect(note?.updatedAt).toBeGreaterThanOrEqual(before)
-  })
-
-  it('keeps the canonical array sorted by updatedAt desc', () => {
-    // Fake timers make updatedAt strictly increase so the sort is deterministic
-    // even when the operations would otherwise land in the same millisecond.
+  it('puts the note edited last first', () => {
     vi.useFakeTimers()
     try {
       vi.setSystemTime(1000)
-      const a = useNotesStore.getState().create()
+      const first = write('first')
       vi.setSystemTime(2000)
-      const b = useNotesStore.getState().create()
+      write('second')
       vi.setSystemTime(3000)
-      useNotesStore.getState().update(a, { body: 'newer' })
-      expect(useNotesStore.getState().notes[0].id).toBe(a)
-      expect(useNotesStore.getState().notes[1].id).toBe(b)
+      store().update(first, toNoteDoc('first again'))
+      expect(texts()).toEqual(['first again', 'second'])
     } finally {
       vi.useRealTimers()
     }
   })
 
-  it('stores the title verbatim while typing (no mid-edit normalization)', () => {
-    const id = useNotesStore.getState().create()
-    useNotesStore.getState().update(id, { title: '' })
-    // Blank titles are normalized on blur in the component, not in the store,
-    // so the controlled input is never fought mid-edit.
-    expect(useNotesStore.getState().notes[0].title).toBe('')
+  it('brings back a deleted note as it was, until it is erased', () => {
+    const id = write('Keep me')
+    store().trash(id)
+    load()
+    expect(store().notes[0].deletedAt).toBeTypeOf('number')
+    store().restore(id)
+    expect(store().notes[0].deletedAt).toBeUndefined()
+    expect(texts()).toEqual(['Keep me'])
+    store().trash(id)
+    store().erase(id)
+    expect(store().notes).toEqual([])
   })
 
-  it('removes a note and reselects the new first note', () => {
-    const a = useNotesStore.getState().create()
-    const b = useNotesStore.getState().create()
-    useNotesStore.getState().select(b)
-    useNotesStore.getState().remove(b)
-    expect(useNotesStore.getState().notes.find(n => n.id === b)).toBeUndefined()
-    expect(useNotesStore.getState().selectedId).toBe(a)
+  it('shows a note in the folder it is in', () => {
+    const kept = write('Kept')
+    const deleted = write('Deleted')
+    store().trash(deleted)
+    store().showFolder(true)
+    expect(store()).toMatchObject({ isDeletedShown: true, selectedId: deleted })
+    store().select(kept)
+    expect(store().isDeletedShown).toBe(false)
   })
 
-  it('migrates notes from the legacy os63-notes-v1 key', () => {
-    const legacy = [{ id: 'old-1', title: 'Legacy', body: 'kept', createdAt: 1, updatedAt: 2 }]
-    localStorage.setItem('os63-notes-v1', JSON.stringify(legacy))
-    useNotesStore.setState({ notes: useNotesStore.getState().loadFromStorage(), selectedId: null })
-    const notes = useNotesStore.getState().notes
-    expect(notes).toHaveLength(1)
-    expect(notes[0].id).toBe('old-1')
+  it('drops a new note that was left without a word, and no other', () => {
+    const written = write('Words')
+    store().create()
+    store().select(written)
+    expect(texts()).toEqual(['Words'])
+    store().create()
+    store().create()
+    expect(store().notes).toHaveLength(2)
+  })
+
+  describe('coming from the notes with a title and plain text', () => {
+    const old = (patch: object) => ({
+      body: 'one\n\ntwo',
+      createdAt: 1,
+      id: 'old',
+      title: 'Title',
+      updatedAt: 2,
+      ...patch,
+    })
+
+    it.each(['os63:notes:v1', 'os63-notes-v1'])('keeps every word saved under %s', key => {
+      localStorage.setItem(
+        key,
+        JSON.stringify([
+          old({}),
+          old({ id: 'untitled', title: 'Untitled', updatedAt: 1 }),
+          old({ body: '', id: 'bare', updatedAt: 0 }),
+        ])
+      )
+      load()
+      expect(store().notes.map(note => note.id)).toEqual(['old', 'untitled', 'bare'])
+      expect(texts()).toEqual(['Title\none\n\ntwo', 'one\n\ntwo', 'Title'])
+      expect(store().notes[0]).toMatchObject({ createdAt: 1, updatedAt: 2 })
+    })
+
+    it('reads them once, and leaves them where they were', () => {
+      const saved = JSON.stringify([old({})])
+      localStorage.setItem('os63:notes:v1', saved)
+      load()
+      store().trash('old')
+      store().erase('old')
+      load()
+      expect(store().notes).toEqual([])
+      expect(localStorage.getItem('os63:notes:v1')).toBe(saved)
+    })
+  })
+
+  describe('the Sticky Note widget', () => {
+    it('keeps what was on the widget, as a note', () => {
+      localStorage.setItem('atom63-sticky-notes', JSON.stringify({ default: 'Buy milk' }))
+      load()
+      expect(getNoteText(selectStickyNote(store())?.doc ?? toNoteDoc(''))).toBe('Buy milk')
+    })
+
+    it('writes one note, and starts another once that one is deleted', () => {
+      store().writeSticky('Buy')
+      store().writeSticky('Buy milk')
+      expect(texts()).toEqual(['Buy milk'])
+      const id = store().notes[0].id
+      store().trash(id)
+      expect(selectStickyNote(store())).toBeUndefined()
+      store().writeSticky('Call')
+      store().restore(id)
+      expect(getNoteText(selectStickyNote(store())?.doc ?? toNoteDoc(''))).toBe('Call')
+      store().writeSticky('')
+      expect(texts()).toEqual(['Buy milk'])
+    })
+  })
+
+  it('reads the title and the text out of a formatted note', () => {
+    const text = (value: string, ...marks: string[]) => ({
+      marks: marks.map(type => ({ type })),
+      text: value,
+      type: 'text',
+    })
+    const item = { type: 'taskItem', content: [{ type: 'paragraph', content: [text('Eggs')] }] }
+    const doc = {
+      type: 'doc' as const,
+      content: [
+        { type: 'paragraph' },
+        { type: 'heading', content: [text('Shopping '), text('list', 'bold')] },
+        { type: 'taskList', content: [item, item] },
+      ],
+    }
+    expect(getNoteSummary(doc)).toEqual({ preview: 'Eggs Eggs', title: 'Shopping list' })
+    expect(isPlainNote(doc)).toBe(false)
+    expect(isPlainNote(toNoteDoc('a\n\nb'))).toBe(true)
   })
 })

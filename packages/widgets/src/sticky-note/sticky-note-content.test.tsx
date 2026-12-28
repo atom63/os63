@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 import { stickyNoteFixtureData } from '../fixtures'
 import { STICKY_NOTE_FACE_CLASS } from './face'
 import { StickyNoteContent } from './sticky-note-view'
@@ -8,6 +8,16 @@ describe('StickyNoteContent', () => {
   it('renders the textarea with the note content when rendered bare', () => {
     render(<StickyNoteContent data={stickyNoteFixtureData} />)
     expect(screen.getByDisplayValue('Sketch the package boundary')).toBeInTheDocument()
+  })
+
+  it('opens a note it cannot write in, by press and by key', () => {
+    const onOpen = vi.fn()
+    render(<StickyNoteContent data={{ ...stickyNoteFixtureData, onOpen }} />)
+    const paper = screen.getByRole('textbox')
+    expect(paper).toHaveAttribute('readonly')
+    fireEvent.click(paper)
+    fireEvent.keyDown(paper, { key: 'Enter' })
+    expect(onOpen).toHaveBeenCalledTimes(2)
   })
 
   it('renders the sticky-note-widget slot', () => {

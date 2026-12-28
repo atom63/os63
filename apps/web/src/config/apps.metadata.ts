@@ -253,7 +253,7 @@ export const appMetadata = [
     icon: APP_ICONS.notes,
     description: 'Capture and edit local notes',
     category: 'tool',
-    defaultSize: { width: 760, height: 560 },
+    defaultSize: { width: 900, height: 600 },
     minSize: { width: 360, height: 420 },
     session: restoreEmptySession,
     isSingleton: true,
