@@ -1,8 +1,4 @@
 import '@testing-library/jest-dom/vitest'
-import { vi } from 'vitest'
-
-// Iconify resolves uncached icons asynchronously and can update React after jsdom teardown.
-vi.mock('@iconify/react', () => ({ Icon: () => null }))
 
 const storage = new Map<string, string>()
 const localStorageMock = {
