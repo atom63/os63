@@ -60,10 +60,7 @@ export function TitleBar({
         style={{ height: 'var(--os-menu-bar-height, 30px)' }}
       >
         {/* Left side - System menu, then the app in front */}
-        <div
-          className="flex min-w-0 flex-1 items-center overflow-x-auto"
-          data-slot="desktop-menu-bar-leading"
-        >
+        <div className="flex min-w-0 flex-1 items-center" data-slot="desktop-menu-bar-leading">
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
