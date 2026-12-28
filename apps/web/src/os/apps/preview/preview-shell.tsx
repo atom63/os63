@@ -158,16 +158,12 @@ export function PreviewShell({
     >
       <WindowChrome
         isSidebarOpen={isSidebarVisible && !isOverlay}
-        leading={
+        sidebar={sidebar}
+        sidebarTool={
           hasSidebar && (
-            <Toolbar aria-label="Sidebar">
-              <ToolbarGroup aria-label="Sidebar">
-                <ToolbarSidebarButton isVisible={isSidebarVisible} onToggle={toggleSidebar} />
-              </ToolbarGroup>
-            </Toolbar>
+            <ToolbarSidebarButton isVisible={isSidebarVisible} onToggle={toggleSidebar} />
           )
         }
-        sidebar={sidebar}
         title={title}
         tools={
           <Toolbar aria-label="View">
