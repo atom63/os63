@@ -1,338 +1,174 @@
-/**
- * Desktop Widget
- * Interactive widget wrapper for the desktop
- * Supports multi-cell sizing and lazy-loaded widget content
- */
-
 import { Icons } from '@atom63/icons/icons'
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
+  Button,
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuRadioGroup,
+  ContextMenuRadioItem,
+  ContextMenuSeparator,
+  ContextMenuTrigger,
 } from '@atom63/ui-react'
-import {
-  getWidgetHostDesktopDragHandleVisible,
-  shouldShowWidgetHostDesktopDragHandle,
-  shouldShowWidgetHostDesktopOptions,
-  WidgetHostDragHandle,
-  WidgetHostNotFound,
-  WidgetHostOptionsButton,
-} from '@os63/widgets/host'
 import { widgetUnitStyle } from '@atom63/ui-react/widgets'
 import { widgetHostSizeMotionTransition } from '@atom63/ui-react/widgets/runtime'
-import type { DraggableAttributes } from '@dnd-kit/core'
-import type { SyntheticListenerMap } from '@dnd-kit/core/dist/hooks/utilities'
+import type { DraggableAttributes, DraggableSyntheticListeners } from '@dnd-kit/core'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { memo, useCallback, useState } from 'react'
-import { cn } from '../../../../core/cn'
-import { DESKTOP_GRID } from '../../../../core/constants/desktop-grid'
-import { DESKTOP_CELLS_PER_WIDGET_UNIT } from '../../../../core/desktop-item-types'
+import { useEffect, useRef } from 'react'
 import { getWidgetById } from '../../../../widgets/registry'
+import type { WidgetDefinition } from '../../../../widgets/types'
+import { useWidgetEditing } from '../../widgets/editing'
 import { WidgetHostPreview } from '../../widgets/runtime/host-preview'
+import { getWidgetFrame, WIDGET_UNIT_PX } from '../../widgets/runtime/widget-frame'
+import { WIDGET_SIZE_LABELS } from '../../widgets/sizes'
 import type { WidgetSize } from '../types'
-import { getWidgetGridSize } from '../types'
-
-// ── Constants ────────────────────────────────────────────────────────────────
-
-const SIZE_LABELS: Record<WidgetSize, string> = {
-  small: 'Small',
-  medium: 'Medium',
-  large: 'Large',
-}
-
-// ── Constants ────────────────────────────────────────────────────────────────
-
-// ── Main component ───────────────────────────────────────────────────────────
 
 interface DesktopWidgetProps {
-  dragAttributes?: DraggableAttributes
-  dragListeners?: SyntheticListenerMap
+  /** Tells a screen reader that the keyboard moves the tile, and how. */
+  dragAttributes?: Pick<DraggableAttributes, 'aria-describedby' | 'aria-roledescription'>
+  dragListeners?: DraggableSyntheticListeners
   dragRef?: (element: HTMLElement | null) => void
   isDragging?: boolean
-  /** DragOverlay clone — preserves the widget preview with elevated host chrome */
-  isOverlay?: boolean
-  isSelected: boolean
-  onClick: () => void
-  onClose?: () => void
-  onResize?: (sizeVariant: WidgetSize) => void
-  /** Slow down resize animation for demos and documentation */
-  slowMotion?: boolean
+  /** Lets go of whatever else is chosen on the desktop. */
+  onPress: () => void
+  onRemove: () => void
+  onResize: (size: WidgetSize) => void
   sizeVariant: WidgetSize
   widgetId: string
 }
 
-export function DesktopWidget({
-  widgetId,
-  sizeVariant,
-  isSelected,
-  isDragging = false,
-  isOverlay = false,
-  slowMotion = false,
-  onClick,
-  onClose,
-  onResize,
-  dragRef,
-  dragListeners,
-  dragAttributes,
-}: DesktopWidgetProps) {
-  const widgetDef = getWidgetById(widgetId)
+export function DesktopWidget({ widgetId, ...props }: DesktopWidgetProps) {
+  const definition = getWidgetById(widgetId)
 
-  if (!widgetDef) {
-    return <WidgetHostNotFound widgetId={widgetId} />
+  if (!definition) {
+    return (
+      <div
+        className="border-border bg-background text-muted-foreground flex size-full items-center justify-center rounded-lg border p-4"
+        role="alert"
+      >
+        Widget not found: {widgetId}
+      </div>
+    )
   }
 
-  return (
-    <DesktopWidgetContent
-      dragAttributes={dragAttributes as Record<string, unknown> | undefined}
-      dragListeners={dragListeners}
-      dragRef={dragRef}
-      isDragging={isDragging}
-      isOverlay={isOverlay}
-      isSelected={isSelected}
-      onClick={onClick}
-      onClose={onClose}
-      onResize={onResize}
-      slowMotion={slowMotion}
-      sizeVariant={sizeVariant}
-      widgetDef={widgetDef}
-      widgetId={widgetId}
-    />
-  )
+  return <Widget definition={definition} {...props} />
 }
 
-// ── Inner content (hooks live here) ──────────────────────────────────────────
+/** In a field that has the keyboard, a press and a move select text. */
+const isTyping = (target: EventTarget) =>
+  target instanceof Element &&
+  target === document.activeElement &&
+  target.matches('input, textarea, [contenteditable="true"]')
 
-function DesktopWidgetContent({
-  widgetId,
-  widgetDef,
-  sizeVariant,
-  isSelected,
-  isDragging,
-  isOverlay = false,
-  slowMotion = false,
-  onClick,
-  onClose,
-  onResize,
-  dragRef,
-  dragListeners,
+/** The whole tile drags. Its commands are in its menu, and a button takes it off while editing. */
+function Widget({
+  definition,
   dragAttributes,
-}: {
-  widgetId: string
-  widgetDef: NonNullable<ReturnType<typeof getWidgetById>>
-  sizeVariant: WidgetSize
-  isSelected: boolean
-  isDragging: boolean
-  isOverlay?: boolean
-  slowMotion?: boolean
-  onClick?: () => void
-  onClose?: () => void
-  onResize?: (size: WidgetSize) => void
-  dragRef?: (element: HTMLElement | null) => void
-  dragListeners?: Record<string, unknown>
-  dragAttributes?: Record<string, unknown>
-}) {
-  const [isHovered, setIsHovered] = useState(false)
-  const [isFocusWithin, setIsFocusWithin] = useState(false)
-  const [isMenuOpen, setIsMenuOpen] = useState(false)
+  dragListeners,
+  dragRef,
+  isDragging = false,
+  onPress,
+  onRemove,
+  onResize,
+  sizeVariant,
+}: Omit<DesktopWidgetProps, 'widgetId'> & { definition: WidgetDefinition }) {
   const reduceMotion = useReducedMotion()
-  const sizeTransition = slowMotion
-    ? {
-        ...widgetHostSizeMotionTransition,
-        duration: widgetHostSizeMotionTransition.duration * 3,
-      }
-    : widgetHostSizeMotionTransition
+  const { isEditing, start } = useWidgetEditing()
+  const { id, name, supportedSizes } = definition
+  const contentRef = useRef<HTMLDivElement>(null)
 
-  /** One widget unit in px — the cell `--widget-u` divides by. */
-  const unitCellPx =
-    DESKTOP_CELLS_PER_WIDGET_UNIT * DESKTOP_GRID.CELL_SIZE +
-    (DESKTOP_CELLS_PER_WIDGET_UNIT - 1) * DESKTOP_GRID.GAP
-
-  const size = getWidgetGridSize(sizeVariant)
-  const width = size.width * DESKTOP_GRID.CELL_SIZE + (size.width - 1) * DESKTOP_GRID.GAP
-  const height = size.height * DESKTOP_GRID.CELL_SIZE + (size.height - 1) * DESKTOP_GRID.GAP
-
-  const supportedSizes = widgetDef.supportedSizes
-  const showSizeOptions = supportedSizes.length > 1
-  const showDragHandle = shouldShowWidgetHostDesktopDragHandle({ isOverlay })
-  const showOptions = shouldShowWidgetHostDesktopOptions({ isDragging, isOverlay })
-  const dragHandleVisible = getWidgetHostDesktopDragHandleVisible({
-    isDragging,
-    isHovered,
-    isMenuOpen,
-    isFocusWithin,
-  })
-  const isLifted = isDragging || isOverlay
-
-  const handleSizeChange = useCallback(
-    (newSize: string) => {
-      if (onResize && newSize !== sizeVariant) {
-        onResize(newSize as WidgetSize)
-      }
-    },
-    [onResize, sizeVariant]
-  )
+  // The press that starts a drag also gives the field under it the keyboard, and the next would select.
+  useEffect(() => {
+    const field = document.activeElement
+    if (isDragging && field instanceof HTMLElement && contentRef.current?.contains(field)) {
+      field.blur()
+    }
+  }, [isDragging])
 
   return (
-    <motion.div
-      animate={{ width, height }}
-      aria-label={`${widgetDef?.name ?? widgetId} widget`}
-      className="group relative"
-      initial={false}
-      // Publishes `--widget-u` so widget bodies authored in design px (`gap-wu-6`)
-      // render here too. The desktop cell is a known pixel width, so this uses
-      // `widgetUnitStyle` rather than `widgetSizeStyle`: the latter derives its
-      // cell from `100cqi` and would resolve against the viewport with no
-      // `@container` ancestor, and its grid placement would fight this tile.
-      style={widgetUnitStyle(unitCellPx)}
-      onClick={e => {
-        e.stopPropagation()
-        onClick?.()
-      }}
-      onContextMenu={e => {
-        e.preventDefault()
-        e.stopPropagation()
-        setIsMenuOpen(true)
-      }}
-      onKeyDown={e => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault()
-          onClick?.()
-        }
-      }}
-      onBlurCapture={event => {
-        if (!event.currentTarget.contains(event.relatedTarget)) {
-          setIsFocusWithin(false)
-        }
-      }}
-      onFocusCapture={() => setIsFocusWithin(true)}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-      ref={dragRef}
-      role="button"
-      tabIndex={0}
-      transition={reduceMotion ? { duration: 0 } : sizeTransition}
-    >
-      {showDragHandle && (
-        <WidgetHostDragHandle
-          aria-label={`Drag ${widgetDef?.name ?? widgetId} widget`}
-          className="z-sticky"
-          onClick={event => event.stopPropagation()}
-          visible={dragHandleVisible}
-          {...dragListeners}
-          {...dragAttributes}
-        />
-      )}
-
-      {showOptions && (
-        <WidgetContextMenu
-          isMenuOpen={isMenuOpen}
-          onClose={onClose}
-          onSizeChange={handleSizeChange}
-          setIsMenuOpen={setIsMenuOpen}
-          showSizeOptions={showSizeOptions}
-          sizeVariant={sizeVariant}
-          supportedSizes={supportedSizes}
-        />
-      )}
-
-      {/* Selection ring */}
-      <AnimatePresence>
-        {isSelected && (
+    <ContextMenu>
+      <ContextMenuTrigger
+        render={
           <motion.div
-            animate={{ opacity: 1 }}
-            className="ring-primary ring-offset-background pointer-events-none absolute inset-0 rounded-xl ring-2 ring-offset-2"
-            exit={{ opacity: 0 }}
-            initial={{ opacity: 0 }}
+            {...dragAttributes}
+            {...dragListeners}
+            animate={getWidgetFrame(sizeVariant)}
+            aria-label={`${name} widget`}
+            className="outline-ring relative rounded-(--a63-widget-radius) outline-offset-2 focus-visible:outline-2"
+            initial={false}
+            onClick={event => {
+              event.stopPropagation()
+              onPress()
+            }}
+            onPointerDown={event => {
+              if (!isTyping(event.target)) dragListeners?.onPointerDown?.(event)
+            }}
+            onTouchStart={event => {
+              if (!isTyping(event.target)) dragListeners?.onTouchStart?.(event)
+            }}
+            ref={dragRef}
+            role="group"
+            // The keyboard picks it up here, and the menu key opens its menu.
+            tabIndex={0}
+            // The desktop cell is a known width, so the tile gives its bodies their unit without a container.
+            style={widgetUnitStyle(WIDGET_UNIT_PX)}
+            transition={reduceMotion ? { duration: 0 } : widgetHostSizeMotionTransition}
           />
-        )}
-      </AnimatePresence>
-
-      {/* Keep this subtree stable so stateful widgets persist through pickup and drop. */}
-      <div
-        className={cn(
-          'size-full',
-          isLifted && '[border-radius:var(--a63-widget-radius)] [box-shadow:var(--a63-elevation-4)]'
-        )}
-        data-slot={
-          isOverlay
-            ? 'os-desktop-widget-drag-overlay'
-            : isDragging
-              ? 'os-desktop-widget-drag-active'
-              : undefined
         }
       >
-        <WidgetHostPreview size={sizeVariant} widgetDef={widgetDef} widgetId={widgetId} />
-      </div>
-    </motion.div>
-  )
-}
-
-// ── Context menu (memoized to avoid re-renders during drag) ──────────────────
-
-const WidgetContextMenu = memo(function WidgetContextMenu({
-  isMenuOpen,
-  setIsMenuOpen,
-  showSizeOptions,
-  supportedSizes,
-  sizeVariant,
-  onSizeChange,
-  onClose,
-}: {
-  isMenuOpen: boolean
-  setIsMenuOpen: (open: boolean) => void
-  showSizeOptions: boolean
-  supportedSizes: readonly WidgetSize[]
-  sizeVariant: WidgetSize
-  onSizeChange: (size: string) => void
-  onClose?: () => void
-}) {
-  return (
-    <DropdownMenu onOpenChange={setIsMenuOpen} open={isMenuOpen}>
-      <DropdownMenuTrigger
-        render={
-          <WidgetHostOptionsButton
-            active={isMenuOpen}
-            aria-label="Widget options"
-            className="z-sticky"
-            onClick={e => e.stopPropagation()}
-          />
-        }
-      />
-      <DropdownMenuContent align="start" className="w-32">
-        {showSizeOptions && (
+        {/* Always the same element, so a widget keeps its state while it is dragged. */}
+        <div
+          className="data-dragging:shadow-elevation-4 duration-fast size-full rounded-(--a63-widget-radius) transition-shadow"
+          data-dragging={isDragging ? '' : undefined}
+          data-slot="os-desktop-widget"
+          ref={contentRef}
+        >
+          <WidgetHostPreview size={sizeVariant} widgetDef={definition} widgetId={id} />
+        </div>
+        <AnimatePresence>
+          {isEditing && !isDragging && (
+            <motion.div
+              animate={{ opacity: 1, scale: 1 }}
+              className="absolute -start-2 -top-2 z-10"
+              exit={{ opacity: 0, scale: reduceMotion ? 1 : 0.6 }}
+              initial={{ opacity: 0, scale: reduceMotion ? 1 : 0.6 }}
+              transition={{ duration: 0.15 }}
+            >
+              <Button
+                aria-label={`Remove ${name}`}
+                onClick={event => {
+                  event.stopPropagation()
+                  onRemove()
+                }}
+                shape="round"
+                size="icon-xs"
+                variant="raised"
+              >
+                <Icons.minus aria-hidden />
+              </Button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </ContextMenuTrigger>
+      <ContextMenuContent className="w-44">
+        {supportedSizes.length > 1 && (
           <>
-            <DropdownMenuGroup>
-              <DropdownMenuLabel className="text-muted-foreground text-xs">Size</DropdownMenuLabel>
-            </DropdownMenuGroup>
-            <DropdownMenuRadioGroup onValueChange={onSizeChange} value={sizeVariant}>
-              {supportedSizes.map(sizeKey => (
-                <DropdownMenuRadioItem key={sizeKey} value={sizeKey}>
-                  {SIZE_LABELS[sizeKey]}
-                </DropdownMenuRadioItem>
+            <ContextMenuRadioGroup
+              onValueChange={(size: WidgetSize) => onResize(size)}
+              value={sizeVariant}
+            >
+              {supportedSizes.map(size => (
+                <ContextMenuRadioItem closeOnClick key={size} value={size}>
+                  {WIDGET_SIZE_LABELS[size]}
+                </ContextMenuRadioItem>
               ))}
-            </DropdownMenuRadioGroup>
-            {onClose && <DropdownMenuSeparator />}
+            </ContextMenuRadioGroup>
+            <ContextMenuSeparator />
           </>
         )}
-        {onClose && (
-          <DropdownMenuItem
-            onClick={e => {
-              e.stopPropagation()
-              onClose()
-            }}
-            variant="destructive"
-          >
-            <Icons.trash2 aria-hidden className="size-4" />
-            Remove
-          </DropdownMenuItem>
-        )}
-      </DropdownMenuContent>
-    </DropdownMenu>
+        <ContextMenuItem onClick={onRemove}>Remove Widget</ContextMenuItem>
+        <ContextMenuSeparator />
+        <ContextMenuItem onClick={start}>Edit Widgets…</ContextMenuItem>
+      </ContextMenuContent>
+    </ContextMenu>
   )
-})
+}

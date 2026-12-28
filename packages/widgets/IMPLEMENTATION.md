@@ -101,7 +101,7 @@ breakpoint.
 ```
 
 Use `WidgetViewport` once at a fluid host boundary, such as the OS63
-catalog. Do not nest it inside a shared view. The OS63 desktop host already
+widget gallery. Do not nest it inside a shared view. The OS63 desktop host already
 publishes widget units and does not need another viewport.
 
 Author widget geometry with the widget-unit utilities from
@@ -180,13 +180,13 @@ recreating their layout.
 Rules:
 
 - The shared `*View` owns widget chrome.
-- Host drag handles and options buttons remain outside the presentation canvas.
+- What the host draws over a widget, such as the button that removes it, stays outside the presentation canvas.
 - Use semantic tokens such as `text-foreground`, `text-muted-foreground`,
   `border-border`, and the `--a63-widget-*` contract.
 - Never hardcode theme colors or pixel border radii.
 - Use the radius token scale (`rounded-md`, `rounded-lg`, and so on).
 - Keep decorative layers `pointer-events-none`.
-- A catalog tile must not clip widget elevation. Clip the widget face inside the
+- A gallery tile must not clip widget elevation. Clip the widget face inside the
   surface primitive, not the host tile.
 
 Headers use the shared footprint-aware padding and quiet uppercase label

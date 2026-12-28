@@ -13,8 +13,7 @@ import type {
   WidgetSize,
 } from '../core/desktop-item-types'
 import { getWidgetGridSize } from '../core/desktop-item-types'
-import { getAllWidgets, getWidgetById, isDesktopWidget } from '../widgets/registry'
-import { loadCatalogOrder, saveCatalogOrder } from './catalog-order-storage'
+import { getWidgetById } from '../widgets/registry'
 import { isMobileViewport } from '../windowing/core/constants/layout'
 import {
   findFileSlot,
@@ -34,7 +33,6 @@ interface DesktopItemsStore {
   /** The file whose name is being edited. */
   renamingFileId: string | null
   selectedItemId: string | null
-  widgetCatalogOrder: string[]
 
   addWidgetInstance: (
     widgetId: string,
@@ -44,7 +42,6 @@ interface DesktopItemsStore {
   ) => WidgetDesktopItem | null
   clearSelection: () => void
   getAllItems: () => DesktopItem[]
-  getOrderedCatalogIds: () => string[]
   /** Fill an empty desktop with the provider's defaults */
   initializeDefaults: (items: DesktopItem[]) => void
   isPositionOccupied: (
@@ -58,7 +55,6 @@ interface DesktopItemsStore {
   removeItem: (itemId: string) => void
   /** Drop saved widgets the host no longer registers */
   removeUnregisteredWidgets: () => void
-  reorderCatalog: (orderedWidgetIds: string[]) => void
   /** Rearrange the desktop after the grid changed */
   repositionOutOfBoundsItems: () => void
   /** False when there is no room for the new size */
@@ -99,11 +95,6 @@ function showHiddenFiles(items: Map<string, DesktopItem>): boolean {
   return hasChanged
 }
 
-const getCatalogIds = () =>
-  getAllWidgets()
-    .filter(isDesktopWidget)
-    .map(widget => widget.id)
-
 export const useDesktopItemsStore = create<DesktopItemsStore>()((set, get) => {
   const setItems = (items: Map<string, DesktopItem>) => {
     if (items === get().items) return
@@ -115,7 +106,6 @@ export const useDesktopItemsStore = create<DesktopItemsStore>()((set, get) => {
     items: loadFromStorage() ?? new Map(),
     renamingFileId: null,
     selectedItemId: null,
-    widgetCatalogOrder: loadCatalogOrder(),
 
     addWidgetInstance: (widgetId, size, position, options) => {
       const definition = getWidgetById(widgetId)
@@ -241,23 +231,5 @@ export const useDesktopItemsStore = create<DesktopItemsStore>()((set, get) => {
 
     selectItem: itemId => set({ selectedItemId: itemId }),
     clearSelection: () => set({ selectedItemId: null }),
-
-    reorderCatalog: orderedWidgetIds => {
-      const registered = new Set(getCatalogIds())
-      const widgetCatalogOrder = Array.from(new Set(orderedWidgetIds)).filter(id =>
-        registered.has(id)
-      )
-      set({ widgetCatalogOrder })
-      saveCatalogOrder(widgetCatalogOrder)
-    },
-
-    // NOTE: returns a fresh array each call — do NOT call inside a React selector
-    // (useStore(s => s.getOrderedCatalogIds())) or it will loop. Subscribe to
-    // widgetCatalogOrder and useMemo instead.
-    getOrderedCatalogIds: () => {
-      const registered = getCatalogIds()
-      const saved = get().widgetCatalogOrder.filter(id => registered.includes(id))
-      return Array.from(new Set([...saved, ...registered]))
-    },
   }
 })

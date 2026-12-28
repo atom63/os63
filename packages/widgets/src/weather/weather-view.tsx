@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { memo } from 'react'
 import {
   type WidgetSize,
@@ -9,85 +9,150 @@ import {
 import { cn } from '../utils'
 import { useWidgetSurfaceSize } from '@atom63/ui-react/widgets/primitives'
 import { WidgetHostedShell } from '@atom63/ui-react/widgets/runtime'
-import {
-  resolveWidgetFeedbackState,
-  widgetStateCopy,
-  WidgetStateFeedback,
-  type WidgetStateProps,
-} from '@atom63/ui-react/widgets/state'
 import { getWidgetSkeletonFace, getWidgetSkeletonShapes, WidgetSkeleton } from '../skeleton'
-import type { WeatherData, WeatherForecastDay } from './types'
+import { readLastWeatherTone } from './last-tone'
+import type { WeatherData, WeatherForecastDay, WeatherHour } from './types'
 
-const CurrentConditions = memo(({ data }: { data: WeatherData }) => {
-  const size = useWidgetSurfaceSize() ?? 'small'
-
+/** A button in the face's own type and colour, with a full target around its text. */
+function FaceButton({ className, ...props }: ComponentProps<'button'>) {
   return (
-    <div className="flex min-w-0 flex-1 flex-col justify-between" data-slot="weather-current">
-      <span
-        className={cn(
-          'truncate leading-tight',
-          widgetTypeClass('title', size),
-          widgetClampReliefClass()
-        )}
-      >
-        {data.location}
-      </span>
-      <button
-        className={cn(
-          'relative min-h-11 cursor-pointer touch-manipulation self-start leading-none font-extralight tracking-tighter whitespace-nowrap transition-opacity before:absolute before:inset-x-0 before:top-1/2 before:min-h-[var(--widget-interaction-target)] before:-translate-y-1/2 hover:opacity-70',
-          widgetTypeClass('display', size)
-        )}
-        data-slot="weather-temp-button"
-        onClick={data.onToggleUnit}
-        type="button"
-      >
-        {data.current.temp}°{data.unit}
-      </button>
-      <div className="flex min-w-0 items-end justify-between">
-        <div className="flex min-w-0 flex-col gap-px">
-          <span className={cn('truncate font-medium', widgetTypeClass('body', size))}>
-            {data.current.condition}
-          </span>
-          <span
-            className={cn('text-weather-muted whitespace-nowrap', widgetTypeClass('body', size))}
-            data-slot="weather-muted"
-          >
-            H:{data.current.high}°{'  '}L:{data.current.low}°
-          </span>
-        </div>
-        <div className="size-10 shrink-0" data-slot="weather-current-icon">
-          {data.current.icon}
-        </div>
-      </div>
-    </div>
+    <button
+      className={cn(
+        'outline-ring relative cursor-pointer touch-manipulation rounded-sm whitespace-nowrap transition-opacity before:absolute before:inset-x-0 before:top-1/2 before:min-h-[var(--widget-interaction-target)] before:-translate-y-1/2 hover:opacity-70 focus-visible:outline-2',
+        className
+      )}
+      {...props}
+      type="button"
+    />
   )
-})
+}
+
+function TemperatureButton({ data, size }: { data: WeatherData; size: WidgetSize }) {
+  return (
+    <FaceButton
+      aria-label={`${data.current.temp}°${data.unit}, switch to ${data.unit === 'F' ? 'Celsius' : 'Fahrenheit'}`}
+      className={cn(
+        'self-start leading-none font-light tracking-tighter',
+        widgetTypeClass('display', size)
+      )}
+      data-slot="weather-temp-button"
+      onClick={data.onToggleUnit}
+    >
+      {data.current.temp}°
+    </FaceButton>
+  )
+}
+
+function Location({ name, size }: { name: string; size: WidgetSize }) {
+  return (
+    <span
+      className={cn(
+        'truncate leading-tight',
+        widgetTypeClass('title', size),
+        widgetClampReliefClass()
+      )}
+    >
+      {name}
+    </span>
+  )
+}
+
+function HighLow({ current, size }: { current: WeatherData['current']; size: WidgetSize }) {
+  return (
+    <span
+      className={cn('text-weather-muted whitespace-nowrap', widgetTypeClass('body', size))}
+      data-slot="weather-muted"
+    >
+      H:{current.high}°{'  '}L:{current.low}°
+    </span>
+  )
+}
+
+/** 1×1: the city and temperature above, the sky below. */
+const CurrentConditions = memo(({ data }: { data: WeatherData }) => (
+  <div className="flex min-w-0 flex-1 flex-col justify-between" data-slot="weather-current">
+    <div className="gap-wu-6 flex min-w-0 flex-col">
+      <Location name={data.location} size="small" />
+      <TemperatureButton data={data} size="small" />
+    </div>
+    <div className="flex min-w-0 flex-col">
+      <div className="mb-wu-6 size-wu-27" data-slot="weather-current-icon">
+        {data.current.icon}
+      </div>
+      <span className={cn('truncate font-medium', widgetTypeClass('body', 'small'))}>
+        {data.current.condition}
+      </span>
+      <HighLow current={data.current} size="small" />
+    </div>
+  </div>
+))
 
 CurrentConditions.displayName = 'CurrentConditions'
 
+/** 2×1 and 2×2: the same reading on one line, the temperature leading and the sky trailing. */
+function CurrentHeader({ data, size }: { data: WeatherData; size: WidgetSize }) {
+  return (
+    <div className="gap-wu-16 flex min-w-0 items-start justify-between" data-slot="weather-current">
+      <div className="gap-wu-6 flex min-w-0 flex-col">
+        <Location name={data.location} size={size} />
+        <TemperatureButton data={data} size={size} />
+      </div>
+      <div className="flex min-w-0 flex-col items-end text-end">
+        <div className="mb-wu-6 size-wu-27" data-slot="weather-current-icon">
+          {data.current.icon}
+        </div>
+        <span className={cn('max-w-full truncate font-medium', widgetTypeClass('body', size))}>
+          {data.current.condition}
+        </span>
+        <HighLow current={data.current} size={size} />
+      </div>
+    </div>
+  )
+}
+
+const HourStrip = memo(({ hourly }: { hourly: WeatherHour[] }) => (
+  <div className="flex min-w-0 justify-between" data-slot="weather-hours">
+    {hourly.map(({ hour, icon, temp }) => (
+      <div className="gap-wu-6 flex flex-col items-center" data-slot="weather-hour" key={hour}>
+        <span
+          className={cn('text-weather-muted', widgetTypeClass('label'))}
+          data-slot="weather-muted"
+        >
+          {hour}
+        </span>
+        <div className="size-wu-27">{icon}</div>
+        <span className={cn('font-medium tabular-nums', widgetTypeClass('label'))}>{temp}°</span>
+      </div>
+    ))}
+  </div>
+))
+
+HourStrip.displayName = 'HourStrip'
+
 const ForecastList = memo(({ forecast }: { forecast: WeatherForecastDay[] }) => (
-  <div className="flex min-w-0 flex-1 flex-col justify-center gap-2" data-slot="weather-forecast">
+  <div
+    className="flex min-h-0 min-w-0 flex-1 flex-col justify-between"
+    data-slot="weather-forecast"
+  >
     {forecast.map(day => (
       <div
-        className="flex items-center gap-2.5 whitespace-nowrap"
+        className="flex items-center whitespace-nowrap"
         data-slot="weather-forecast-row"
         key={day.day}
       >
-        <span
-          className={cn('text-weather-muted w-7', widgetTypeClass('label'))}
-          data-slot="weather-muted"
-        >
+        <span className={cn('w-wu-80 font-medium', widgetTypeClass('body', 'large'))}>
           {day.day}
         </span>
-        <div className="size-6 shrink-0" data-slot="weather-forecast-icon">
+        <div className="size-wu-27 shrink-0" data-slot="weather-forecast-icon">
           {day.icon}
         </div>
-        <span className={cn('ms-auto tabular-nums', widgetTypeClass('label'))}>
-          <span className="font-semibold">{day.high}°</span>
-          {'  '}
+        <span
+          className={cn('gap-wu-22 ms-auto flex tabular-nums', widgetTypeClass('body', 'large'))}
+        >
           <span className="text-weather-muted" data-slot="weather-muted">
             {day.low}°
           </span>
+          <span className="font-medium">{day.high}°</span>
         </span>
       </div>
     ))}
@@ -96,50 +161,43 @@ const ForecastList = memo(({ forecast }: { forecast: WeatherForecastDay[] }) => 
 
 ForecastList.displayName = 'ForecastList'
 
-/** 2×1's right half: a hairline, then the coming days. */
-function ForecastAside({ forecast }: { forecast: WeatherForecastDay[] }) {
+function Divider() {
   return (
-    <>
-      <div
-        className="w-px shrink-0 self-stretch bg-[color:var(--a63-weather-divider-color)]"
-        data-slot="weather-divider"
-      />
-      <ForecastList forecast={forecast} />
-    </>
+    <div
+      className="h-px shrink-0 bg-[color:var(--a63-weather-divider-color)]"
+      data-slot="weather-divider"
+    />
   )
 }
 
+/** The reading at 1×1, the next hours under it at 2×1, and the coming days as well at 2×2. */
 export const WeatherContent = memo(({ data }: { data: WeatherData }) => {
-  const size = useWidgetSurfaceSize()
+  const size = useWidgetSurfaceSize() ?? 'small'
 
   if (size === 'small') {
     return <CurrentConditions data={data} />
   }
 
-  // 2×2 stacks instead of splitting. The side-by-side exists because a wide,
-  // SHORT tile cannot fit conditions above a five-row list — it is not a
-  // "bigger means more columns" rule. Stretched into a square it leaves the
-  // conditions marooned in a tall left column and the forecast floating in a
-  // tall right one. Stacked, the square shows what BOTH smaller sizes show:
-  // 1×1's conditions at the top, 2×1's forecast underneath. Same order as the
-  // iOS weather tile.
-  if (size === 'large') {
+  if (size === 'medium') {
     return (
-      <div className="flex size-full min-w-0 flex-col gap-3 overflow-hidden">
-        <CurrentConditions data={data} />
-        <div
-          className="h-px shrink-0 bg-[color:var(--a63-weather-divider-color)]"
-          data-slot="weather-divider"
-        />
-        <ForecastList forecast={data.forecast} />
+      <div className="flex size-full min-w-0 flex-col justify-between overflow-hidden">
+        <CurrentHeader data={data} size={size} />
+        <HourStrip hourly={data.hourly} />
       </div>
     )
   }
 
   return (
-    <div className="flex size-full min-w-0 gap-4 overflow-hidden">
-      <CurrentConditions data={data} />
-      <ForecastAside forecast={data.forecast} />
+    <div className="gap-wu-16 flex size-full min-w-0 flex-col overflow-hidden">
+      <CurrentHeader data={data} size={size} />
+      <Divider />
+      {data.hourly.length > 0 && (
+        <>
+          <HourStrip hourly={data.hourly} />
+          <Divider />
+        </>
+      )}
+      <ForecastList forecast={data.forecast} />
     </div>
   )
 })
@@ -148,8 +206,8 @@ WeatherContent.displayName = 'WeatherContent'
 
 const WEATHER_LAYOUT_KEY: Record<WidgetSize, string> = {
   small: 'current',
-  medium: 'forecast-split',
-  large: 'forecast-stacked',
+  medium: 'hours',
+  large: 'hours-and-days',
 }
 
 function WeatherConditionSurface({ children, size }: { children: ReactNode; size: WidgetSize }) {
@@ -181,58 +239,91 @@ const WeatherHostedView = memo(({ data, size }: { data: WeatherData; size: Widge
 
 WeatherHostedView.displayName = 'WeatherHostedView'
 
-const WEATHER_STATE_COPY = widgetStateCopy({
-  empty: 'No weather data yet',
-  error: 'Unable to load weather',
-  loading: 'Loading weather',
-})
+/** No reading and none to fall back on: the last sky, the city, and one quiet line that tries again. */
+function WeatherUnavailable({
+  location,
+  onRetry,
+  size,
+}: {
+  location?: string
+  onRetry?: () => void
+  size: WidgetSize
+}) {
+  return (
+    <WidgetHostedShell
+      className="[text-shadow:var(--a63-weather-text-shadow)]"
+      contentClassName="min-h-0 flex-1 p-0"
+      contentKey="unavailable"
+      data-weather-tone={readLastWeatherTone()}
+      data-widget-kind="weather"
+      data-widget-size={size}
+      size={size}
+    >
+      <WeatherConditionSurface size={size}>
+        <div
+          className="flex min-w-0 flex-1 flex-col justify-between"
+          data-slot="weather-unavailable"
+        >
+          <div className="gap-wu-6 flex min-w-0 flex-col">
+            {location && <Location name={location} size={size} />}
+            <span
+              aria-hidden
+              className={cn('leading-none font-light', widgetTypeClass('display', size))}
+            >
+              --°
+            </span>
+          </div>
+          <div className="gap-wu-11 flex min-w-0 flex-wrap items-baseline justify-between">
+            <span
+              className={cn('text-weather-muted', widgetTypeClass('body', size))}
+              data-slot="weather-muted"
+              role="status"
+            >
+              Weather unavailable
+            </span>
+            {onRetry && (
+              <FaceButton
+                className={cn('font-medium', widgetTypeClass('body', size))}
+                onClick={onRetry}
+              >
+                Try again
+              </FaceButton>
+            )}
+          </div>
+        </div>
+      </WeatherConditionSurface>
+    </WidgetHostedShell>
+  )
+}
 
-export interface WeatherViewProps extends WidgetStateProps {
+export interface WeatherViewProps {
   /** Null while the host is loading or after a failed fetch. */
   data: WeatherData | null
+  isLoading?: boolean
+  /** Named when there is no reading to take it from. */
+  location?: string
+  onRetry?: () => void
   size: WidgetSize
 }
 
-/**
- * Loading and error used to live in each host's wrapper, which branched before
- * mounting this view and rendered its own card shell. That put the same states
- * in two hosts with different copy and type styles, and hid them from the
- * Storybook audit entirely. They belong to the widget.
- */
-export const WeatherView = memo(({ data, error, isLoading, onRetry, size }: WeatherViewProps) => {
-  const feedbackState = resolveWidgetFeedbackState({ error, isEmpty: !data, isLoading })
+/** A reading stays up while a newer one loads or fails: old weather beats a warning. */
+export const WeatherView = memo(
+  ({ data, isLoading, location, onRetry, size }: WeatherViewProps) => {
+    if (data) return <WeatherHostedView data={data} size={size} />
 
-  if (feedbackState === 'loading') {
-    return (
-      <WidgetSkeleton
-        label="Loading weather"
-        face={getWidgetSkeletonFace('weather')}
-        shapes={getWidgetSkeletonShapes('weather', size)}
-        size={size}
-      />
-    )
-  }
-
-  if (feedbackState || !data) {
-    return (
-      <WidgetHostedShell
-        contentClassName="min-h-0 flex-1 p-0"
-        contentKey={feedbackState ?? 'empty'}
-        data-widget-kind="weather"
-        data-widget-size={size}
-        size={size}
-      >
-        <WidgetStateFeedback
-          copy={WEATHER_STATE_COPY(feedbackState ?? 'empty', error)}
-          onRetry={onRetry}
+    if (isLoading) {
+      return (
+        <WidgetSkeleton
+          label="Loading weather"
+          face={getWidgetSkeletonFace('weather')}
+          shapes={getWidgetSkeletonShapes('weather', size)}
           size={size}
-          state={feedbackState ?? 'empty'}
         />
-      </WidgetHostedShell>
-    )
-  }
+      )
+    }
 
-  return <WeatherHostedView data={data} size={size} />
-})
+    return <WeatherUnavailable location={location} onRetry={onRetry} size={size} />
+  }
+)
 
 WeatherView.displayName = 'WeatherView'

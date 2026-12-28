@@ -21,7 +21,7 @@ export function getOpenMeteoForecastUrl({
   longitude,
   timeZone,
 }: WeatherLocation): string {
-  return `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,weather_code,is_day&hourly=weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min&temperature_unit=fahrenheit&timezone=${timeZone}&forecast_days=6`
+  return `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,weather_code,is_day&hourly=weather_code,temperature_2m,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min&temperature_unit=fahrenheit&timezone=${timeZone}&forecast_days=6`
 }
 
 export async function fetchOpenMeteoWeather(

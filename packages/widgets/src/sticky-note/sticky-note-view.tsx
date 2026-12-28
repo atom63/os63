@@ -71,7 +71,8 @@ function StickyNoteSurface({
         aria-label={data.onOpen ? 'Sticky note, opens in Notes' : 'Sticky note'}
         className={cn(
           data.onOpen && 'cursor-pointer',
-          'relative z-0 size-full resize-none bg-transparent',
+          // The desktop around it turns selection off.
+          'relative z-0 size-full resize-none bg-transparent select-text',
           'text-[color-mix(in_oklch,var(--a63-category-yellow)_25%,var(--a63-paper-foreground))]',
           'placeholder:text-[color-mix(in_oklch,var(--a63-category-yellow)_58%,var(--a63-paper-foreground))]',
           'focus:outline-none',

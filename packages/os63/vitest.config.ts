@@ -18,10 +18,6 @@ export default defineConfig({
       { find: '@atom63/agent-chat', replacement: resolve(currentDir, '../agent/src/index.ts') },
       { find: '@atom63/brand', replacement: resolve(currentDir, '../brand/src/index.ts') },
       {
-        find: '@os63/widgets/host',
-        replacement: resolve(currentDir, '../widgets/src/foundation/host/index.ts'),
-      },
-      {
         find: '@os63/widgets/weather',
         replacement: resolve(currentDir, '../widgets/src/weather/index.ts'),
       },

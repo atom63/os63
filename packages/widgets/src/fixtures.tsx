@@ -21,6 +21,14 @@ export const weatherFixtureData: WeatherData = {
     high: 78,
     low: 65,
   },
+  hourly: [
+    { hour: 'Now', icon: <Icons.weatherClearDay className="size-full" />, temp: 72 },
+    { hour: '3PM', icon: <Icons.weatherClearDay className="size-full" />, temp: 74 },
+    { hour: '4PM', icon: <Icons.weatherPartlyCloudyDay className="size-full" />, temp: 75 },
+    { hour: '5PM', icon: <Icons.weatherPartlyCloudyDay className="size-full" />, temp: 73 },
+    { hour: '6PM', icon: <Icons.weatherCloudy className="size-full" />, temp: 70 },
+    { hour: '7PM', icon: <Icons.weatherClearNight className="size-full" />, temp: 68 },
+  ],
   forecast: [
     {
       day: 'Tue',
@@ -62,6 +70,11 @@ export const weatherFixtureData: WeatherData = {
 
 export const localTimeFixtureData: LocalTimeData = {
   location: 'Los Angeles',
+  cities: [
+    { name: 'New York', timeZone: 'America/New_York' },
+    { name: 'London', timeZone: 'Europe/London' },
+    { name: 'Tokyo', timeZone: 'Asia/Tokyo' },
+  ],
 }
 
 export const stickyNoteFixtureData: StickyNoteData = {

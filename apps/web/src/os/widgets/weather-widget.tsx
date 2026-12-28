@@ -18,13 +18,19 @@ export const WeatherWidget = memo(({ size }: WidgetProps) => {
     (icon: WeatherIconDescriptor) => <WeatherIcon name={icon.name} />,
     []
   )
-  const { data, error, isLoading, refetch } = useWeather({
+  const { data, isLoading, location, refetch } = useWeather({
     normalizeWeather: normalizeOpenMeteoWeather,
     renderIcon,
   })
 
   return (
-    <WeatherView data={data} error={error} isLoading={isLoading} onRetry={refetch} size={size} />
+    <WeatherView
+      data={data}
+      isLoading={isLoading}
+      location={location}
+      onRetry={refetch}
+      size={size}
+    />
   )
 })
 

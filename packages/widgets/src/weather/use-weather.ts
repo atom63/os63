@@ -42,6 +42,7 @@ export function useWeather({
     data,
     error,
     isLoading: status === 'idle' || status === 'loading',
+    location: location.label,
     // Surfaced so hosts can hand `WeatherView` a retry without reaching into
     // the store themselves.
     refetch: refetchWeather,
@@ -51,6 +52,7 @@ export function useWeather({
     data: WeatherData | null
     error: Error | null
     isLoading: boolean
+    location: string
     refetch: () => void
     toggleUnit: () => void
     unit: WeatherData['unit']

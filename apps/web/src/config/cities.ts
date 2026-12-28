@@ -173,3 +173,17 @@ export function getClockName(city: City, timeZone: string): string {
   if (hasSameClock(home.timeZone, timeZone)) return home.name
   return timeZone.split('/').at(-1)?.replaceAll('_', ' ') ?? timeZone
 }
+
+const WORLD_CLOCK_ZONES = [
+  'America/New_York',
+  'Europe/London',
+  'Asia/Tokyo',
+  'America/Los_Angeles',
+] as const
+
+/** Three cities to show beside a clock in `timeZone`, none of them on the same time. */
+export function getWorldClockCities(timeZone: string): City[] {
+  return WORLD_CLOCK_ZONES.filter(zone => !hasSameClock(zone, timeZone))
+    .slice(0, 3)
+    .map(getCityForTimeZone)
+}

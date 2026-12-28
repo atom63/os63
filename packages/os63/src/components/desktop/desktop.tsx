@@ -1,7 +1,7 @@
 import { UIProvider } from '@atom63/ui-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import type { CSSProperties } from 'react'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useOs63 } from '../../provider'
 import { useDesktopItemsStore } from '../../stores/desktop-items-store'
 import { selectIsDesktopReady, useShellSession } from '../../stores/shell-session-store'
@@ -40,6 +40,7 @@ import { MenuBarWidgetsPanel } from './dock/taskbar'
 import { QuickSettingsIconPreload } from './dock/taskbar/panels/quick-settings-controls'
 import { useDockItemSize } from './dock/use-dock-size'
 import { DesktopItemsLayer } from './items'
+import { type WidgetEditing, WidgetEditingContext, WidgetGallery } from './widgets'
 import { type LauncherFlyoutId, toggleLauncherFlyout } from './launcher-flyout'
 import { Spotlight, useSpotlight } from './spotlight'
 import { DesktopNightShiftOverlay } from './desktop-night-shift-overlay'
@@ -122,6 +123,28 @@ export function Desktop() {
       closeSpotlight()
     }
   }, [closeSpotlight, closeLauncherFlyout, isSpotlightOpen, isOverviewOpen, openLauncherFlyout])
+  const [isEditingWidgets, setIsEditingWidgets] = useState(false)
+  const focusDesktop = useWindowManager(state => state.focusDesktop)
+  const focusedWindowId = useFocusedWindowId()
+  // No window has the focus while editing, so one that takes it was just opened or chosen.
+  if (
+    isEditingWidgets &&
+    (isOverviewOpen || isSpotlightOpen || openLauncherFlyout || focusedWindowId)
+  ) {
+    setIsEditingWidgets(false)
+  }
+  const widgetEditing = useMemo<WidgetEditing>(
+    () => ({
+      isEditing: isEditingWidgets,
+      start: () => {
+        setOpenLauncherFlyout(null)
+        focusDesktop()
+        setIsEditingWidgets(true)
+      },
+      stop: () => setIsEditingWidgets(false),
+    }),
+    [focusDesktop, isEditingWidgets]
+  )
   const launchAppFromCenter = useCallback(
     (appId: string, launchOrigin?: LaunchOriginRect) => {
       launchApp(appId, {}, { launchOrigin })
@@ -189,7 +212,6 @@ export function Desktop() {
   }, [adjustWindowsToViewport, repositionOutOfBoundsItems])
 
   const windows = useVisibleWindows()
-  const focusedWindowId = useFocusedWindowId()
   const overviewPlacements = useWindowOverviewLayout(useOverviewWindows(), isOverviewOpen)
   const showMenuBar = themeBehavior.appCenter.triggerPlacement === 'dock'
   const reduceMotion = useReducedMotion()
@@ -237,127 +259,132 @@ export function Desktop() {
     >
       <FocusedWindowShortcuts desktopMenus={desktopMenus} enabled={!isLocked} />
       <QuickSettingsIconPreload />
-      <WidgetDndProvider>
-        <DesktopContextMenu>
-          <div
-            className="fixed inset-0 z-0 grid *:col-start-1 *:row-start-1 *:min-h-0 *:min-w-0"
-            data-slot="desktop-canvas"
-          >
+      <WidgetEditingContext value={widgetEditing}>
+        <WidgetDndProvider>
+          <DesktopContextMenu>
             <div
-              className="pointer-events-none relative size-full min-h-0 min-w-0"
-              data-slot="desktop-wallpaper-layer"
+              className="fixed inset-0 z-0 grid *:col-start-1 *:row-start-1 *:min-h-0 *:min-w-0"
+              data-slot="desktop-canvas"
             >
-              {wallpaper ?? <DesktopWallpaperFallback />}
+              <div
+                className="pointer-events-none relative size-full min-h-0 min-w-0"
+                data-slot="desktop-wallpaper-layer"
+              >
+                {wallpaper ?? <DesktopWallpaperFallback />}
+              </div>
+              {/* Only the wallpaper stays behind the overview. */}
+              <motion.div
+                animate={{ opacity: isOverviewOpen ? 0 : 1 }}
+                className="relative size-full min-h-0 min-w-0"
+                inert={isOverviewOpen}
+                initial={false}
+                transition={{ duration: reduceMotion ? 0 : 0.22 }}
+              >
+                <DesktopItemsLayer />
+              </motion.div>
+              <DesktopGridDebug />
             </div>
-            {/* Only the wallpaper stays behind the overview. */}
-            <motion.div
-              animate={{ opacity: isOverviewOpen ? 0 : 1 }}
-              className="relative size-full min-h-0 min-w-0"
-              inert={isOverviewOpen}
-              initial={false}
-              transition={{ duration: reduceMotion ? 0 : 0.22 }}
-            >
-              <DesktopItemsLayer />
-            </motion.div>
-            <DesktopGridDebug />
-          </div>
-        </DesktopContextMenu>
+          </DesktopContextMenu>
 
-        <AnimatePresence initial={false} mode="popLayout">
-          {showMenuBar && (
-            <motion.div
-              animate={
-                isDesktopReady
-                  ? { opacity: isOverviewOpen ? 0 : 1, y: 0, filter: 'blur(0px)' }
-                  : { opacity: 0, y: -20, filter: 'blur(4px)' }
-              }
-              exit={{ y: -40, transition: { duration: reduceMotion ? 0 : 0.2, ease: 'easeOut' } }}
-              initial={{ opacity: 1, y: -40, filter: 'blur(0px)' }}
-              inert={isOverviewOpen}
-              key="menu-bar"
-              transition={{
-                duration: reduceMotion ? 0 : 0.35,
-                ease: [0.16, 1, 0.3, 1],
-                delay: hasSwitchedSystemRef.current ? 0 : 0.1,
-              }}
-            >
-              <TitleBar
-                isWidgetsOpen={openLauncherFlyout === 'widgets'}
-                isControlCenterOpen={openLauncherFlyout === 'quick-settings'}
-                onOpenSearch={openSpotlight}
-                onToggleWidgets={() => toggleLauncherFlyoutPanel('widgets')}
-                onToggleControlCenter={() => toggleLauncherFlyoutPanel('quick-settings')}
+          <AnimatePresence initial={false} mode="popLayout">
+            {showMenuBar && (
+              <motion.div
+                animate={
+                  isDesktopReady
+                    ? { opacity: isOverviewOpen ? 0 : 1, y: 0, filter: 'blur(0px)' }
+                    : { opacity: 0, y: -20, filter: 'blur(4px)' }
+                }
+                exit={{ y: -40, transition: { duration: reduceMotion ? 0 : 0.2, ease: 'easeOut' } }}
+                initial={{ opacity: 1, y: -40, filter: 'blur(0px)' }}
+                inert={isOverviewOpen}
+                key="menu-bar"
+                transition={{
+                  duration: reduceMotion ? 0 : 0.35,
+                  ease: [0.16, 1, 0.3, 1],
+                  delay: hasSwitchedSystemRef.current ? 0 : 0.1,
+                }}
+              >
+                <TitleBar
+                  isWidgetsOpen={openLauncherFlyout === 'widgets'}
+                  isControlCenterOpen={openLauncherFlyout === 'quick-settings'}
+                  onOpenSearch={openSpotlight}
+                  onToggleWidgets={() => toggleLauncherFlyoutPanel('widgets')}
+                  onToggleControlCenter={() => toggleLauncherFlyoutPanel('quick-settings')}
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {isMacShell && (
+            <>
+              <MenuBarWidgetsPanel
+                onClose={closeLauncherFlyout}
+                open={openLauncherFlyout === 'widgets'}
               />
-            </motion.div>
+              <ControlCenter
+                onClose={closeLauncherFlyout}
+                open={openLauncherFlyout === 'quick-settings'}
+              />
+            </>
           )}
-        </AnimatePresence>
 
-        {isMacShell && (
-          <>
-            <MenuBarWidgetsPanel
-              onClose={closeLauncherFlyout}
-              open={openLauncherFlyout === 'widgets'}
-            />
-            <ControlCenter
-              onClose={closeLauncherFlyout}
-              open={openLauncherFlyout === 'quick-settings'}
-            />
-          </>
-        )}
+          <motion.div
+            // The windows step aside for the widgets behind them.
+            animate={{ opacity: isDesktopReady && !isEditingWidgets ? 1 : 0 }}
+            className="pointer-events-none relative flex-1 p-1"
+            data-slot="desktop-window-stage"
+            inert={isEditingWidgets}
+            initial={false}
+            ref={windowStageRef}
+            transition={{ duration: 0.35, ease: 'easeOut', delay: 0.05 }}
+          >
+            <WindowsContainer isOverviewOpen={isOverviewLayerLifted}>
+              {windows.map(window => (
+                <WindowFrameContainer
+                  focusedWindowId={focusedWindowId}
+                  isSetAside={isOverviewOpen && !overviewPlacements.has(window.id)}
+                  key={window.id}
+                  overviewPlacement={overviewPlacements.get(window.id) ?? null}
+                  windowId={window.id}
+                />
+              ))}
+            </WindowsContainer>
+          </motion.div>
 
-        <motion.div
-          animate={isDesktopReady ? { opacity: 1 } : { opacity: 0 }}
-          className="pointer-events-none relative flex-1 p-1"
-          data-slot="desktop-window-stage"
-          initial={false}
-          ref={windowStageRef}
-          transition={{ duration: 0.35, ease: 'easeOut', delay: 0.05 }}
-        >
-          <WindowsContainer isOverviewOpen={isOverviewLayerLifted}>
-            {windows.map(window => (
-              <WindowFrameContainer
-                focusedWindowId={focusedWindowId}
-                isSetAside={isOverviewOpen && !overviewPlacements.has(window.id)}
-                key={window.id}
-                overviewPlacement={overviewPlacements.get(window.id) ?? null}
-                windowId={window.id}
-              />
-            ))}
-          </WindowsContainer>
-        </motion.div>
-
-        <AppsLauncher
-          apps={listedApps}
-          variant={themeBehavior.appCenter.variant}
-          isOpen={openLauncherFlyout === 'start-menu'}
-          onClose={closeLauncherFlyout}
-          onLaunchApp={launchAppFromCenter}
-          recentApps={recentApps}
-          recentDocuments={recentDocuments}
-        />
-
-        <DockShelf
-          isReady={isDesktopReady}
-          keepsShown={openLauncherFlyout === 'start-menu'}
-          key={osSystem}
-          risesAtOnce={hasSwitchedSystemRef.current}
-        >
-          <Dock
-            closeLauncherFlyout={closeLauncherFlyout}
-            openLauncherFlyout={openLauncherFlyout}
-            toggleLauncherFlyout={toggleLauncherFlyoutPanel}
+          <AppsLauncher
+            apps={listedApps}
+            variant={themeBehavior.appCenter.variant}
+            isOpen={openLauncherFlyout === 'start-menu'}
+            onClose={closeLauncherFlyout}
+            onLaunchApp={launchAppFromCenter}
+            recentApps={recentApps}
+            recentDocuments={recentDocuments}
           />
-        </DockShelf>
 
-        <Spotlight
-          isMac={isMacShell}
-          isOpen={isSpotlightOpen}
-          menus={appMenus?.menus ?? NO_MENUS}
-          onClose={closeSpotlight}
-        />
-        <WindowOverview />
-        <WindowSwitcher />
-      </WidgetDndProvider>
+          <DockShelf
+            isReady={isDesktopReady}
+            keepsShown={openLauncherFlyout === 'start-menu'}
+            key={osSystem}
+            risesAtOnce={hasSwitchedSystemRef.current}
+          >
+            <Dock
+              closeLauncherFlyout={closeLauncherFlyout}
+              openLauncherFlyout={openLauncherFlyout}
+              toggleLauncherFlyout={toggleLauncherFlyoutPanel}
+            />
+          </DockShelf>
+
+          <Spotlight
+            isMac={isMacShell}
+            isOpen={isSpotlightOpen}
+            menus={appMenus?.menus ?? NO_MENUS}
+            onClose={closeSpotlight}
+          />
+          <WidgetGallery />
+          <WindowOverview />
+          <WindowSwitcher />
+        </WidgetDndProvider>
+      </WidgetEditingContext>
       {/* Only the Mac's Control Center can turn it off. */}
       {isMacShell && <DesktopNightShiftOverlay />}
       <DesktopBrightnessOverlay />

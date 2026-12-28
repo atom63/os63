@@ -2,7 +2,7 @@ import { ShellOrchestrator } from '@/components/shell-orchestrator'
 import type { AppRouteLaunchRequest } from '@/config/app-route-launch'
 import { apps } from '@/config/apps'
 import { defaultDesktopItems } from '@/config/desktop-defaults'
-import { defaultWidgetCatalogOrder, widgets } from '@/config/widgets'
+import { widgets } from '@/config/widgets'
 import { useTheme } from '@/contexts/theme-context'
 import { Wallpaper, WallpaperTintOverlay } from '@/os/apps/settings/appearance/wallpaper'
 import { FileDialogs } from '@/os/files/file-dialogs'
@@ -101,7 +101,6 @@ export function Os63DesktopShell({ routeLaunch }: Os63DesktopShellProps) {
       defaultDesktopItems={defaultDesktopItems}
       desktopAppId="finder"
       desktopFiles={desktopFiles}
-      defaultWidgetCatalogOrder={[...defaultWidgetCatalogOrder]}
       getSearchItems={getSearchItems}
       iconStyle={iconStyle}
       iconTheme={iconTheme}

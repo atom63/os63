@@ -8,6 +8,13 @@ export interface WeatherCurrent {
   low: number
 }
 
+export interface WeatherHour {
+  /** `Now`, then `3PM`. */
+  hour: string
+  icon: ReactNode
+  temp: number
+}
+
 export interface WeatherForecastDay {
   day: string
   condition: string
@@ -30,6 +37,8 @@ export type WeatherTone =
 export interface WeatherData {
   current: WeatherCurrent
   forecast: WeatherForecastDay[]
+  /** The next six hours, the current one first. Empty when the source has no hourly reading. */
+  hourly: WeatherHour[]
   location: string
   /** Semantic condition used by the weather material contract. */
   tone?: WeatherTone

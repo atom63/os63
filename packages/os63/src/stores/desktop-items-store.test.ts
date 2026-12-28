@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getMaxGridColumns, getMaxGridRows } from '../core/constants/desktop-grid'
 import { registerWidgets } from '../widgets/registry'
 import type { WidgetDefinition } from '../widgets/types'
-import { loadCatalogOrder } from './catalog-order-storage'
 import { getFileItemId, useDesktopItemsStore } from './desktop-items-store'
 
 // jsdom provides globalThis.localStorage as a stub object without setItem/getItem.
@@ -166,91 +165,6 @@ describe('addWidgetInstance placement', () => {
     } finally {
       Object.defineProperty(window, 'innerWidth', { configurable: true, value: original })
     }
-  })
-})
-
-describe('catalog order', () => {
-  const defs: WidgetDefinition[] = [
-    {
-      id: 'w-a',
-      name: 'A',
-      description: '',
-      keywords: [],
-      component: () => Promise.resolve(() => null),
-      defaultSize: 'small',
-      desktopWidget: true,
-      supportedSizes: ['small'],
-    },
-    {
-      id: 'w-b',
-      name: 'B',
-      description: '',
-      keywords: [],
-      component: () => Promise.resolve(() => null),
-      defaultSize: 'small',
-      desktopWidget: true,
-      supportedSizes: ['small'],
-    },
-    {
-      id: 'w-c',
-      name: 'C',
-      description: '',
-      keywords: [],
-      component: () => Promise.resolve(() => null),
-      defaultSize: 'small',
-      desktopWidget: true,
-      supportedSizes: ['small'],
-    },
-    {
-      id: 'w-content',
-      name: 'Content',
-      description: '',
-      keywords: [],
-      component: () => Promise.resolve(() => null),
-      defaultSize: 'small',
-      kind: 'content',
-      supportedSizes: ['small'],
-    },
-  ]
-
-  it('defaults to registry order when nothing is saved', () => {
-    registerWidgets(defs)
-    useDesktopItemsStore.setState(state => {
-      state.widgetCatalogOrder = []
-      return state
-    })
-    expect(useDesktopItemsStore.getState().getOrderedCatalogIds()).toEqual(['w-a', 'w-b', 'w-c'])
-  })
-
-  it('applies the saved order and appends new registry ids at the end', () => {
-    registerWidgets(defs)
-    useDesktopItemsStore.getState().reorderCatalog(['w-c', 'w-a'])
-    expect(useDesktopItemsStore.getState().getOrderedCatalogIds()).toEqual(['w-c', 'w-a', 'w-b'])
-  })
-
-  it('ignores ids that are not registered', () => {
-    registerWidgets(defs)
-    useDesktopItemsStore.getState().reorderCatalog(['w-b', 'ghost', 'w-a'])
-    expect(useDesktopItemsStore.getState().getOrderedCatalogIds()).toEqual(['w-b', 'w-a', 'w-c'])
-  })
-
-  it('ignores registered widgets that are not desktop widgets', () => {
-    registerWidgets(defs)
-    useDesktopItemsStore.getState().reorderCatalog(['w-content', 'w-b', 'w-a'])
-    expect(useDesktopItemsStore.getState().getOrderedCatalogIds()).toEqual(['w-b', 'w-a', 'w-c'])
-    expect(loadCatalogOrder()).toEqual(['w-b', 'w-a'])
-  })
-
-  it('de-duplicates repeated ids in the requested order', () => {
-    registerWidgets(defs)
-    useDesktopItemsStore.getState().reorderCatalog(['w-c', 'w-c', 'w-a'])
-    expect(useDesktopItemsStore.getState().getOrderedCatalogIds()).toEqual(['w-c', 'w-a', 'w-b'])
-  })
-
-  it('persists the catalog order', () => {
-    registerWidgets(defs)
-    useDesktopItemsStore.getState().reorderCatalog(['w-b', 'w-a'])
-    expect(loadCatalogOrder()).toEqual(['w-b', 'w-a'])
   })
 })
 

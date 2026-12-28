@@ -4,6 +4,9 @@
     "src/os/apps/slides/slides-app.tsx": 8,
     "src/os/components/mdx-source/mdx-source-panel.tsx": 1
   },
+  "no-inline-style": {
+    "src/os/apps/settings/appearance/icon-style-selector.tsx": 1
+  },
   "no-raw-control": {
     "src/os/apps/calculator/calculator-app.tsx": 1,
     "src/os/apps/slides/slides-app.tsx": 4,

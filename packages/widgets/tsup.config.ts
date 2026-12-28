@@ -3,7 +3,6 @@ import { defineConfig } from 'tsup'
 export default defineConfig({
   entry: [
     'src/index.ts',
-    'src/foundation/host/index.ts',
     'src/sticky-note/index.ts',
     'src/weather/index.ts',
     'src/local-time/index.ts',

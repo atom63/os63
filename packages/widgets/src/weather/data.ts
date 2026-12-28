@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { WeatherData, WeatherTone } from './types'
+import type { WeatherData, WeatherHour, WeatherTone } from './types'
 
 export type WeatherUnit = WeatherData['unit']
 
@@ -19,6 +19,8 @@ export interface OpenMeteoWeatherResponse {
   hourly?: {
     time: string[]
     weather_code: number[]
+    is_day?: number[]
+    temperature_2m?: number[]
   }
 }
 
@@ -134,6 +136,40 @@ export function getWeatherDayName(dateString: string, index: number): string {
   return DAY_NAMES[date.getDay()]
 }
 
+const HOURS_SHOWN = 6
+
+/** `2026-06-14T15:00` as `3PM`. */
+export function getWeatherHourName(time: string): string {
+  const hour = Number(time.slice(11, 13))
+  return `${hour % 12 || 12}${hour < 12 ? 'AM' : 'PM'}`
+}
+
+function getHourly(
+  { current, hourly }: OpenMeteoWeatherResponse,
+  unit: WeatherUnit,
+  renderIcon: (icon: WeatherIconDescriptor) => ReactNode
+): WeatherHour[] {
+  const temperatures = hourly?.temperature_2m
+  if (!hourly || !temperatures) return []
+  const start = hourly.time.findIndex(time => time.startsWith(current.time.slice(0, 13)))
+  if (start === -1) return []
+
+  return hourly.time.slice(start, start + HOURS_SHOWN).map((time, offset) => {
+    const index = start + offset
+    const temperature = offset === 0 ? current.temperature_2m : temperatures[index]
+    return {
+      hour: offset === 0 ? 'Now' : getWeatherHourName(time),
+      icon: renderIcon(
+        getWeatherInfo(
+          hourly.weather_code[index] ?? current.weather_code,
+          (hourly.is_day?.[index] ?? 1) === 1
+        )
+      ),
+      temp: toWeatherUnit(temperature ?? current.temperature_2m, unit),
+    }
+  })
+}
+
 export function normalizeOpenMeteoWeather({
   data,
   location,
@@ -166,6 +202,7 @@ export function normalizeOpenMeteoWeather({
       high: toWeatherUnit(data.daily.temperature_2m_max[0] ?? data.current.temperature_2m, unit),
       low: toWeatherUnit(data.daily.temperature_2m_min[0] ?? data.current.temperature_2m, unit),
     },
+    hourly: getHourly(data, unit, renderIcon),
     forecast: data.daily.time.slice(1, 6).map((date, offset) => {
       const index = offset + 1
       const forecast = getWeatherInfo(data.daily.weather_code[index] ?? data.current.weather_code)
