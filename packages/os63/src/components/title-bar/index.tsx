@@ -1,12 +1,8 @@
-import { AppLogo } from '@atom63/brand'
-import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@atom63/ui-react'
-import { AppMenuItems } from '@atom63/ui-react/desktop'
 import { cn } from '../../core/cn'
 import { useOs63 } from '../../provider'
-import { MenuBarAppName } from './menu-bar-app-name'
 import { MenuBarDateTime } from './menu-bar-date-time'
+import { MenuBarMenus } from './menu-bar-row'
 import { MenuBarStatus } from './menu-bar-status'
-import { useSystemMenu } from './use-menu-bar-menus'
 
 interface TitleBarProps {
   isWidgetsOpen?: boolean
@@ -30,7 +26,6 @@ export function TitleBar({
   onToggleControlCenter,
 }: TitleBarProps) {
   const { wallpaperTone } = useOs63()
-  const systemMenu = useSystemMenu()
 
   return (
     <header
@@ -47,30 +42,9 @@ export function TitleBar({
         data-slot="desktop-menu-bar-surface"
         style={{ height: 'var(--os-menu-bar-height, 30px)' }}
       >
-        {/* Left side - System menu, then the app in front */}
+        {/* Left side - the system's menu, then those of the app in front */}
         <div className="flex min-w-0 flex-1 items-center" data-slot="desktop-menu-bar-leading">
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <Button
-                  aria-label="System menu"
-                  data-slot="desktop-menu-bar-system-trigger"
-                  size="xs"
-                  tone="neutral"
-                  variant="ghost"
-                />
-              }
-            >
-              {/* eslint-disable-next-line atom63/no-component-override -- gap: Button dims its icon and has no full-contrast option; the menu bar's icons match its text. */}
-              <AppLogo className="size-4 opacity-100" height={16} variant="symbol" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" sideOffset={6}>
-              <AppMenuItems items={systemMenu} />
-            </DropdownMenuContent>
-          </DropdownMenu>
-
-          {/* Active App Name (reactive to focused window) */}
-          <MenuBarAppName />
+          <MenuBarMenus />
         </div>
 
         {/* Right side - status icons, then the clock */}

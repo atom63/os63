@@ -1,5 +1,5 @@
 import { Icons } from '@atom63/icons/icons'
-import { Button, DestinationLink } from '@atom63/ui-react'
+import { Button, Card, DestinationLink } from '@atom63/ui-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import {
   type CSSProperties,
@@ -319,104 +319,112 @@ export function MadeOfView({ frame, onClose, title }: MadeOfViewProps) {
           />
         ))}
       </div>
-      <div
-        aria-label={`What ${title} is made of`}
+      <Card
         className={cn(
-          'border-foreground/10 bg-popover/75 text-popover-foreground shadow-elevation-4 pointer-events-auto absolute flex flex-col overflow-clip rounded-3xl border [backdrop-filter:var(--a63-glass-backdrop)] outline-none',
+          'pointer-events-auto absolute flex flex-col overflow-clip',
           isMobile && 'inset-x-2 bottom-[calc(var(--os-launcher-height,3rem)+--spacing(3))] h-2/5'
         )}
-        ref={panelRef}
-        role="dialog"
+        padding="none"
         // eslint-disable-next-line atom63/no-inline-style -- beside the window, wherever that is
         style={isMobile ? undefined : getPanelStyle(place)}
-        tabIndex={-1}
+        variant="glass"
       >
-        <header className="gap-item p-inset flex shrink-0 items-center pb-2">
-          {chosen && (
+        <div
+          aria-label={`What ${title} is made of`}
+          className="flex min-h-0 flex-1 flex-col outline-none"
+          ref={panelRef}
+          role="dialog"
+          tabIndex={-1}
+        >
+          <header className="gap-item p-inset flex shrink-0 items-center pb-2">
+            {chosen && (
+              <Button
+                aria-label="All components"
+                onClick={goBack}
+                shape="round"
+                size="icon-sm"
+                tone="muted"
+                variant="ghost"
+              >
+                <Icons.chevronLeft />
+              </Button>
+            )}
+            <div className="min-w-0 flex-1">
+              <h2
+                className="truncate text-sm font-semibold outline-none"
+                ref={titleRef}
+                tabIndex={-1}
+              >
+                {chosen ? COMPONENT_CATALOG[chosen]?.label : title}
+              </h2>
+              {!chosen && (
+                <p className="text-muted-foreground text-xs">
+                  Made of {components.length} {components.length === 1 ? 'component' : 'components'}
+                </p>
+              )}
+            </div>
             <Button
-              aria-label="All components"
-              onClick={goBack}
+              aria-label="Close"
+              onClick={onClose}
               shape="round"
               size="icon-sm"
               tone="muted"
               variant="ghost"
             >
-              <Icons.chevronLeft />
+              <Icons.close />
             </Button>
-          )}
-          <div className="min-w-0 flex-1">
-            <h2
-              className="truncate text-sm font-semibold outline-none"
-              ref={titleRef}
-              tabIndex={-1}
-            >
-              {chosen ? COMPONENT_CATALOG[chosen]?.label : title}
-            </h2>
-            {!chosen && (
-              <p className="text-muted-foreground text-xs">
-                Made of {components.length} {components.length === 1 ? 'component' : 'components'}
-              </p>
-            )}
-          </div>
-          <Button
-            aria-label="Close"
-            onClick={onClose}
-            shape="round"
-            size="icon-sm"
-            tone="muted"
-            variant="ghost"
-          >
-            <Icons.close />
-          </Button>
-        </header>
-        <AnimatePresence initial={false} mode="popLayout">
-          {chosen ? (
-            <motion.div
-              {...page}
-              className="flex min-h-0 w-full flex-1 flex-col"
-              exit={{ opacity: 0, x: slide }}
-              initial={{ opacity: 0, x: slide }}
-              key="detail"
-            >
-              <ComponentDetail name={chosen} part={parts.find(part => part.name === chosen)} />
-            </motion.div>
-          ) : (
-            <motion.div
-              {...page}
-              className="min-h-0 w-full flex-1 overflow-y-auto px-2 pb-2"
-              exit={{ opacity: 0, x: -slide }}
-              initial={{ opacity: 0, x: -slide }}
-              key="list"
-            >
-              <ul ref={listRef}>
-                {components.map(({ count, name }) => (
-                  <li key={name}>
-                    <Button
-                      className="w-full justify-between"
-                      data-component={name}
-                      onBlur={() => setPointed(null)}
-                      onClick={() => choose(name)}
-                      onFocus={() => setPointed({ name })}
-                      onPointerEnter={() => setPointed({ name })}
-                      onPointerLeave={() => setPointed(null)}
-                      size="sm"
-                      tone="neutral"
-                      variant="ghost"
-                    >
-                      <span className="truncate font-normal">{COMPONENT_CATALOG[name]?.label}</span>
-                      {count > 1 && (
-                        <span className="text-muted-foreground font-normal tabular-nums">
-                          {count}
+          </header>
+          <AnimatePresence initial={false} mode="popLayout">
+            {chosen ? (
+              <motion.div
+                {...page}
+                className="flex min-h-0 w-full flex-1 flex-col"
+                exit={{ opacity: 0, x: slide }}
+                initial={{ opacity: 0, x: slide }}
+                key="detail"
+              >
+                <ComponentDetail name={chosen} part={parts.find(part => part.name === chosen)} />
+              </motion.div>
+            ) : (
+              <motion.div
+                {...page}
+                className="min-h-0 w-full flex-1 overflow-y-auto px-2 pb-2"
+                exit={{ opacity: 0, x: -slide }}
+                initial={{ opacity: 0, x: -slide }}
+                key="list"
+              >
+                <ul ref={listRef}>
+                  {components.map(({ count, name }) => (
+                    <li key={name}>
+                      <Button
+                        className="w-full justify-between"
+                        data-component={name}
+                        onBlur={() => setPointed(null)}
+                        onClick={() => choose(name)}
+                        onFocus={() => setPointed({ name })}
+                        onPointerEnter={() => setPointed({ name })}
+                        onPointerLeave={() => setPointed(null)}
+                        size="sm"
+                        tone="neutral"
+                        variant="ghost"
+                      >
+                        <span className="truncate font-normal">
+                          {COMPONENT_CATALOG[name]?.label}
                         </span>
-                      )}
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
+                        {count > 1 && (
+                          <span className="text-muted-foreground font-normal tabular-nums">
+                            {count}
+                          </span>
+                        )}
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      </Card>
     </motion.div>
   )
 }

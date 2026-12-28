@@ -1,4 +1,4 @@
-import { Button, Tabs, TabsContent, TabsList, TabsTrigger } from '@atom63/ui-react'
+import { Button, Card, Tabs, TabsContent, TabsList, TabsTrigger } from '@atom63/ui-react'
 import { WidgetViewport, widgetUnitStyle } from '@atom63/ui-react/widgets'
 import { useDraggable, useDroppable } from '@dnd-kit/core'
 import { useEffect, useEffectEvent, useRef } from 'react'
@@ -121,48 +121,52 @@ function Gallery() {
   }, [])
 
   return (
-    <div
-      className="border-foreground/10 bg-popover/75 text-popover-foreground shadow-elevation-4 rounded-3xl border [backdrop-filter:var(--a63-glass-backdrop)] outline-none"
-      ref={panelRef}
-      tabIndex={-1}
-    >
-      <Tabs
-        className="p-inset gap-section flex flex-row"
-        defaultValue={widgets[0]?.id}
-        orientation="vertical"
-        ref={setNodeRef}
-      >
-        <div className="flex w-36 shrink-0 flex-col justify-between self-stretch">
-          <TabsList aria-label="Widgets" className="w-full">
-            {widgets.map(widget => (
-              <TabsTrigger className="justify-start" key={widget.id} value={widget.id}>
-                {widget.name}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-          <Button className="self-start" onClick={stop} shape="round" size="sm" variant="secondary">
-            Done
-          </Button>
-        </div>
-        {widgets.map(widget => (
-          <TabsContent
-            className="gap-group flex min-w-0 flex-1 flex-col"
-            key={widget.id}
-            value={widget.id}
-          >
-            <div className="flex flex-col">
-              <h2 className="text-base font-semibold">{widget.name}</h2>
-              <p className="text-muted-foreground text-xs">{widget.description}</p>
-            </div>
-            <ul className="gap-section flex h-54 items-end overflow-x-auto p-1">
-              {widget.supportedSizes.map(size => (
-                <GalleryPreview definition={widget} key={size} size={size} />
+    <Card padding="none" variant="glass">
+      <div className="outline-none" ref={panelRef} tabIndex={-1}>
+        <Tabs
+          className="p-inset gap-section flex flex-row"
+          defaultValue={widgets[0]?.id}
+          orientation="vertical"
+          ref={setNodeRef}
+        >
+          <div className="flex w-36 shrink-0 flex-col justify-between self-stretch">
+            <TabsList aria-label="Widgets" className="w-full">
+              {widgets.map(widget => (
+                <TabsTrigger className="justify-start" key={widget.id} value={widget.id}>
+                  {widget.name}
+                </TabsTrigger>
               ))}
-            </ul>
-          </TabsContent>
-        ))}
-      </Tabs>
-    </div>
+            </TabsList>
+            <Button
+              className="self-start"
+              onClick={stop}
+              shape="round"
+              size="sm"
+              variant="secondary"
+            >
+              Done
+            </Button>
+          </div>
+          {widgets.map(widget => (
+            <TabsContent
+              className="gap-group flex min-w-0 flex-1 flex-col"
+              key={widget.id}
+              value={widget.id}
+            >
+              <div className="flex flex-col">
+                <h2 className="text-base font-semibold">{widget.name}</h2>
+                <p className="text-muted-foreground text-xs">{widget.description}</p>
+              </div>
+              <ul className="gap-section flex h-54 items-end overflow-x-auto p-1">
+                {widget.supportedSizes.map(size => (
+                  <GalleryPreview definition={widget} key={size} size={size} />
+                ))}
+              </ul>
+            </TabsContent>
+          ))}
+        </Tabs>
+      </div>
+    </Card>
   )
 }
 
@@ -176,7 +180,8 @@ export function WidgetGallery() {
       backdropInert
       backdropLabel="Close widget gallery"
       className="contents"
-      contentClassName="max-w-full"
+      // Card takes its width from around it: the menu, one widget at its three sizes, and the space between.
+      contentClassName="w-184 max-w-full"
       contentSlot="os-widget-gallery"
       floating
       layerClassName="items-end justify-center pb-[var(--os-launcher-height,3rem)]"

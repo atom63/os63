@@ -1,4 +1,4 @@
-import { SearchField } from '@atom63/ui-react'
+import { Card, CommandSearchField } from '@atom63/ui-react'
 import { motion, useIsPresent, useReducedMotion } from 'motion/react'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useIsMobile } from '../../../core/hooks/use-mobile'
@@ -8,6 +8,8 @@ import { useFocusWhileOpen } from '../flyout-panel/use-focus-while-open'
 import { AppTile } from './app-tile'
 import type { AppsLauncherProps } from './apps-launcher'
 import { findApps } from './utils'
+
+const GlassCard = motion.create(Card)
 
 const COLUMNS = 4
 
@@ -120,48 +122,46 @@ function Apps({ apps, onClose, onLaunchApp }: PanelProps) {
 
   return (
     // Opacity is on the glass itself: a fading parent would take its blur.
-    <motion.div
-      className="border-foreground/10 bg-popover/75 text-popover-foreground shadow-elevation-4 flex min-h-0 flex-col overflow-clip rounded-3xl border [backdrop-filter:var(--a63-glass-backdrop)] outline-none"
-      ref={panelRef}
-      tabIndex={-1}
+    <GlassCard
+      className="flex min-h-0 flex-col overflow-clip"
+      padding="none"
       variants={{
         hidden: { opacity: 0, scale: isReduced ? 1 : 0.96, transition: { duration: 0.15 } },
         shown: { opacity: 1, scale: 1, transition: { duration: 0.2, ease: 'easeOut' } },
       }}
+      variant="glass"
     >
-      <div className="shrink-0 px-4 pt-4">
-        <SearchField
-          aria-label="Search apps"
-          onValueChange={setQuery}
+      <div className="flex min-h-0 flex-col outline-none" ref={panelRef} tabIndex={-1}>
+        <CommandSearchField
+          label="Search apps"
+          onChange={event => setQuery(event.target.value)}
           placeholder="Search Apps"
           ref={fieldRef}
-          size="lg"
           value={query}
-          variant="filled"
         />
-      </div>
-      {/* Always there, so a screen reader hears it change. */}
-      <p className="sr-only" role="status">
-        {isSearching &&
-          (first ? `${found.length} found. Enter opens ${first.name}.` : 'No apps found')}
-      </p>
-      {found.length > 0 ? (
-        <ul className="grid min-h-0 grid-cols-4 gap-1 overflow-y-auto p-3 sm:p-4" ref={gridRef}>
-          {found.map(app => (
-            <li className="min-w-0" key={app.id}>
-              <AppTile app={app} isChosen={app === first} onLaunch={launch} variant="apps" />
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p
-          aria-hidden
-          className="text-muted-foreground flex h-37 items-center justify-center text-sm"
-        >
-          No apps found
+        {/* Always there, so a screen reader hears it change. */}
+        <p className="sr-only" role="status">
+          {isSearching &&
+            (first ? `${found.length} found. Enter opens ${first.name}.` : 'No apps found')}
         </p>
-      )}
-    </motion.div>
+        {found.length > 0 ? (
+          <ul className="grid min-h-0 grid-cols-4 gap-1 overflow-y-auto p-3 sm:p-4" ref={gridRef}>
+            {found.map(app => (
+              <li className="min-w-0" key={app.id}>
+                <AppTile app={app} isChosen={app === first} onLaunch={launch} variant="apps" />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p
+            aria-hidden
+            className="text-muted-foreground flex h-37 items-center justify-center text-sm"
+          >
+            No apps found
+          </p>
+        )}
+      </div>{' '}
+    </GlassCard>
   )
 }
 
