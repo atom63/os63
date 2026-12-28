@@ -11,18 +11,25 @@ import { usePersonalizationStore } from '@/stores/personalization-store'
 import { AssetPreloader, DesktopWallpaperFallback, useImageTopTone } from '@atom63/os63'
 import { Os63Provider } from '@atom63/os63/provider'
 import { useWindowManager } from '@atom63/os63/windowing/components'
-import { APP_ICON_ASSETS, resolveIconSrc, WALLPAPER_CATALOG } from '@atom63/os63/theme-assets'
+import {
+  APP_ICON_ASSETS,
+  type IconStyle,
+  resolveIconSrc,
+  WALLPAPER_CATALOG,
+} from '@atom63/os63/theme-assets'
 import { useEffect } from 'react'
 
 interface Os63DesktopShellProps {
   routeLaunch?: AppRouteLaunchRequest | null
 }
 
-// The full HD app-icon set, at both sizes AppIconRealistic requests (128 + 256
-// for its 2x srcSet). Static catalog → computed once.
-const HD_ICON_SRCS: string[] = Object.values(APP_ICON_ASSETS).flatMap(asset =>
-  asset ? [resolveIconSrc(asset, { size: 128 }), resolveIconSrc(asset, { size: 256 })] : []
-)
+// One set of HD app icons, at both sizes AppIconRealistic requests (128 + 256 for its 2x srcSet).
+const hdIconSrcs = (style: IconStyle): string[] =>
+  Object.values(APP_ICON_ASSETS).flatMap(asset =>
+    asset
+      ? [resolveIconSrc(asset, { size: 128, style }), resolveIconSrc(asset, { size: 256, style })]
+      : []
+  )
 
 function WallpaperLayer() {
   const hasWallpaper = usePersonalizationStore(state => state.getCurrentWallpaperSrc() !== null)
@@ -70,6 +77,7 @@ export function Os63DesktopShell({ routeLaunch }: Os63DesktopShellProps) {
   const setWallpaperShuffle = usePersonalizationStore(state => state.setWallpaperShuffle)
   const shuffleNow = usePersonalizationStore(state => state.shuffleWallpaperNow)
   const getCurrentWallpaperSrc = usePersonalizationStore(state => state.getCurrentWallpaperSrc)
+  const iconStyle = usePersonalizationStore(state => state.iconStyle)
   const iconTheme = usePersonalizationStore(state => state.iconTheme)
   const osSystem = usePersonalizationStore(state => state.osSystem)
   const setOSSystem = usePersonalizationStore(state => state.setOSSystem)
@@ -92,6 +100,7 @@ export function Os63DesktopShell({ routeLaunch }: Os63DesktopShellProps) {
       defaultDesktopItems={defaultDesktopItems}
       desktopAppId="finder"
       defaultWidgetCatalogOrder={[...defaultWidgetCatalogOrder]}
+      iconStyle={iconStyle}
       iconTheme={iconTheme}
       setSystem={setOSSystem}
       system={osSystem}
@@ -122,7 +131,7 @@ export function Os63DesktopShell({ routeLaunch }: Os63DesktopShellProps) {
           // HD icons only render in the realistic theme — don't fetch them
           // when they won't be shown. Realistic users have it set at boot, so
           // their icons still warm up front.
-          ...(iconTheme === 'realistic' ? HD_ICON_SRCS : []),
+          ...(iconTheme === 'realistic' ? hdIconSrcs(iconStyle) : []),
         ]}
       />
       <ShellOrchestrator />

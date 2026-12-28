@@ -3,6 +3,7 @@ import { WallpaperSelector } from '@/os/apps/settings/appearance/wallpaper'
 import { usePersonalizationStore } from '@/stores/personalization-store'
 import { AppearancePanel, type AppearanceSectionId } from '@atom63/ui-react/theme'
 import { useMemo } from 'react'
+import { IconStyleSelector } from './icon-style-selector'
 import { createOs63PersonalizationController } from './appearance-adapter'
 
 /*
@@ -40,6 +41,7 @@ export function AppearanceSection() {
   return (
     <div className="os63-settings-personalization min-w-0 space-y-4">
       <AppearancePanel controller={controller} sections={OS63_SECTIONS} />
+      <IconStyleSelector />
       <hr className="border-border/50" />
       <WallpaperSelector />
     </div>
