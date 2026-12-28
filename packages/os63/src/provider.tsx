@@ -1,5 +1,6 @@
 import { createContext, type ReactNode, useContext, useMemo } from 'react'
 import type { NotificationFeedState } from './components/desktop/dock/taskbar/panels/notification-types'
+import type { DesktopFilesConfig } from './core/desktop-files'
 import type { DesktopItem } from './core/desktop-item-types'
 import type { StripTone } from './core/image-tone'
 import { configureOs63Storage } from './core/storage'
@@ -43,6 +44,8 @@ export interface Os63Config {
   defaultWidgetCatalogOrder?: string[]
   /** The app whose name and menus the menu bar shows while no window is in front. */
   desktopAppId?: string
+  /** The files on the desktop, and what can be done with them. */
+  desktopFiles?: DesktopFilesConfig
   iconTheme?: IconTheme
   notificationFeed?: NotificationFeedState
   setSystem?: (system: OsSystemId) => void
@@ -91,6 +94,7 @@ export function Os63Provider({ children, ...config }: Os63Config & { children: R
       config.defaultDesktopItems,
       config.defaultWidgetCatalogOrder,
       config.desktopAppId,
+      config.desktopFiles,
       config.iconTheme,
       config.notificationFeed,
       config.system,

@@ -19,6 +19,8 @@ interface IconBaseProps {
   isSelected: boolean
   /** Icon label displayed below the icon */
   label: string
+  /** Replaces the label while the name is being edited */
+  nameField?: ReactNode
 }
 
 /**
@@ -32,6 +34,7 @@ export function IconBase({
   isOpening = false,
   children,
   className,
+  nameField,
 }: IconBaseProps) {
   return (
     <div
@@ -53,15 +56,19 @@ export function IconBase({
         {children}
       </div>
 
-      {/* Label */}
-      <span
-        className={cn(
-          'max-w-full truncate rounded-sm px-1 text-center text-xs transition-colors',
-          isSelected ? 'bg-primary text-primary-foreground' : 'text-foreground'
-        )}
-      >
-        {label}
-      </span>
+      {/* Label: it lies on the wallpaper, so it reads on any picture */}
+      {nameField ?? (
+        <span
+          className={cn(
+            'max-w-full truncate rounded-sm px-1 text-center text-xs font-medium transition-colors',
+            isSelected
+              ? 'bg-primary text-primary-foreground'
+              : 'text-on-media-foreground text-shadow-on-media'
+          )}
+        >
+          {label}
+        </span>
+      )}
     </div>
   )
 }

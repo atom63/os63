@@ -1,37 +1,33 @@
-import {
-  ContextMenu,
-  ContextMenuCheckboxItem,
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuSeparator,
-  ContextMenuTrigger,
-} from '@atom63/ui-react'
+import { AppContextMenuItems } from '@atom63/os63'
+import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@atom63/ui-react'
+import type { AppMenuItem } from '@atom63/ui-react/desktop'
 import type { FileSystemItem } from '../file-system'
-import type { ViewMode } from './types'
 
 interface FinderItemContextMenuProps {
   children: React.ReactNode
+  getMenu: () => readonly AppMenuItem[]
+  isSelected: boolean
   item: FileSystemItem
-  onCopyName: (item: FileSystemItem) => void
-  onGetInfo: (item: FileSystemItem) => void
-  onOpen: (item: FileSystemItem) => void
+  /** Selects only this file, when the menu opens on one outside the selection. */
+  onSelect: () => void
 }
 
 export function FinderItemContextMenu({
   children,
+  getMenu,
+  isSelected,
   item,
-  onCopyName,
-  onGetInfo,
-  onOpen,
+  onSelect,
 }: FinderItemContextMenuProps) {
   return (
-    <ContextMenu>
+    <ContextMenu
+      onOpenChange={open => {
+        if (open && !isSelected) onSelect()
+      }}
+    >
       <ContextMenuTrigger className="contents">{children}</ContextMenuTrigger>
-      <ContextMenuContent>
-        <ContextMenuItem onClick={() => onOpen(item)}>Open</ContextMenuItem>
-        <ContextMenuItem onClick={() => onGetInfo(item)}>Get Info</ContextMenuItem>
-        <ContextMenuSeparator />
-        <ContextMenuItem onClick={() => onCopyName(item)}>Copy Name</ContextMenuItem>
+      <ContextMenuContent aria-label={item.name}>
+        <AppContextMenuItems items={getMenu()} />
       </ContextMenuContent>
     </ContextMenu>
   )
@@ -39,31 +35,21 @@ export function FinderItemContextMenu({
 
 interface FinderEmptyContextMenuProps {
   children: React.ReactNode
-  onSetViewMode: (mode: ViewMode) => void
-  viewMode: ViewMode
+  items: readonly AppMenuItem[]
+  onOpen: () => void
 }
 
-export function FinderEmptyContextMenu({
-  children,
-  onSetViewMode,
-  viewMode,
-}: FinderEmptyContextMenuProps) {
+/** The menu of the folder itself, on the space beside its files. */
+export function FinderEmptyContextMenu({ children, items, onOpen }: FinderEmptyContextMenuProps) {
   return (
-    <ContextMenu>
+    <ContextMenu
+      onOpenChange={open => {
+        if (open) onOpen()
+      }}
+    >
       <ContextMenuTrigger className="contents">{children}</ContextMenuTrigger>
       <ContextMenuContent>
-        <ContextMenuCheckboxItem
-          checked={viewMode === 'grid'}
-          onClick={() => onSetViewMode('grid')}
-        >
-          View as Icons
-        </ContextMenuCheckboxItem>
-        <ContextMenuCheckboxItem
-          checked={viewMode === 'list'}
-          onClick={() => onSetViewMode('list')}
-        >
-          View as List
-        </ContextMenuCheckboxItem>
+        <AppContextMenuItems items={items} />
       </ContextMenuContent>
     </ContextMenu>
   )

@@ -1,7 +1,10 @@
 import { useAppShortcuts } from '@atom63/ui-react/desktop'
 import { useEffect, useRef } from 'react'
 import { useWindowManager } from './stores/window-manager'
-import { useFocusedWindowMenus } from './stores/window-manager-selectors'
+import type { WindowMenus } from '../../../core/types'
+import { useFocusedWindowId, useFocusedWindowMenus } from './stores/window-manager-selectors'
+
+const NO_MENUS: WindowMenus = []
 
 /**
  * Answers the shortcuts of the window in front. Rendered inside the desktop's `UIProvider`, whose
@@ -11,8 +14,16 @@ import { useFocusedWindowMenus } from './stores/window-manager-selectors'
  * listener, such as the resume viewport's zoom keys, that would answer the same key again. The two
  * effects sit on either side of `useAppShortcuts`, so their listeners run just before and after it.
  */
-export function FocusedWindowShortcuts({ enabled = true }: { enabled?: boolean }) {
-  const menus = useFocusedWindowMenus()
+export function FocusedWindowShortcuts({
+  desktopMenus = NO_MENUS,
+  enabled = true,
+}: {
+  /** The commands that answer while no window is in front. */
+  desktopMenus?: WindowMenus
+  enabled?: boolean
+}) {
+  const windowMenus = useFocusedWindowMenus()
+  const menus = useFocusedWindowId() === null ? desktopMenus : windowMenus
   const isOverviewOpen = useWindowManager(state => state.isOverviewOpen)
   const wasTaken = useRef(false)
 

@@ -86,6 +86,17 @@ export function findNextAvailablePosition(
   return null
 }
 
+/** Where a new file goes: the first free cell from the top right corner down, as on a Mac */
+export function findFileSlot(items: Map<string, DesktopItem>): DesktopItemPosition | null {
+  for (let x = getMaxGridColumns() - 1; x >= 0; x--) {
+    for (let y = 0; y < getMaxGridRows(); y++) {
+      if (!isPositionOccupied(items, { x, y })) return { x, y }
+    }
+  }
+
+  return null
+}
+
 /** Find nearest available position using spiral search from a starting point */
 export function findNearestAvailablePosition(
   items: Map<string, DesktopItem>,

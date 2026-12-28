@@ -79,6 +79,8 @@ interface WindowManagerActions {
   // Utility
   closeAllWindows: () => void
   closeWindow: (windowId: string) => void
+  /** Puts the desktop in front: every window stays open, and none has the keyboard. */
+  focusDesktop: () => void
   focusWindow: (windowId: string) => void
   getAllApps: () => AppDefinition[]
   getApp: (appId: string) => AppDefinition | undefined
@@ -447,6 +449,14 @@ export const useWindowManager: UseBoundStore<StoreApi<WindowManagerStore>> =
 
         // Clear scroll position for this window
         useWindowScrollStore.getState().clearScrollPosition(windowId)
+        queueSessionSave(get())
+      },
+
+      focusDesktop: () => {
+        if (get().focusedWindowId === null) return
+        set(state => {
+          state.focusedWindowId = null
+        })
         queueSessionSave(get())
       },
 

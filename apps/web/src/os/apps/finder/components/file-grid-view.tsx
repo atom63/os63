@@ -1,30 +1,18 @@
-import type { FileSystemItem } from '../file-system'
 import { FinderItemContextMenu } from './finder-context-menu'
 import { GridItem } from './finder-item'
-import { useFileSelection } from './use-file-selection'
-
-interface FileGridViewProps {
-  items: FileSystemItem[]
-  onCopyName: (item: FileSystemItem) => void
-  onDrop?: (
-    draggedItem: { id: string; name: string; path: string; type: string },
-    targetPath: string
-  ) => void
-  onGetInfo: (item: FileSystemItem) => void
-  onOpen: (items: FileSystemItem[]) => void
-  onSelectedIdsChange: (selectedIds: ReadonlySet<string>) => void
-  selectedIds: ReadonlySet<string>
-}
+import type { FileViewProps } from './types'
+import { focusFile, useFileSelection } from './use-file-selection'
 
 export function FileGridView({
   items,
-  onCopyName,
-  onDrop,
-  onGetInfo,
+  getMenu,
+  onDragStart,
   onOpen,
+  onRenamed,
   onSelectedIdsChange,
+  renamingId,
   selectedIds: givenIds,
-}: FileGridViewProps) {
+}: FileViewProps) {
   const { getItemProps, listProps, listRef, selectedIds } = useFileSelection({
     items,
     layout: 'grid',
@@ -45,14 +33,19 @@ export function FileGridView({
         <FinderItemContextMenu
           item={item}
           key={item.id}
-          onCopyName={onCopyName}
-          onGetInfo={onGetInfo}
-          onOpen={() => onOpen([item])}
+          getMenu={getMenu}
+          isSelected={selectedIds.has(item.id)}
+          onSelect={() => onSelectedIdsChange(new Set([item.id]))}
         >
           <GridItem
             isSelected={selectedIds.has(item.id)}
             item={item}
-            onDrop={onDrop}
+            isRenaming={renamingId === item.id}
+            onDragStart={event => onDragStart(event, item.id)}
+            onRenamed={(name, isFromKey) => {
+              onRenamed(item.id, name)
+              if (isFromKey) focusFile(listRef.current, item.id)
+            }}
             onOpen={() => onOpen([item])}
             option={getItemProps(item.id)}
           />

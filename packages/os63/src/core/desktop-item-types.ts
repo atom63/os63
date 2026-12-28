@@ -8,7 +8,7 @@ import { WIDGET_UNIT_SPAN, type WidgetSize } from '@atom63/ui-react/widgets'
 export type { WidgetSize }
 
 /** Types of desktop items */
-export type DesktopItemType = 'app' | 'stack' | 'widget'
+export type DesktopItemType = 'app' | 'file' | 'stack' | 'widget'
 
 /** Grid position (0-based column and row) */
 export interface DesktopItemPosition {
@@ -89,8 +89,17 @@ export interface WidgetDesktopItem extends DesktopItemBase {
   widgetId: string // References widget-registry
 }
 
+/**
+ * Where a file of the host is on the desktop. The file itself, its name included, stays with the
+ * host (`DesktopFilesConfig`).
+ */
+export interface FileDesktopItem extends DesktopItemBase {
+  fileId: string
+  type: 'file'
+}
+
 /** Union type for all desktop items */
-export type DesktopItem = AppDesktopItem | StackDesktopItem | WidgetDesktopItem
+export type DesktopItem = AppDesktopItem | FileDesktopItem | StackDesktopItem | WidgetDesktopItem
 
 /** Get the grid size for any desktop item */
 export function getItemSize(item: DesktopItem): DesktopItemSize {
@@ -104,6 +113,11 @@ export function getItemSize(item: DesktopItem): DesktopItemSize {
 /** Type guard for app items */
 export function isAppItem(item: DesktopItem): item is AppDesktopItem {
   return item.type === 'app'
+}
+
+/** Type guard for files */
+export function isFileItem(item: DesktopItem): item is FileDesktopItem {
+  return item.type === 'file'
 }
 
 /** Type guard for stack items */

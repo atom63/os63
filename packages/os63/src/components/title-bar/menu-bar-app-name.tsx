@@ -1,4 +1,4 @@
-import { AppMenubar, AppMenuItems, type AppMenu } from '@atom63/ui-react/desktop'
+import { AppMenubar, AppMenuItems } from '@atom63/ui-react/desktop'
 import {
   Button,
   DropdownMenu,
@@ -8,6 +8,7 @@ import {
   DropdownMenuTrigger,
 } from '@atom63/ui-react'
 import { useOs63 } from '../../provider'
+import { useDesktopMenus } from '../desktop/use-desktop-menus'
 import {
   useFocusedWindowId,
   useFocusedWindowMenus,
@@ -24,29 +25,15 @@ export function MenuBarAppName() {
     return state.apps.get(window?.appId ?? desktopAppId ?? '')
   })
   const windowMenus = useFocusedWindowMenus()
+  const desktopMenus = useDesktopMenus()
   const closeWindow = useWindowManager(state => state.closeWindow)
   const launchApp = useWindowManager(state => state.launchApp)
   const minimizeWindow = useWindowManager(state => state.minimizeWindow)
-  const toggleOverview = useWindowManager(state => state.toggleOverview)
   const isMobile = useIsMobile()
 
   if (!app) return null
 
   const appName = app.name
-  const desktopMenus: AppMenu[] = [
-    {
-      id: 'file',
-      items: [
-        { id: 'new-window', label: `New ${appName} Window`, run: () => void launchApp(app.id) },
-      ],
-      label: 'File',
-    },
-    {
-      id: 'window',
-      items: [{ id: 'overview', label: 'Window Overview', run: toggleOverview }],
-      label: 'Window',
-    },
-  ]
   const menus = windowId ? windowMenus : desktopMenus
 
   return (

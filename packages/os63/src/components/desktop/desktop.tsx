@@ -45,6 +45,7 @@ import { NotificationCenterPanel, QuickSettingsPanel } from './dock/taskbar'
 import { QuickSettingsIconPreload } from './dock/taskbar/panels/quick-settings-controls'
 import { DesktopItemsLayer } from './items'
 import { type LauncherFlyoutId, toggleLauncherFlyout } from './launcher-flyout'
+import { useDesktopMenus } from './use-desktop-menus'
 import { WidgetDndProvider } from './widgets'
 
 export function Desktop() {
@@ -149,7 +150,10 @@ export function Desktop() {
     [launchApp]
   )
 
-  const appMenus = useFocusedWindowMenus()
+  const windowMenus = useFocusedWindowMenus()
+  const desktopMenus = useDesktopMenus()
+  const isDesktopInFront = useFocusedWindowId() === null
+  const appMenus = isDesktopInFront ? desktopMenus : windowMenus
   const isLocked = useShellSession(state => state.phase === 'locked')
   const quickActions: CommandItem[] = useMemo(() => {
     const actions: CommandItem[] = listAppCommands(appMenus)
@@ -266,6 +270,14 @@ export function Desktop() {
     }
   }, [defaultDesktopItems, initializeDefaults, removeUnregisteredWidgets])
 
+  // The files on the desktop take their places once the defaults have theirs.
+  const { desktopFiles } = useOs63()
+  const syncFiles = useDesktopItemsStore(state => state.syncFiles)
+  const files = desktopFiles?.files
+  useEffect(() => {
+    if (files) syncFiles(files.map(file => file.id))
+  }, [files, syncFiles])
+
   // Desktop items reposition
   const repositionOutOfBoundsItems = useDesktopItemsStore(state => state.repositionOutOfBoundsItems)
   const windowConstraintArea = useWindowConstraintArea()
@@ -351,7 +363,7 @@ export function Desktop() {
       os={osSystem}
       style={desktopChromeStyle}
     >
-      <FocusedWindowShortcuts enabled={!isLocked} />
+      <FocusedWindowShortcuts desktopMenus={desktopMenus} enabled={!isLocked} />
       <QuickSettingsIconPreload />
       <WidgetDndProvider>
         <DesktopContextMenu>
