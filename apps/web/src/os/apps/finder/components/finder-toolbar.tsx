@@ -1,4 +1,3 @@
-import { ToolbarSidebarButton } from '@atom63/os63/windowing/components'
 import { usePersonalizationStore } from '@/stores/personalization-store'
 import { Icons } from '@atom63/icons/icons'
 import {
@@ -19,11 +18,9 @@ interface FinderNavigationProps {
   canGoUp: boolean
   /** A narrow window keeps Forward in the Go menu, so the folder's name has room. */
   isNarrow: boolean
-  isSidebarVisible: boolean
   onGoBack: () => void
   onGoForward: () => void
   onNavigateUp: () => void
-  onToggleSidebar: () => void
 }
 
 /** The tools before the folder's name. */
@@ -32,19 +29,14 @@ export function FinderNavigation({
   canGoForward,
   canGoUp,
   isNarrow,
-  isSidebarVisible,
   onGoBack,
   onGoForward,
   onNavigateUp,
-  onToggleSidebar,
 }: FinderNavigationProps) {
   // Windows keeps a button for the folder above; a Mac has it in the Go menu.
   const hasUpButton = usePersonalizationStore(state => state.osSystem === 'windows')
   return (
     <Toolbar aria-label="Navigation">
-      <ToolbarGroup aria-label="Sidebar">
-        <ToolbarSidebarButton isVisible={isSidebarVisible} onToggle={onToggleSidebar} />
-      </ToolbarGroup>
       <ToolbarGroup aria-label="History">
         <ToolbarButton aria-label="Back" disabled={!canGoBack} onClick={onGoBack} size="icon">
           <Icons.chevronLeft aria-hidden />

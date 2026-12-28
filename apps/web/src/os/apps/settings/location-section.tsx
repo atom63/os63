@@ -1,15 +1,15 @@
 import { cities } from '@/config/cities'
 import { deviceCity, useCity, useLocationStore } from '@/stores/location-store'
 import {
-  Button,
   Combobox,
   ComboboxEmpty,
   ComboboxInput,
   ComboboxItem,
   ComboboxList,
   ComboboxPopup,
+  Switch,
 } from '@atom63/ui-react'
-import { SettingsItem } from './settings-item'
+import { SettingsGroup, SettingsRow } from './settings-group'
 
 const cityIds = cities.map(city => city.id).sort((a, b) => a.localeCompare(b))
 
@@ -19,25 +19,32 @@ export function LocationSection() {
   const setCityId = useLocationStore(state => state.setCityId)
 
   return (
-    <SettingsItem
-      description={
-        isAutomatic
-          ? 'Used by the Weather widget. Set from your time zone.'
-          : 'Used by the Weather widget.'
-      }
-      title="City"
-    >
-      <div className="flex items-center gap-2">
-        <div className="min-w-0 flex-1">
+    <SettingsGroup note="The Weather and Local Time widgets show this city.">
+      <SettingsRow
+        description={`Follows this device: ${deviceCity.name}`}
+        label="Set the city from the time zone"
+      >
+        {({ controlId, descriptionId }) => (
+          <Switch
+            aria-describedby={descriptionId}
+            checked={isAutomatic}
+            id={controlId}
+            onCheckedChange={checked => setCityId(checked ? null : city.id)}
+          />
+        )}
+      </SettingsRow>
+      <SettingsRow label="City">
+        {({ controlId }) => (
           <Combobox
             autoHighlight
+            disabled={isAutomatic}
             items={cityIds}
             onValueChange={value => {
               if (value) setCityId(value)
             }}
             value={city.id}
           >
-            <ComboboxInput aria-label="City" placeholder="Search for a city" />
+            <ComboboxInput id={controlId} placeholder="Search for a city" />
             <ComboboxPopup>
               <ComboboxEmpty>No city found.</ComboboxEmpty>
               <ComboboxList>
@@ -49,13 +56,8 @@ export function LocationSection() {
               </ComboboxList>
             </ComboboxPopup>
           </Combobox>
-        </div>
-        {isAutomatic ? null : (
-          <Button onClick={() => setCityId(null)} variant="outline">
-            Use {deviceCity.name}
-          </Button>
         )}
-      </div>
-    </SettingsItem>
+      </SettingsRow>
+    </SettingsGroup>
   )
 }

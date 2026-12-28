@@ -151,10 +151,14 @@ const WindowFrameComponent = ({
     win.size.height,
     win.size.width,
   ])
-  const { setLeading, setSidebar, setTools, shape, slots } = useWindowChromeSlots()
+  const { setLeading, setSidebar, setSidebarTool, setTools, shape, slots } = useWindowChromeSlots()
   const leading = useMemo(
     () => (shape?.hasLeading ? <div className="contents" ref={setLeading} /> : undefined),
     [setLeading, shape?.hasLeading]
+  )
+  const sidebarTool = useMemo(
+    () => (shape?.hasSidebarTool ? <div className="contents" ref={setSidebarTool} /> : undefined),
+    [setSidebarTool, shape?.hasSidebarTool]
   )
   const tools = useMemo(
     () => (shape?.hasTools ? <div className="contents" ref={setTools} /> : undefined),
@@ -371,8 +375,9 @@ const WindowFrameComponent = ({
               onMaximize={onMaximize}
               onMinimize={onMinimize}
               onTouchStart={handleTouchStartDrag}
+              sidebarTool={sidebarTool}
               title={shape?.title ?? win.title}
-              variant={leading || tools ? 'toolbar' : 'title'}
+              variant={leading || sidebarTool || tools ? 'toolbar' : 'title'}
             >
               {tools}
             </WindowTitleBar>

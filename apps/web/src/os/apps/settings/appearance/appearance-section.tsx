@@ -1,49 +1,68 @@
-import { useTheme } from '@/contexts/theme-context'
-import { WallpaperSelector } from '@/os/apps/settings/appearance/wallpaper'
-import { usePersonalizationStore } from '@/stores/personalization-store'
-import { AppearancePanel, type AppearanceSectionId } from '@atom63/ui-react/theme'
-import { useMemo } from 'react'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@atom63/ui-react'
+import {
+  AppearancePanel,
+  AppearanceSection as AppearanceGroup,
+  BRAND_OPTIONS,
+  SwatchTokenControl,
+  TYPE_SCALE_OPTIONS,
+} from '@atom63/ui-react/theme'
+import { SettingsGroup, SettingsRow } from '../settings-group'
 import { IconStyleSelector } from './icon-style-selector'
-import { createOs63PersonalizationController } from './appearance-adapter'
+import { usePersonalizationController } from './use-personalization-controller'
 
-/*
- * os63's personalization axes. The DS panel renders in its own canonical order
- * (via `has()`), so this is an allow-list, not an order. `font` is included —
- * the store drives the body font class + `[data-a63-font]`, so os63 gets the
- * control for free.
- */
-const OS63_SECTIONS: readonly AppearanceSectionId[] = [
-  'mode',
-  'os',
-  'theme',
-  'brand',
-  'surface',
-  'surfaceTint',
-  'typeScale',
-  'radius',
-  'font',
-  'iconTheme',
-]
+const getAccent = (id: string) =>
+  id === 'auto'
+    ? 'linear-gradient(135deg, var(--a63-category-blue), var(--a63-category-pink), var(--a63-category-orange))'
+    : `var(--a63-category-${id})`
 
+const TEXT_SIZES = TYPE_SCALE_OPTIONS.map(({ id, name }) => ({ label: name, value: id }))
+
+/** What a Mac has on its Appearance page. The rest of the design system's options are under Atom63. */
 export function AppearanceSection() {
-  const { theme, setTheme } = useTheme()
-  const personalization = usePersonalizationStore()
-  const controller = useMemo(
-    () =>
-      createOs63PersonalizationController({
-        store: personalization,
-        mode: theme,
-        setMode: setTheme,
-      }),
-    [personalization, setTheme, theme]
-  )
+  const controller = usePersonalizationController()
+  const { brand, typeScale } = controller.state
 
   return (
-    <div className="os63-settings-personalization min-w-0 space-y-4">
-      <AppearancePanel controller={controller} sections={OS63_SECTIONS} />
+    <>
+      <AppearancePanel controller={controller} sections={['mode']} />
+      <AppearanceGroup
+        title="Accent color"
+        value={BRAND_OPTIONS.find(({ id }) => id === brand)?.name}
+      >
+        <SwatchTokenControl
+          className="auto-cols-fr grid-flow-col"
+          label="Accent color"
+          onChange={controller.setBrand}
+          options={BRAND_OPTIONS}
+          swatch={getAccent}
+          value={brand}
+        />
+      </AppearanceGroup>
+      <SettingsGroup>
+        <SettingsRow label="Text size">
+          {({ controlId }) => (
+            <Select
+              items={TEXT_SIZES}
+              onValueChange={size => {
+                if (size) controller.setTypeScale(size)
+              }}
+              value={typeScale}
+            >
+              <SelectTrigger id={controlId} size="sm">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {TEXT_SIZES.map(({ label, value }) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        </SettingsRow>
+      </SettingsGroup>
       <IconStyleSelector />
-      <hr className="border-border/50" />
-      <WallpaperSelector />
-    </div>
+    </>
   )
 }

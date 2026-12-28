@@ -1,51 +1,73 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
 import { closeWindowCommand } from '@/os/apps/common'
+import { useIsNarrowWindow } from '@/os/apps/common/use-is-narrow-window'
+import { usePersonalizationStore } from '@/stores/personalization-store'
+import { Icons } from '@atom63/icons/icons'
+import { cn } from '@atom63/os63/windowing'
 import {
   useWindowManager,
   useWindowMenu,
   useWindowScroll,
+  WindowChrome,
   WindowScrollArea,
-} from '@/os/components/window'
-import { usePersonalizationStore } from '@/stores/personalization-store'
-import { platformCommands, Tabs, TabsContent, TabsList, TabsTrigger } from '@atom63/ui-react'
+} from '@atom63/os63/windowing/components'
+import { platformCommands, ToolbarButton, Toolbar } from '@atom63/ui-react'
+import { motion, useReducedMotion } from 'motion/react'
+import { useEffect, useRef, useState } from 'react'
 import { AboutSection } from './about-section'
 import { AppearanceSection } from './appearance/appearance-section'
+import { Atom63Section } from './appearance/atom63-section'
+import { WallpaperSelector } from './appearance/wallpaper'
 import { LocationSection } from './location-section'
-import { SettingsToolbar } from './settings-toolbar'
+import { SETTINGS_SECTIONS, type SettingsSectionId, SettingsSidebar } from './settings-sidebar'
 
-const loadDebugPage = () => import('@/components/dev/debug-page')
-const loadDebugPageReset = () => import('@/components/dev/debug-page-reset')
-const DebugPage = lazy(loadDebugPage)
-const DebugPageReset = lazy(loadDebugPageReset)
+/** Narrower than this, the list and the page do not fit side by side. */
+const TWO_COLUMN_WIDTH = 560
+
+const PAGES: Record<SettingsSectionId, React.ComponentType> = {
+  about: AboutSection,
+  appearance: AppearanceSection,
+  atom63: Atom63Section,
+  location: LocationSection,
+  wallpaper: WallpaperSelector,
+}
 
 interface SettingsAppProps {
   appId: string
-  initialSection?: SettingsSection
-  interactionState?: SettingsInteractionState
   windowId: string
 }
 
-type SettingsSection = 'appearance' | 'location' | 'debug' | 'about'
-type SettingsInteractionState = 'rest' | 'active-hover'
+export function SettingsApp({ windowId }: SettingsAppProps) {
+  const [section, setSection] = useState<SettingsSectionId>('appearance')
+  // Only a narrow window goes from the list to a page and back.
+  const [isPageOpen, setIsPageOpen] = useState(false)
+  // The page slides when someone goes to it or back, not when the window opens or is resized.
+  const [canSlide, setCanSlide] = useState(false)
+  const containerRef = useRef<HTMLDivElement>(null)
+  const isNarrow = useIsNarrowWindow(containerRef, TWO_COLUMN_WIDTH)
+  // Beside the list a page is always open, and stays so when the window gets narrower.
+  if (isNarrow === false && !isPageOpen) setIsPageOpen(true)
+  const prefersReducedMotion = useReducedMotion()
+  const isFocused = useWindowManager(state => state.focusedWindowId === windowId)
+  const scrollRef = useWindowScroll<HTMLDivElement>(windowId, isFocused)
 
-const SECTIONS: { id: SettingsSection; label: string }[] = [
-  { id: 'appearance', label: 'Appearance' },
-  { id: 'location', label: 'Location' },
-  { id: 'debug', label: 'Debug' },
-  { id: 'about', label: 'About' },
-]
-
-export function SettingsApp({
-  interactionState = 'rest',
-  initialSection = 'appearance',
-  windowId,
-}: SettingsAppProps) {
-  const [section, setSection] = useState<string>(initialSection)
-
-  // Fetch the Debug page with the window, so its tab opens without a blank frame.
+  // Going to a page or back turns off the control that had the focus, so it goes to the next one.
+  const backRef = useRef<HTMLButtonElement>(null)
+  const listRef = useRef<HTMLDivElement>(null)
+  const wasPageOpen = useRef(isPageOpen)
   useEffect(() => {
-    void Promise.allSettled([loadDebugPage(), loadDebugPageReset()])
-  }, [])
+    if (wasPageOpen.current === isPageOpen) return
+    wasPageOpen.current = isPageOpen
+    if (!isNarrow) return
+    const row = listRef.current?.querySelector<HTMLElement>(`[data-section="${section}"]`)
+    ;(isPageOpen ? backRef.current : row)?.focus()
+  }, [isNarrow, isPageOpen, section])
+
+  const goTo = (id: SettingsSectionId) => {
+    setSection(id)
+    setIsPageOpen(true)
+    setCanSlide(true)
+    if (id !== section) scrollRef.current?.scrollTo({ top: 0 })
+  }
 
   const canUndo = usePersonalizationStore(state => state.undoStack.length > 0)
   const canRedo = usePersonalizationStore(state => state.redoStack.length > 0)
@@ -58,20 +80,8 @@ export function SettingsApp({
       id: 'edit',
       label: 'Edit',
       items: [
-        {
-          id: 'undo',
-          label: 'Undo',
-          keys: platformCommands.undo,
-          disabled: !canUndo,
-          run: undo,
-        },
-        {
-          id: 'redo',
-          label: 'Redo',
-          keys: platformCommands.redo,
-          disabled: !canRedo,
-          run: redo,
-        },
+        { id: 'undo', label: 'Undo', keys: platformCommands.undo, disabled: !canUndo, run: undo },
+        { id: 'redo', label: 'Redo', keys: platformCommands.redo, disabled: !canRedo, run: redo },
         'separator',
         { id: 'reset', label: 'Reset Appearance', run: reset },
       ],
@@ -79,81 +89,71 @@ export function SettingsApp({
     {
       id: 'view',
       label: 'View',
-      items: SECTIONS.map(({ id, label }) => ({
+      items: SETTINGS_SECTIONS.map(({ id, label }) => ({
         id,
         label,
         checked: section === id,
-        run: () => setSection(id),
+        run: () => goTo(id),
       })),
     },
   ])
 
-  // Scroll persistence
-  const isFocused = useWindowManager(state => state.focusedWindowId === windowId)
-  const scrollRef = useWindowScroll<HTMLDivElement>(windowId, isFocused)
+  const label = SETTINGS_SECTIONS.find(({ id }) => id === section)?.label
+  const isList = isNarrow === true && !isPageOpen
+  const Page = PAGES[section]
 
   return (
-    <Tabs
-      className="flex h-full min-h-0 flex-col gap-0 overflow-hidden"
-      onValueChange={setSection}
-      value={section}
-    >
-      <SettingsToolbar
-        pageReset={
-          section === 'debug' ? (
-            <Suspense fallback={null}>
-              <DebugPageReset />
-            </Suspense>
+    <div className="relative flex h-full overflow-hidden" ref={containerRef}>
+      <WindowChrome
+        isSidebarOpen={!isNarrow}
+        leading={
+          isNarrow ? (
+            <Toolbar aria-label="Navigation">
+              <ToolbarButton
+                aria-label="Back to all settings"
+                disabled={!isPageOpen}
+                ref={backRef}
+                onClick={() => {
+                  setCanSlide(true)
+                  setIsPageOpen(false)
+                }}
+                size="icon"
+              >
+                <Icons.chevronLeft aria-hidden />
+              </ToolbarButton>
+            </Toolbar>
           ) : undefined
         }
+        sidebar={<SettingsSidebar onSelect={goTo} section={section} />}
+        title={isList ? 'Settings' : label}
       />
-
-      <WindowScrollArea viewportClassName="px-4 py-4" viewportRef={scrollRef}>
-        <div className="mx-auto flex min-h-full max-w-3xl flex-col">
-          <TabsList
-            className="group/settings-tabs z-10"
-            data-settings-interaction={
-              interactionState === 'active-hover' ? 'active-hover' : undefined
-            }
-            size="sm"
-            variant="attached"
-          >
-            {SECTIONS.map(({ id, label }) => (
-              <TabsTrigger key={id} value={id}>
-                {label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-          {/* Panels are direct siblings of the tab list so the attached folder
-              body (auto-styled by @atom63/ui-react via :has()) merges with the
-              active tab. The card supplies its own padding. */}
-          <TabsContent className="text-foreground mt-0 flex-1" value="appearance">
-            <div className="space-y-5">
-              <AppearanceSection />
-            </div>
-          </TabsContent>
-
-          <TabsContent className="text-foreground mt-0 flex-1" value="location">
-            <div className="space-y-5">
-              <LocationSection />
-            </div>
-          </TabsContent>
-
-          <TabsContent className="text-foreground mt-0 flex-1" value="debug">
-            <div className="space-y-5">
-              <Suspense fallback={null}>
-                <DebugPage />
-              </Suspense>
-            </div>
-          </TabsContent>
-
-          <TabsContent className="text-foreground mt-0 flex-1" value="about">
-            <div className="space-y-5">
-              <AboutSection />
-            </div>
-          </TabsContent>
+      {isNarrow && (
+        <div className="absolute inset-0 isolate" inert={isPageOpen} ref={listRef}>
+          <SettingsSidebar isPage onSelect={goTo} section={section} />
         </div>
-      </WindowScrollArea>
-    </Tabs>
+      )}
+      {/* In a narrow window the page slides over the list, and back out the way it came. It is one
+          element in both layouts, so a resize keeps what is typed and where it was scrolled to. */}
+      <motion.div
+        animate={{ x: isList ? '100%' : 0 }}
+        className={cn(
+          'bg-background flex min-w-0 flex-col',
+          isNarrow ? 'absolute inset-0 z-10' : 'flex-1'
+        )}
+        inert={isList}
+        initial={false}
+        transition={
+          canSlide && isNarrow && !prefersReducedMotion
+            ? { type: 'spring', damping: 30, stiffness: 300 }
+            : { duration: 0 }
+        }
+      >
+        <WindowScrollArea viewportRef={scrollRef}>
+          <div className="gap-section p-inset mx-auto flex max-w-2xl flex-col">
+            <Page />
+          </div>
+        </WindowScrollArea>
+      </motion.div>
+    </div>
   )
 }
