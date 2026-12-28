@@ -1,7 +1,7 @@
 import { UIProvider } from '@atom63/ui-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import type { CSSProperties } from 'react'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useOs63 } from '../../provider'
 import { useDesktopItemsStore } from '../../stores/desktop-items-store'
 import { selectIsDesktopReady, useShellSession } from '../../stores/shell-session-store'
@@ -11,7 +11,7 @@ import {
   inferOsSystemId,
   type LaunchOriginRect,
   useFocusedWindowId,
-  useOverviewWindowIds,
+  useOverviewWindows,
   useRecentApps,
   useRecentDocuments,
   useVisibleWindows,
@@ -190,12 +190,7 @@ export function Desktop() {
 
   const windows = useVisibleWindows()
   const focusedWindowId = useFocusedWindowId()
-  const overviewWindowIds = useOverviewWindowIds()
-  const overviewWindowIndexById = useMemo(
-    () => new Map(overviewWindowIds.map((windowId, index) => [windowId, index])),
-    [overviewWindowIds]
-  )
-  const overviewLayout = useWindowOverviewLayout(overviewWindowIds.length, isOverviewOpen)
+  const overviewPlacements = useWindowOverviewLayout(useOverviewWindows(), isOverviewOpen)
   const showMenuBar = themeBehavior.appCenter.triggerPlacement === 'dock'
   const reduceMotion = useReducedMotion()
 
@@ -254,9 +249,16 @@ export function Desktop() {
             >
               {wallpaper ?? <DesktopWallpaperFallback />}
             </div>
-            <div className="relative size-full min-h-0 min-w-0">
+            {/* Only the wallpaper stays behind the overview. */}
+            <motion.div
+              animate={{ opacity: isOverviewOpen ? 0 : 1 }}
+              className="relative size-full min-h-0 min-w-0"
+              inert={isOverviewOpen}
+              initial={false}
+              transition={{ duration: reduceMotion ? 0 : 0.22 }}
+            >
               <DesktopItemsLayer />
-            </div>
+            </motion.div>
             <DesktopGridDebug />
           </div>
         </DesktopContextMenu>
@@ -266,11 +268,12 @@ export function Desktop() {
             <motion.div
               animate={
                 isDesktopReady
-                  ? { opacity: 1, y: 0, filter: 'blur(0px)' }
+                  ? { opacity: isOverviewOpen ? 0 : 1, y: 0, filter: 'blur(0px)' }
                   : { opacity: 0, y: -20, filter: 'blur(4px)' }
               }
               exit={{ y: -40, transition: { duration: reduceMotion ? 0 : 0.2, ease: 'easeOut' } }}
               initial={{ opacity: 1, y: -40, filter: 'blur(0px)' }}
+              inert={isOverviewOpen}
               key="menu-bar"
               transition={{
                 duration: reduceMotion ? 0 : 0.35,
@@ -314,10 +317,9 @@ export function Desktop() {
             {windows.map(window => (
               <WindowFrameContainer
                 focusedWindowId={focusedWindowId}
+                isSetAside={isOverviewOpen && !overviewPlacements.has(window.id)}
                 key={window.id}
-                overviewIndex={isOverviewOpen ? (overviewWindowIndexById.get(window.id) ?? -1) : -1}
-                overviewLayout={overviewLayout}
-                overviewTotal={isOverviewOpen ? overviewWindowIds.length : 0}
+                overviewPlacement={overviewPlacements.get(window.id) ?? null}
                 windowId={window.id}
               />
             ))}

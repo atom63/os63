@@ -1,32 +1,20 @@
 import { Window as DesktopWindow, WindowMenubar } from '@atom63/ui-react/desktop'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import {
-  memo,
-  Suspense,
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react'
+import { memo, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useOs63 } from '../../../provider'
 import { cn } from '../../core/cn'
 import { BREAKPOINTS } from '../../core/constants/layout'
 import { useIsMobile } from '../../core/hooks/use-mobile'
 import { getDockFlight } from '../../core/dock-flight'
 import { getAppLaunchOrigin } from '../../core/launch-origin'
-import { getOverviewWindowZIndex } from '../../core/overview-stack'
 import type { Position, Size, Window } from '../../core/types'
-import { getWindowOverviewTransform } from '../../core/window-overview-layout'
+import { getOverviewTransform, type OverviewPlacement } from '../../core/window-overview-layout'
 import { WINDOW_TRANSITION } from '../../core/window-transitions'
 import { ErrorBoundary } from '../error-boundary'
 import { useDragResize } from './hooks/use-drag-resize'
-import type { WindowOverviewLayout } from './hooks/use-window-overview-layout'
 import { useWindowManager } from './stores/window-manager'
 import { useWindowChromeSlots, WindowChromeProvider } from './window-chrome'
 import { WindowContent } from './window-content'
-import { WindowOverviewHitTarget } from './window-overview-hit-target'
 import { WindowResizeHandles } from './window-resize-handles'
 import { WindowSideColumn } from './window-side-column'
 import { WindowSnapPreview } from './window-snap-preview'
@@ -53,9 +41,9 @@ interface WindowFrameProps {
       | 'bottom-left'
       | 'bottom-right'
   ) => void
-  overviewIndex: number
-  overviewLayout: WindowOverviewLayout | null
-  overviewTotal: number
+  /** The overview is open without this window. */
+  isSetAside: boolean
+  overviewPlacement: OverviewPlacement | null
   window: Window
 }
 
@@ -108,9 +96,8 @@ const WindowFrameComponent = ({
   onResize,
   onMove,
   onSnap,
-  overviewIndex,
-  overviewLayout,
-  overviewTotal,
+  isSetAside,
+  overviewPlacement,
 }: WindowFrameProps) => {
   const windowRef = useRef<HTMLDivElement>(null)
   const hasMountedRef = useRef(false)
@@ -121,7 +108,6 @@ const WindowFrameComponent = ({
   const useTaskbarOrigin = themeBehavior.launcher.variant === 'taskbar'
   const prefersReducedMotion = useReducedMotion()
   const [hasEntered, setHasEntered] = useState(prefersReducedMotion)
-  const [isOverviewHovered, setIsOverviewHovered] = useState(false)
   const [launchTransformOrigin, setLaunchTransformOrigin] = useState(() =>
     getLaunchTransformOrigin(win, useTaskbarOrigin)
   )
@@ -156,35 +142,10 @@ const WindowFrameComponent = ({
   const isHidden = isAway && (isStowed || !departure)
   const flight = exit === null && !isAway ? arrival : departure
   const appComponent = useWindowManager(state => state.apps.get(win.appId)?.component)
-  const selectOverviewWindow = useWindowManager(state => state.selectOverviewWindow)
-  const isInOverview = overviewIndex >= 0 && overviewLayout !== null
-  const overviewTransform = useMemo(() => {
-    if (!isInOverview || !overviewLayout) {
-      return { x: 0, y: 0, scale: 1 }
-    }
-
-    const { grid, isMobile: overviewIsMobile, viewportSize } = overviewLayout
-
-    return getWindowOverviewTransform({
-      index: overviewIndex,
-      grid,
-      viewportWidth: viewportSize.width,
-      viewportHeight: viewportSize.height,
-      windowX: win.position.x,
-      windowY: win.position.y,
-      windowWidth: win.size.width,
-      windowHeight: win.size.height,
-      isMobile: overviewIsMobile,
-    })
-  }, [
-    isInOverview,
-    overviewIndex,
-    overviewLayout,
-    win.position.x,
-    win.position.y,
-    win.size.height,
-    win.size.width,
-  ])
+  const isInOverview = overviewPlacement !== null
+  const overviewTransform = overviewPlacement
+    ? getOverviewTransform(win, overviewPlacement)
+    : { scale: 1, x: 0, y: 0 }
   const { setLeading, setSidebar, setSidebarTool, setTools, shape, slots } = useWindowChromeSlots()
   const leading = useMemo(
     () => (shape?.hasLeading ? <div className="contents" ref={setLeading} /> : undefined),
@@ -260,16 +221,6 @@ const WindowFrameComponent = ({
     return () => cancelAnimationFrame(frame)
   }, [prefersReducedMotion])
 
-  const handleSelectOverviewWindow = useCallback(() => {
-    selectOverviewWindow(win.id)
-  }, [selectOverviewWindow, win.id])
-
-  useEffect(() => {
-    if (!isInOverview) {
-      setIsOverviewHovered(false)
-    }
-  }, [isInOverview])
-
   // An inert window gives up the focus. It gets it back when it is still in front after the overview.
   const isInFrontRef = useRef(isFocused)
   isInFrontRef.current = isFocused
@@ -309,17 +260,14 @@ const WindowFrameComponent = ({
     onFocus()
   }
 
-  const overviewHoverScale = isOverviewHovered && !prefersReducedMotion ? 1.04 : 1
-
   return (
     <>
       <WindowSnapPreview show={isInOverview ? null : showSnapPreview} />
 
       <motion.div
         animate={{
-          x: isInOverview ? overviewTransform.x : 0,
-          y: isInOverview ? overviewTransform.y : 0,
-          scale: isInOverview ? overviewTransform.scale * overviewHoverScale : 1,
+          ...overviewTransform,
+          opacity: isSetAside ? 0 : 1,
         }}
         className={cn(
           // The frame only ever takes focus from a press or a script; the title bar shows it.
@@ -338,21 +286,15 @@ const WindowFrameComponent = ({
           top: win.position.y,
           width: win.size.width,
           height: win.size.height,
-          zIndex: isInOverview
-            ? getOverviewWindowZIndex(overviewIndex, overviewTotal, isOverviewHovered)
-            : win.zIndex,
+          zIndex: win.zIndex,
           contain: isInOverview || isDragging || isResizing ? 'layout style paint' : undefined,
           display: isHidden ? 'none' : undefined,
-          pointerEvents: isAway || exit ? 'none' : undefined,
+          pointerEvents: isAway || exit || isSetAside ? 'none' : undefined,
           transformOrigin: 'center center',
         }}
         tabIndex={isInOverview ? undefined : -1}
         transition={
-          prefersReducedMotion
-            ? { duration: 0 }
-            : isInOverview && isOverviewHovered
-              ? { type: 'tween', ...WINDOW_TRANSITION.overviewHover }
-              : { type: 'tween', ...WINDOW_TRANSITION.overview }
+          prefersReducedMotion ? { duration: 0 } : { type: 'tween', ...WINDOW_TRANSITION.overview }
         }
       >
         <motion.div
@@ -402,7 +344,7 @@ const WindowFrameComponent = ({
             // Lifted to the theme's drag elevation while it moves.
             className={cn('h-full w-full', isDragging && '[box-shadow:var(--a63-elevation-4)]!')}
             // The overview shows the window as it is, for looking at only.
-            inert={isInOverview}
+            inert={isInOverview || isSetAside}
             maximized={isMaximized && !isInOverview}
           >
             <WindowTitleBar
@@ -457,15 +399,6 @@ const WindowFrameComponent = ({
             onTouchStart={handleTouchStartResize}
           />
         )}
-
-        {isInOverview ? (
-          <WindowOverviewHitTarget
-            isFocused={isFocused}
-            onHoverChange={setIsOverviewHovered}
-            onSelect={handleSelectOverviewWindow}
-            title={win.title}
-          />
-        ) : null}
       </motion.div>
     </>
   )
@@ -483,9 +416,8 @@ export const WindowFrame = memo(WindowFrameComponent, (prevProps, nextProps) => 
     prevProps.window.zIndex === nextProps.window.zIndex &&
     prevProps.window.menus === nextProps.window.menus &&
     prevProps.window.metadata === nextProps.window.metadata &&
-    prevProps.overviewIndex === nextProps.overviewIndex &&
-    prevProps.overviewLayout === nextProps.overviewLayout &&
-    prevProps.overviewTotal === nextProps.overviewTotal &&
+    prevProps.isSetAside === nextProps.isSetAside &&
+    prevProps.overviewPlacement === nextProps.overviewPlacement &&
     prevProps.isFocused === nextProps.isFocused
   )
 })

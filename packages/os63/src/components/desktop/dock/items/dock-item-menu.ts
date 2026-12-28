@@ -56,7 +56,7 @@ export function getDockItemMenu({
   const showAll = {
     id: 'show-all',
     label: 'Show All Windows',
-    run: () => state.openOverview(),
+    run: () => state.openOverview(appId),
   }
   const quit = {
     id: 'quit',

@@ -1,187 +1,223 @@
 import { type IconName, Icons } from '@atom63/icons/icons'
+import { Button } from '@atom63/ui-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { memo, type ReactNode, useMemo } from 'react'
+import { type KeyboardEvent, useLayoutEffect, useRef } from 'react'
+import { AppIconRealistic } from '../../../components/desktop/items/icons/app-icon-realistic'
+import { useOs63 } from '../../../provider'
+import { APP_ICON_ASSETS } from '../../../theme-assets'
 import { cn } from '../../core/cn'
+import { useIsMobile } from '../../core/hooks/use-mobile'
+import { useSupportsHoverMagnify } from '../../../core/hooks/use-supports-hover-magnify'
 import { useWindowConstraintArea } from '../../core/hooks/use-window-constraint-area'
 import { OVERVIEW_Z_INDEX } from '../../core/overview-stack'
 import type { AppPreviewMetadata } from '../../core/types'
-import {
-  getWindowOverviewCellCenter,
-  getWindowOverviewScale,
-} from '../../core/window-overview-layout'
+import { getNextOverviewWindowId, type OverviewPlacement } from '../../core/window-overview-layout'
 import { resolveWindowPreview } from '../../core/window-preview'
 import { WINDOW_TRANSITION } from '../../core/window-transitions'
 import { useWindowOverviewLayout } from './hooks/use-window-overview-layout'
 import { useWindowManager } from './stores/window-manager'
 import { useOverviewWindows } from './stores/window-manager-selectors'
 
-function isIconName(value: unknown): value is IconName {
-  return typeof value === 'string' && value in Icons
+/** The icon the app has in the Dock, or the plain one of an app without a picture. */
+function OverviewIcon({ appId, icon }: { appId: string; icon: AppPreviewMetadata['icon'] }) {
+  if (APP_ICON_ASSETS[appId]) return <AppIconRealistic appId={appId} />
+  if (icon && typeof icon !== 'string') return icon
+  const Icon = typeof icon === 'string' && icon in Icons ? Icons[icon as IconName] : Icons.appWindow
+  return <Icon className="size-5" />
 }
 
-function renderPreviewIcon(preview: AppPreviewMetadata): ReactNode {
-  if (isIconName(preview.icon)) {
-    const Icon = Icons[preview.icon]
-    return <Icon className="size-5" />
-  }
-
-  if (preview.icon && typeof preview.icon !== 'string') {
-    return preview.icon
-  }
-
-  return <Icons.appWindow className="size-5" />
-}
-
-interface OverviewLabelProps {
-  index: number
-  left: number
+interface OverviewTargetProps {
+  appId: string
+  isMac: boolean
+  onSelect: () => void
+  place: OverviewPlacement
   preview: AppPreviewMetadata
-  top: number
+  showsName: boolean
+  windowId: string
 }
 
-const OverviewLabel = memo(function OverviewLabel({
-  index,
-  left,
+/** Lies over a window in the overview: its outline, its name, and the press that picks it. */
+function OverviewTarget({
+  appId,
+  isMac,
+  onSelect,
+  place,
   preview,
-  top,
-}: OverviewLabelProps) {
-  const prefersReducedMotion = useReducedMotion()
-
+  showsName,
+  windowId,
+}: OverviewTargetProps) {
   return (
-    <motion.div
-      animate={{ opacity: 1, y: 0 }}
-      className="pointer-events-none absolute flex -translate-x-1/2 items-center gap-2"
-      initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
-      style={{ left, top }}
-      transition={{
-        type: 'tween',
-        ...(prefersReducedMotion ? WINDOW_TRANSITION.fast : WINDOW_TRANSITION.medium),
-        delay: prefersReducedMotion ? 0 : 0.08 + index * 0.04,
+    <button
+      aria-label={preview.title}
+      className={cn(
+        'group pointer-events-auto absolute m-0 cursor-default border-0 bg-transparent p-0',
+        'duration-fast ease-standard outline-4 outline-transparent transition-[outline-color] outline-solid',
+        'hover:outline-foreground/25 focus-visible:outline-foreground/60'
+      )}
+      data-overview-window-id={windowId}
+      data-slot="window-overview-target"
+      onClick={onSelect}
+      // eslint-disable-next-line atom63/no-inline-style -- the place comes from the windows on the desktop
+      style={{
+        borderRadius: `calc(var(--radius-2xl) * ${place.scale})`,
+        height: place.height,
+        left: place.x,
+        top: place.y,
+        width: place.width,
       }}
+      type="button"
     >
-      <span className="text-on-media-foreground drop-shadow-on-media-strong flex size-6 shrink-0 items-center justify-center">
-        {renderPreviewIcon(preview)}
-      </span>
       <span
         className={cn(
-          'text-on-media-foreground max-w-52 truncate text-sm font-semibold',
-          'text-shadow-on-media'
+          'pointer-events-none absolute flex max-w-full items-center gap-2',
+          isMac ? 'start-1/2 top-full -translate-x-1/2 pt-2' : 'start-0 bottom-full pb-2',
+          'text-on-media-foreground text-shadow-on-media-strong text-sm font-semibold',
+          'duration-fast ease-standard transition-opacity',
+          !showsName && 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'
         )}
+        data-slot="window-overview-name"
       >
-        {preview.title}
+        <span className="drop-shadow-on-media-strong flex size-6 shrink-0 items-center justify-center">
+          <OverviewIcon appId={appId} icon={preview.icon} />
+        </span>
+        <span className="truncate">{preview.title}</span>
       </span>
-    </motion.div>
+    </button>
   )
-})
+}
 
+/** All open windows side by side: Mission Control on a Mac, Task View on Windows. */
 export function WindowOverview() {
   const isOpen = useWindowManager(state => state.isOverviewOpen)
+  const appId = useWindowManager(state => state.overviewAppId)
   const closeOverview = useWindowManager(state => state.closeOverview)
+  const selectOverviewWindow = useWindowManager(state => state.selectOverviewWindow)
   const apps = useWindowManager(state => state.apps)
   const windows = useOverviewWindows()
-  const overviewLayout = useWindowOverviewLayout(windows.length, isOpen)
-  const constraintArea = useWindowConstraintArea()
+  const placements = useWindowOverviewLayout(windows, isOpen)
+  const { insets } = useWindowConstraintArea()
+  const isMac = useOs63().themeBehavior.launcher.variant === 'dock'
+  const isMobile = useIsMobile()
+  const supportsHover = useSupportsHoverMagnify()
   const prefersReducedMotion = useReducedMotion()
+  const layerRef = useRef<HTMLDivElement>(null)
+  const fade = {
+    animate: { opacity: 1 },
+    exit: { opacity: 0, transition: { duration: prefersReducedMotion ? 0 : 0.1 } },
+    initial: { opacity: 0 },
+  }
 
-  const overviewLabels = useMemo(() => {
-    if (!overviewLayout) {
-      return []
+  // The window in front is the first one to pick. On the way out, the focus is free again, so the
+  // window that had it takes it back.
+  useLayoutEffect(() => {
+    if (!isOpen) return
+    const layer = layerRef.current
+    const front = useWindowManager.getState().focusedWindowId
+    const target =
+      layer?.querySelector<HTMLElement>(`[data-overview-window-id="${front}"]`) ??
+      layer?.querySelector<HTMLElement>('button')
+    target?.focus({ preventScroll: true })
+    return () => {
+      const focused = document.activeElement
+      if (focused instanceof HTMLElement && layer?.contains(focused)) focused.blur()
     }
+  }, [isOpen])
 
-    const { grid, isMobile, viewportSize } = overviewLayout
+  const handleKeyDown = (event: KeyboardEvent) => {
+    const from = event.target instanceof HTMLElement && event.target.dataset.overviewWindowId
+    const next = from && getNextOverviewWindowId(placements, from, event.key)
+    if (!next) return
+    event.preventDefault()
+    event.currentTarget
+      .querySelector<HTMLElement>(`[data-overview-window-id="${next}"]`)
+      ?.focus({ preventScroll: true })
+  }
 
-    return windows.map((window, index) => {
-      const center = getWindowOverviewCellCenter(
-        index,
-        grid,
-        viewportSize.width,
-        viewportSize.height,
-        isMobile
-      )
-      const scale = getWindowOverviewScale(
-        window.size.width,
-        window.size.height,
-        grid.cellWidth,
-        grid.cellHeight
-      )
-
-      return {
-        id: window.id,
-        index,
-        left: center.x,
-        preview: resolveWindowPreview(apps.get(window.appId), window),
-        top: center.y + (window.size.height * scale) / 2 + 10,
-      }
-    })
-  }, [apps, overviewLayout, windows])
+  const appName = appId && apps.get(appId)?.name
+  const systemName = isMac ? 'Mission Control' : 'Task View'
+  const windowsById = new Map(windows.map(window => [window.id, window]))
 
   return (
     <AnimatePresence>
-      {isOpen ? (
+      {isOpen && (
         <motion.div
-          animate={{ opacity: 1 }}
-          aria-label="Window overview"
-          aria-modal="true"
-          className="pointer-events-none fixed inset-0"
-          data-slot="window-overview"
-          exit={{ opacity: 0 }}
-          initial={{ opacity: 0 }}
-          role="dialog"
+          {...fade}
+          aria-hidden
+          className={cn('fixed inset-0', !isMac && 'bg-(--a63-scrim)')}
+          data-slot="window-overview-backdrop"
+          key="backdrop"
+          onClick={closeOverview}
+          // eslint-disable-next-line atom63/no-inline-style -- the layer of the overview
           style={{ zIndex: OVERVIEW_Z_INDEX.backdrop }}
           transition={{ type: 'tween', ...WINDOW_TRANSITION.overview }}
+        />
+      )}
+      {isOpen && (
+        <motion.div
+          {...fade}
+          aria-label={appName ? `${appName} windows` : systemName}
+          className="pointer-events-none fixed inset-0"
+          data-slot="window-overview"
+          key="overview"
+          onKeyDown={handleKeyDown}
+          ref={layerRef}
+          role="dialog"
+          // eslint-disable-next-line atom63/no-inline-style -- the layer of the overview
+          style={{ zIndex: OVERVIEW_Z_INDEX.label }}
+          transition={{
+            type: 'tween',
+            ...WINDOW_TRANSITION.fast,
+            // The outlines and the names arrive with the windows, not before them.
+            delay: prefersReducedMotion ? 0 : WINDOW_TRANSITION.overview.duration * 0.8,
+          }}
         >
-          {/* Scrim covers the full viewport (including the dock/taskbar). */}
-          <button
-            aria-label="Close window overview"
-            className="pointer-events-auto absolute inset-0 cursor-default bg-(--a63-scrim)"
-            onClick={closeOverview}
-            type="button"
-          />
-
-          <motion.div
-            animate={{ opacity: 1 }}
-            className="pointer-events-none absolute inset-x-0"
-            exit={{ opacity: 0 }}
-            initial={{ opacity: 0 }}
-            style={{
-              // Labels live in the window-stage region (between menu bar and
-              // dock/taskbar) so they line up with the scaled window thumbnails.
-              top: constraintArea.insets.topInset,
-              bottom: constraintArea.insets.bottomInset,
-              zIndex: OVERVIEW_Z_INDEX.label,
-            }}
-            transition={{
-              type: 'tween',
-              ...(prefersReducedMotion ? WINDOW_TRANSITION.fast : WINDOW_TRANSITION.overview),
-              delay: prefersReducedMotion ? 0 : 0.06,
-            }}
+          <div
+            className="absolute inset-x-0"
+            // eslint-disable-next-line atom63/no-inline-style -- the window stage, measured
+            style={{ bottom: insets.bottomInset, top: insets.topInset }}
           >
-            {overviewLabels.length > 0 ? (
-              overviewLabels.map(label => (
-                <OverviewLabel
-                  index={label.index}
-                  key={label.id}
-                  left={label.left}
-                  preview={label.preview}
-                  top={label.top}
-                />
-              ))
-            ) : (
-              <motion.p
-                animate={{ opacity: 1, y: 0 }}
-                className={cn(
-                  'absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2',
-                  'text-on-media-foreground text-shadow-on-media text-sm font-semibold'
-                )}
-                initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
-                transition={{ type: 'tween', ...WINDOW_TRANSITION.medium }}
-              >
+            {/* In rows, as they stand, so that Tab goes from one to the next. */}
+            {Array.from(placements, ([id, place]) => {
+              const window = windowsById.get(id)
+              return (
+                window && (
+                  <OverviewTarget
+                    appId={window.appId}
+                    isMac={isMac}
+                    key={id}
+                    onSelect={() => selectOverviewWindow(id)}
+                    place={place}
+                    preview={resolveWindowPreview(apps.get(window.appId), window)}
+                    showsName={!isMac || isMobile || !supportsHover}
+                    windowId={id}
+                  />
+                )
+              )
+            })}
+            {windows.length === 0 && (
+              <p className="text-on-media-foreground text-shadow-on-media absolute inset-x-0 top-1/2 -translate-y-1/2 text-center text-sm font-semibold">
                 No open windows
-              </motion.p>
+              </p>
             )}
-          </motion.div>
+          </div>
+          <div
+            className={cn(
+              'absolute inset-x-0 flex justify-center',
+              isMac ? 'top-0 pt-1' : 'sr-only top-0'
+            )}
+          >
+            <Button
+              className="pointer-events-auto"
+              onClick={closeOverview}
+              size="xs"
+              tone="neutral"
+              variant="ghost"
+            >
+              Desktop
+            </Button>
+          </div>
         </motion.div>
-      ) : null}
+      )}
     </AnimatePresence>
   )
 }

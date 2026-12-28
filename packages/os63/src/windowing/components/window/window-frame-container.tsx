@@ -8,24 +8,22 @@ import { useIsPresent } from 'motion/react'
 import { memo, useCallback, useRef } from 'react'
 import type { Position, Size, Window } from '../../core/types'
 import { isWindowHidden, type SnapDirection } from '../../core/window-behavior'
-import type { WindowOverviewLayout } from './hooks/use-window-overview-layout'
+import type { OverviewPlacement } from '../../core/window-overview-layout'
 import { useWindowManager } from './stores/window-manager'
 import { WindowFrame } from './window-frame'
 
 interface WindowFrameContainerProps {
   focusedWindowId: string | null
-  overviewIndex: number
-  overviewLayout: WindowOverviewLayout | null
-  overviewTotal: number
+  isSetAside: boolean
+  overviewPlacement: OverviewPlacement | null
   windowId: string
 }
 
 const WindowFrameContainerComponent = ({
   windowId,
   focusedWindowId,
-  overviewIndex,
-  overviewLayout,
-  overviewTotal,
+  isSetAside,
+  overviewPlacement,
 }: WindowFrameContainerProps) => {
   const isPresent = useIsPresent()
   // Subscribe to this specific window's data
@@ -103,6 +101,7 @@ const WindowFrameContainerComponent = ({
     <WindowFrame
       exit={isPresent ? null : isMinimizing && !isWindowHidden(window) ? 'minimize' : 'close'}
       isFocused={windowId === focusedWindowId}
+      isSetAside={isSetAside}
       onClose={handleClose}
       onFocus={handleFocus}
       onMaximize={handleMaximize}
@@ -110,9 +109,7 @@ const WindowFrameContainerComponent = ({
       onMove={handleMove}
       onResize={handleResize}
       onSnap={handleSnap}
-      overviewIndex={overviewIndex}
-      overviewLayout={overviewLayout}
-      overviewTotal={overviewTotal}
+      overviewPlacement={overviewPlacement}
       window={frameWindow}
     />
   )

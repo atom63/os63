@@ -173,7 +173,9 @@ OS63 now has package-level primitives for window overview and keyboard switching
 - `packages/os63/src/windowing/components/window/window-switcher.tsx`
 - `packages/os63/src/windowing/components/window/hooks/use-window-keyboard.ts`
 
-Overview is reachable through F3, Spotlight, and package window APIs.
+Overview is Mission Control on a Mac and Task View on Windows. It is reachable through F3,
+Spotlight, the system menu or the taskbar, and package window APIs. `core/window-overview-layout.ts`
+spreads the windows without overlap at one scale. `openOverview(appId)` shows the windows of one app.
 The switcher supports Cmd/Ctrl+Tab and same-app cycling with Cmd/Ctrl+Backquote.
 
 ### Window Drawer

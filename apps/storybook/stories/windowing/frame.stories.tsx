@@ -74,9 +74,8 @@ function InteractiveFrameDemo() {
             }}
             onResize={setSize}
             onSnap={handleSnap}
-            overviewIndex={0}
-            overviewLayout={null}
-            overviewTotal={1}
+            isSetAside={false}
+            overviewPlacement={null}
             window={win}
           />
         </WindowsContainer>
@@ -118,9 +117,8 @@ function StoreConnectedFrameDemo() {
             <WindowFrameContainer
               focusedWindowId={focusedWindowId}
               key={id}
-              overviewIndex={0}
-              overviewLayout={null}
-              overviewTotal={windows.length}
+              isSetAside={false}
+              overviewPlacement={null}
               windowId={id}
             />
           ))}

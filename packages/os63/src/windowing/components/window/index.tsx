@@ -18,7 +18,7 @@ export {
   useLauncherAppIds,
   useLauncherAppState,
   useMinimizedWindowIds,
-  useOverviewWindowIds,
+  useOverviewWindows,
   useRecentApps,
   useRecentDocuments,
   useVisibleWindows,
