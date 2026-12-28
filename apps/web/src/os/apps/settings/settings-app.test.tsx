@@ -124,8 +124,8 @@ describe('Settings', () => {
 
   it('has a page for every entry of the View menu, and no debug tools', async () => {
     await open(700)
-    const pages = ['appearance', 'wallpaper', 'location', 'atom63', 'about']
-    const texts = ['Accent color', 'Daybreak', 'City', 'Surface tint', 'Version']
+    const pages = ['appearance', 'dock', 'wallpaper', 'location', 'atom63', 'about']
+    const texts = ['Accent color', 'Magnification', 'Daybreak', 'City', 'Surface tint', 'Version']
     for (const [index, id] of pages.entries()) {
       await run(id)
       expect(getText()).toContain(texts[index])

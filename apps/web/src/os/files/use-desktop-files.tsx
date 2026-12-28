@@ -1,5 +1,5 @@
 import { useVfs } from '@/services/use-vfs'
-import { VFS_DESKTOP_ID, type VfsItem } from '@/services/vfs'
+import { VFS_DESKTOP_ID, VFS_TRASH_ID, type VfsItem } from '@/services/vfs'
 import type { DesktopFileActions, DesktopFilesConfig } from '@atom63/os63'
 import { useWindowManager } from '@atom63/os63/windowing/components'
 import type { AppCommand } from '@atom63/ui-react/desktop'
@@ -17,11 +17,13 @@ import {
 import { dropFiles, endFileDrag, getFileDropEffect, startFileDrag } from './file-drag'
 import { FileIcon } from './file-icon'
 
+const goToFolder = (path: string) => void useWindowManager.getState().launchApp('finder', { path })
+
 const goTo = (id: string, label: string, path: string, keys?: string): AppCommand => ({
   id,
   keys,
   label,
-  run: () => void useWindowManager.getState().launchApp('finder', { path }),
+  run: () => goToFolder(path),
 })
 
 /** The files in Finder's Desktop folder, as the desktop shows them, with Finder's commands. */
@@ -101,6 +103,25 @@ export function useDesktopFiles(): DesktopFilesConfig {
         if (item) openFile(item)
       },
       onRename: renameFile,
+      trash: {
+        getMenu: () =>
+          getFolderContextMenu(
+            getFileCommands({
+              copiedIds,
+              folderId: VFS_TRASH_ID,
+              items: [],
+              onOpen: () => {},
+              onRename: () => {},
+              onSelect: () => {},
+              snapshot,
+            }),
+            VFS_TRASH_ID
+          ),
+        id: VFS_TRASH_ID,
+        isEmpty: !snapshot.root.children?.find(({ id }) => id === VFS_TRASH_ID)?.children?.length,
+        name: 'Trash',
+        onOpen: () => goToFolder('/Trash'),
+      },
     }
   }, [copiedIds, files, items, snapshot])
 }

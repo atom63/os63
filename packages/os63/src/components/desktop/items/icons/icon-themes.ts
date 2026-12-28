@@ -63,6 +63,8 @@ export const APP_ICON_THEMES: Record<string, AppIconTheme> = {
   gallery: categoryPlate('purple'),
   preview: categoryPlate('purple'),
   'task-view': categoryPlate('blue'),
+  trash: categoryPlate('slate'),
+  'trash-full': categoryPlate('slate'),
 }
 
 export const PRIMARY_APP_ICON_THEME = {

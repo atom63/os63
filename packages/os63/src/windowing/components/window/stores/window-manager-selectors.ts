@@ -3,7 +3,7 @@
  * Reduces unnecessary re-renders by caching derived state
  */
 
-import { useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import { useShallow } from 'zustand/shallow'
 import { shouldMountWindow } from '../../../core/mount-policy'
 import type { RecentAppEntry, RecentDocumentEntry, Window, WindowMenus } from '../../../core/types'
@@ -86,6 +86,23 @@ export function useLauncherAppIds(kind: 'pinned' | 'floating'): string[] {
     state => getLauncherAppIdsSnapshot(state, kind),
     id => id
   )
+}
+
+/** The minimized windows, the one that was minimized last at the end. */
+export function useMinimizedWindowIds(): string[] {
+  const orderRef = useRef<string[]>([])
+  const ids = useStableList(
+    state =>
+      Array.from(state.windows.values())
+        .filter(window => window.state === 'minimized')
+        .map(window => window.id),
+    id => id
+  )
+  return useMemo(() => {
+    const stayed = orderRef.current.filter(id => ids.includes(id))
+    orderRef.current = [...stayed, ...ids.filter(id => !stayed.includes(id))]
+    return orderRef.current
+  }, [ids])
 }
 
 export function useLauncherAppState(appId: string): LauncherAppState | null {

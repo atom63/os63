@@ -39,9 +39,11 @@ import { DesktopContextMenu } from './desktop-context-menu'
 import { DesktopGridDebug } from './desktop-grid-debug'
 import { DesktopWallpaperFallback } from './desktop-wallpaper-fallback'
 import { Dock } from './dock'
-import { DOCK_CONFIG } from './dock/config'
+import { getDockHeight } from './dock/config'
+import { DockShelf } from './dock/dock-shelf'
 import { MenuBarWidgetsPanel, QuickSettingsPanel } from './dock/taskbar'
 import { QuickSettingsIconPreload } from './dock/taskbar/panels/quick-settings-controls'
+import { useDockItemSize } from './dock/use-dock-size'
 import { DesktopItemsLayer } from './items'
 import { type LauncherFlyoutId, toggleLauncherFlyout } from './launcher-flyout'
 import { useDesktopMenus } from './use-desktop-menus'
@@ -331,9 +333,10 @@ export function Desktop() {
     }
   })
 
+  const dockItemSize = useDockItemSize()
   const desktopChromeStyle = isMacShell
     ? ({
-        '--os-launcher-height': `${DOCK_CONFIG.panelHeight}px`,
+        '--os-launcher-height': `${getDockHeight(dockItemSize)}px`,
       } as CSSProperties)
     : undefined
 
@@ -449,28 +452,18 @@ export function Desktop() {
           recentDocuments={recentDocuments}
         />
 
-        <motion.div
-          animate={isDesktopReady ? { y: 0 } : { y: 80 }}
-          // Dock is shell chrome: it must sit above the window layer in every
-          // shell (macOS/Windows/etc.). The window stage escapes a positive
-          // z-index into this stacking context, so the dock needs an explicit
-          // one too — flex item, so z-index applies without positioning.
-          className="relative z-[var(--z-layer-dock)] w-full min-w-0"
-          // A new shell brings its own launcher, which rises into place.
-          initial={hasSwitchedSystemRef.current ? { y: 80 } : false}
+        <DockShelf
+          isReady={isDesktopReady}
+          keepsShown={openLauncherFlyout === 'start-menu'}
           key={osSystem}
-          transition={{
-            duration: reduceMotion ? 0 : 0.4,
-            ease: [0.16, 1, 0.3, 1],
-            delay: hasSwitchedSystemRef.current ? 0 : 0.15,
-          }}
+          risesAtOnce={hasSwitchedSystemRef.current}
         >
           <Dock
             closeLauncherFlyout={closeLauncherFlyout}
             openLauncherFlyout={openLauncherFlyout}
             toggleLauncherFlyout={toggleLauncherFlyoutPanel}
           />
-        </motion.div>
+        </DockShelf>
 
         <CommandPalette
           actions={quickActions}

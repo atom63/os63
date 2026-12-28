@@ -14,6 +14,7 @@ import { useOs63 } from '../../../provider'
 import { cn } from '../../core/cn'
 import { BREAKPOINTS } from '../../core/constants/layout'
 import { useIsMobile } from '../../core/hooks/use-mobile'
+import { getDockFlight } from '../../core/dock-flight'
 import { getAppLaunchOrigin } from '../../core/launch-origin'
 import { getOverviewWindowZIndex } from '../../core/overview-stack'
 import type { Position, Size, Window } from '../../core/types'
@@ -32,6 +33,8 @@ import { WindowSnapPreview } from './window-snap-preview'
 import { WindowTitleBar } from './window-title-bar'
 
 interface WindowFrameProps {
+  /** Why the window is on its way out, or null while it is open. */
+  exit?: 'close' | 'minimize' | null
   isFocused: boolean
   onClose: () => void
   onFocus: () => void
@@ -95,6 +98,7 @@ const getLaunchTransformOrigin = (
 }
 
 const WindowFrameComponent = ({
+  exit = null,
   window: win,
   isFocused,
   onClose,
@@ -121,6 +125,10 @@ const WindowFrameComponent = ({
   const [launchTransformOrigin, setLaunchTransformOrigin] = useState(() =>
     getLaunchTransformOrigin(win, useTaskbarOrigin)
   )
+  // A window comes out of its place in the Dock and goes back into it.
+  const [arrival] = useState(() => (prefersReducedMotion ? null : getDockFlight(win)))
+  const departure = exit === 'minimize' && !prefersReducedMotion ? getDockFlight(win) : null
+  const flight = exit === null ? arrival : departure
   const appComponent = useWindowManager(state => state.apps.get(win.appId)?.component)
   const selectOverviewWindow = useWindowManager(state => state.selectOverviewWindow)
   const isInOverview = overviewIndex >= 0 && overviewLayout !== null
@@ -297,6 +305,7 @@ const WindowFrameComponent = ({
         )}
         data-overview-open={isInOverview ? '' : undefined}
         data-window-frame=""
+        data-window-id={win.id}
         data-window-size={getWindowSizeBreakpoint(win.size.width)}
         onClick={isInOverview ? undefined : handleFrameClick}
         ref={windowRef}
@@ -310,7 +319,7 @@ const WindowFrameComponent = ({
             : win.zIndex,
           contain: isInOverview || isDragging || isResizing ? 'layout style paint' : undefined,
           display: isPreservedMinimized ? 'none' : undefined,
-          pointerEvents: isPreservedMinimized ? 'none' : undefined,
+          pointerEvents: isPreservedMinimized || exit ? 'none' : undefined,
           transformOrigin: 'center center',
         }}
         tabIndex={isInOverview ? undefined : -1}
@@ -331,7 +340,7 @@ const WindowFrameComponent = ({
                   // other branch (e.g. a frame remount during a system/theme switch)
                   // strands the window at scale(0) and it renders invisible.
                   opacity: hasEntered ? 1 : 0,
-                  scale: 1,
+                  scale: hasEntered || !arrival ? 1 : arrival.scale,
                 }
               : {
                   opacity: hasEntered ? 1 : 0,
@@ -342,17 +351,32 @@ const WindowFrameComponent = ({
           exit={
             prefersReducedMotion
               ? { opacity: 0 }
-              : launchTransformOrigin
-                ? { opacity: 0, scale: 0 }
-                : { opacity: 0, scale: 0.96 }
+              : departure
+                ? {
+                    opacity: 0,
+                    scale: departure.scale,
+                    transition: {
+                      type: 'tween',
+                      ...WINDOW_TRANSITION.dock,
+                      // Solid until it lies over its place.
+                      opacity: { delay: WINDOW_TRANSITION.dock.duration * 0.8, duration: 0.07 },
+                    },
+                  }
+                : launchTransformOrigin
+                  ? { opacity: 0, scale: 0 }
+                  : { opacity: 0, scale: 0.96 }
           }
           initial={false}
           style={{
-            transformOrigin: launchTransformOrigin,
+            transformOrigin: flight?.transformOrigin ?? launchTransformOrigin,
           }}
           transition={{
             type: 'tween',
-            ...(isInOverview ? WINDOW_TRANSITION.medium : WINDOW_TRANSITION.invoke),
+            ...(isInOverview
+              ? WINDOW_TRANSITION.medium
+              : arrival
+                ? WINDOW_TRANSITION.dock
+                : WINDOW_TRANSITION.invoke),
             opacity: prefersReducedMotion ? WINDOW_TRANSITION.fast : WINDOW_TRANSITION.close,
           }}
         >
@@ -432,6 +456,7 @@ const WindowFrameComponent = ({
 
 export const WindowFrame = memo(WindowFrameComponent, (prevProps, nextProps) => {
   return (
+    prevProps.exit === nextProps.exit &&
     prevProps.window.id === nextProps.window.id &&
     prevProps.window.position.x === nextProps.window.position.x &&
     prevProps.window.position.y === nextProps.window.position.y &&

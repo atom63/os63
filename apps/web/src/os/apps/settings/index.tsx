@@ -16,6 +16,7 @@ import { AboutSection } from './about-section'
 import { AppearanceSection } from './appearance/appearance-section'
 import { Atom63Section } from './appearance/atom63-section'
 import { WallpaperSelector } from './appearance/wallpaper'
+import { DockSection } from './dock-section'
 import { LocationSection } from './location-section'
 import { SETTINGS_SECTIONS, type SettingsSectionId, SettingsSidebar } from './settings-sidebar'
 
@@ -26,6 +27,7 @@ const PAGES: Record<SettingsSectionId, React.ComponentType> = {
   about: AboutSection,
   appearance: AppearanceSection,
   atom63: Atom63Section,
+  dock: DockSection,
   location: LocationSection,
   wallpaper: WallpaperSelector,
 }

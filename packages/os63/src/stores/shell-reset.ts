@@ -5,6 +5,7 @@ import {
 } from '../windowing/components/window/stores/window-manager-recents'
 import { clearWindowSession } from '../windowing/components/window/stores/window-session-persistence'
 import { clearDesktopItemsStorage } from './desktop-items-defaults'
+import { clearDockSettings } from './dock-store'
 
 /**
  * Clears only OS63-owned shell persistence.
@@ -18,4 +19,5 @@ export function clearOs63ShellStorage(): void {
   clearWindowSession()
   clearRecents()
   clearPinnedAppIds()
+  clearDockSettings()
 }

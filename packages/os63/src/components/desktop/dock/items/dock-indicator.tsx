@@ -22,7 +22,10 @@ function DockIndicatorComponent({ isRunning, isMinimized, isFocused }: DockIndic
 
   return (
     <div
-      className="pointer-events-none absolute inset-x-0 -bottom-1.5 flex justify-center"
+      className={cn(
+        'pointer-events-none absolute inset-x-0 flex justify-center',
+        isTaskbar ? '-bottom-1.5' : '-bottom-1'
+      )}
       data-slot="os-launcher-indicator-track"
     >
       <AnimatePresence>
@@ -30,7 +33,9 @@ function DockIndicatorComponent({ isRunning, isMinimized, isFocused }: DockIndic
           animate={{
             width: isActive
               ? 'var(--os-launcher-indicator-width-active, 1rem)'
-              : 'var(--os-launcher-indicator-width-inactive, 0.5rem)',
+              : isTaskbar
+                ? 'var(--os-launcher-indicator-width-inactive, 0.5rem)'
+                : 'var(--os-launcher-indicator-width-inactive, 0.25rem)',
             opacity: 1,
             scale: 1,
             transition: MOTION_SPRING.springy,

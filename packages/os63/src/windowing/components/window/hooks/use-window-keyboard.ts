@@ -59,9 +59,6 @@ function cycleFocusedAppWindow(state: WMState, direction: 1 | -1): void {
   const nextWindow = appWindows[nextIndex]
   if (!nextWindow) return
 
-  if (nextWindow.state === 'minimized') {
-    state.restoreWindow(nextWindow.id)
-  }
   state.focusWindow(nextWindow.id)
 }
 

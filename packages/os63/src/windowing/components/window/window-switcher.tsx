@@ -80,18 +80,7 @@ function getRunningApps(
   })
 }
 
-function focusWindow(windowId: string): void {
-  const state = useWindowManager.getState()
-  const window = state.windows.get(windowId)
-  if (!window) {
-    return
-  }
-
-  if (window.state === 'minimized') {
-    state.restoreWindow(windowId)
-  }
-  state.focusWindow(windowId)
-}
+const focusWindow = (windowId: string) => useWindowManager.getState().focusWindow(windowId)
 
 export function WindowSwitcher() {
   const apps = useWindowManager(state => state.apps)

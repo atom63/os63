@@ -3,6 +3,11 @@ import type { StoreApi, UseBoundStore } from 'zustand'
 import { create } from 'zustand'
 import { immer } from 'zustand/middleware/immer'
 import { readWindowConstraintArea } from '../../../core/constants/layout'
+import {
+  getMinimizeTarget,
+  getRestoreOrigin,
+  hasMinimizedWindowPlaces,
+} from '../../../core/dock-flight'
 import { getAppLaunchOrigin } from '../../../core/launch-origin'
 import { shouldMountWindow } from '../../../core/mount-policy'
 import type {
@@ -16,6 +21,7 @@ import type {
   Window,
   WindowConfig,
   WindowMenus,
+  WindowState,
 } from '../../../core/types'
 import {
   calculateSnapBounds,
@@ -29,6 +35,7 @@ import {
   WINDOW_Z_CEILING,
 } from '../../../core/window-layers'
 import { resolveAppPreview } from '../../../core/window-preview'
+import { captureWindowSnapshot, dropWindowSnapshot } from '../../../core/window-snapshot'
 import {
   DEFAULT_MAX_SIZE,
   DEFAULT_MIN_SIZE,
@@ -442,6 +449,7 @@ export const useWindowManager: UseBoundStore<StoreApi<WindowManagerStore>> =
       },
 
       closeWindow: (windowId: string) => {
+        dropWindowSnapshot(windowId)
         set(state => {
           state.windows.delete(windowId)
 
@@ -465,13 +473,19 @@ export const useWindowManager: UseBoundStore<StoreApi<WindowManagerStore>> =
       },
 
       focusWindow: (windowId: string) => {
+        const current = get().windows.get(windowId)
+        const origin = current?.state === 'minimized' ? getRestoreOrigin(current) : undefined
+
         set(state => {
           const window = state.windows.get(windowId)
           if (!window) return
 
-          // Restore if minimized
+          // A minimized window comes back as it was, such as filling the screen.
           if (window.state === 'minimized') {
-            window.state = 'normal'
+            window.state =
+              (window.metadata.stateBeforeMinimize as WindowState | undefined) ?? 'normal'
+            window.metadata.stateBeforeMinimize = undefined
+            window.launchOrigin = origin
           }
 
           // Update z-index
@@ -485,14 +499,23 @@ export const useWindowManager: UseBoundStore<StoreApi<WindowManagerStore>> =
             recordRecentApp(state, app)
           }
         })
+        if (current?.state === 'minimized') dropWindowSnapshot(windowId)
         queueSessionSave(get())
       },
 
       minimizeWindow: (windowId: string) => {
+        const current = get().windows.get(windowId)
+        if (!current || current.state === 'minimized') return
+        // Both read the page as it is before the window leaves it.
+        const target = getMinimizeTarget(current)
+        if (hasMinimizedWindowPlaces()) captureWindowSnapshot(windowId)
+
         set(state => {
           const window = state.windows.get(windowId)
           if (!window) return
 
+          window.metadata.stateBeforeMinimize = window.state
+          window.launchOrigin = target
           window.state = 'minimized'
 
           saveWindowState(window)

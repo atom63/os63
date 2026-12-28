@@ -1,64 +1,26 @@
-import { AnimatePresence, type MotionValue, motion } from 'motion/react'
-import { memo, useEffect, useState } from 'react'
-import type { OsLauncherBehavior } from '../../../../windowing/core/os-theme'
+import type { ReactNode } from 'react'
+import { cn } from '../../../../core/cn'
+import { useIsDockMenuOpen } from '../dock-menu'
+import { useLauncher } from '../launcher-context'
 
-interface DockLabelProps {
-  children: React.ReactNode
-  isHovered?: MotionValue<number>
-  isMobile: boolean
-  showLabels: OsLauncherBehavior['showLabels']
-  suppressTooltip?: boolean
-}
-
-function DockLabelComponent({
-  children,
-  isHovered,
-  isMobile,
-  showLabels,
-  suppressTooltip,
-}: DockLabelProps) {
-  const [isVisible, setIsVisible] = useState(false)
-
-  useEffect(() => {
-    if (!isHovered || isMobile) {
-      return
-    }
-    const unsubscribe = isHovered.on('change', latest => {
-      setIsVisible(latest === 1)
-    })
-    return () => unsubscribe()
-  }, [isHovered, isMobile])
-
-  if (isMobile || showLabels === 'never') {
-    return null
-  }
-
-  const shouldShow = (showLabels === 'always' || isVisible) && !suppressTooltip
+/** The name over an icon under the pointer. The button has the name too, so this one is only drawn. */
+export function DockLabel({ children }: { children: ReactNode }) {
+  const { behavior, isMobile } = useLauncher()
+  const isMenuOpen = useIsDockMenuOpen()
+  if (isMobile || behavior.showLabels === 'never') return null
 
   return (
-    <AnimatePresence>
-      {shouldShow && (
-        <motion.div
-          animate={{ opacity: 1, y: 0 }}
-          className="border-border/50 bg-popover/95 text-popover-foreground shadow-elevation-1 absolute -top-10 left-1/2 w-fit -translate-x-1/2 rounded-md border px-2.5 py-1 text-sm whitespace-nowrap backdrop-blur-md"
-          data-slot="os-launcher-label"
-          exit={{ opacity: 0, y: 4 }}
-          initial={{ opacity: 0, y: 4 }}
-          role="tooltip"
-          transition={{ duration: 0.15, ease: 'easeOut' }}
-        >
-          <motion.span
-            animate={{ filter: 'blur(0px)' }}
-            exit={{ filter: 'blur(4px)' }}
-            initial={{ filter: 'blur(4px)' }}
-            transition={{ duration: 0.15, ease: 'easeOut' }}
-          >
-            {children}
-          </motion.span>
-        </motion.div>
+    <span
+      aria-hidden
+      className={cn(
+        'border-border/50 bg-popover/95 text-popover-foreground shadow-elevation-1 pointer-events-none absolute bottom-full left-1/2 mb-3 w-fit -translate-x-1/2 rounded-md border px-2.5 py-1 text-sm leading-normal whitespace-nowrap backdrop-blur-md',
+        'duration-fast ease-overlay translate-y-1 opacity-0 transition-[opacity,translate] motion-reduce:transition-none',
+        !isMenuOpen &&
+          'group-hover/launcher:translate-y-0 group-hover/launcher:opacity-100 group-focus-visible/launcher:translate-y-0 group-focus-visible/launcher:opacity-100'
       )}
-    </AnimatePresence>
+      data-slot="os-launcher-label"
+    >
+      {children}
+    </span>
   )
 }
-
-export const DockLabel = memo(DockLabelComponent)

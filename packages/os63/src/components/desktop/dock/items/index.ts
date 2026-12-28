@@ -1,3 +1,5 @@
 export { AppsTrigger } from './apps-trigger'
 export { DockItem } from './dock-item'
+export { DockTrash } from './dock-trash'
+export { MinimizedWindow } from './minimized-window'
 export { TaskViewTrigger } from './task-view-trigger'
