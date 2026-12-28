@@ -17,13 +17,13 @@ describe('OS system registry', () => {
   })
 
   it('keeps cosmetic theme ids in order', () => {
-    expect(OS_THEME_IDS).toEqual(['modern', 'aqua', 'retro', 'terminal'])
+    expect(OS_THEME_IDS).toEqual(['macos', 'modern', 'aqua', 'retro', 'terminal'])
   })
 
-  it('falls back unknown system and theme ids to the default macOS system and Modern theme', () => {
+  it('falls back unknown system and theme ids to the default macOS system and theme', () => {
     expect(getOsSystem('unknown').id).toBe('macos')
     expect(getOsSystemBehavior('unknown')).toEqual(OS_SYSTEM_REGISTRY.macos.behavior)
-    expect(getOsTheme('unknown').id).toBe('modern')
+    expect(getOsTheme('unknown').id).toBe('macos')
     expect(getOsThemeBehavior('unknown')).toEqual(OS_SYSTEM_REGISTRY.macos.behavior)
   })
 

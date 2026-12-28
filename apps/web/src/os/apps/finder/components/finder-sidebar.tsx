@@ -1,119 +1,109 @@
-import {
-  SidebarItem,
-  SidebarSection,
-  useWindowManager,
-  useWindowScroll,
-  WindowScrollArea,
-  WindowSidebar,
-} from '@/os/components/window'
 import type { IconName } from '@atom63/icons/icons'
+import { Icons } from '@atom63/icons/icons'
 import { useFileDrop } from '@/os/files/file-drag'
 import { cn } from '@atom63/os63/windowing'
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+} from '@atom63/ui-react'
+import { VFS_TRASH_ID } from '@/services/vfs'
 import { type FileSystemItem, getSidebarFolders } from '../file-system'
 import { getVirtualFolderByPath } from '../virtual-folder-registry'
 
-interface FinderSidebarProps {
-  currentPath: string
-  isOverlay?: boolean
-  isVisible: boolean
-  onClose?: () => void
-  onNavigate: (path: string) => void
-  onWidthChange?: (width: number) => void
-  width: number
-  windowId: string
+const PLACE_ICONS: Record<string, IconName> = {
+  Applications: 'dashboard',
+  Audio: 'musicNote',
+  Documents: 'file',
+  Downloads: 'download',
+  Pictures: 'image',
+  Trash: 'trash',
 }
 
-export function FinderSidebar({
-  currentPath,
-  onNavigate,
-  isVisible,
-  width,
-  onWidthChange,
-  isOverlay = false,
-  onClose,
-  windowId,
-}: FinderSidebarProps) {
-  // Sidebar scroll persistence
-  const isFocused = useWindowManager(state => state.focusedWindowId === windowId)
-  const sidebarScrollRef = useWindowScroll<HTMLDivElement>(`${windowId}-sidebar`, isFocused)
+const getPlaceIcon = ({ name, path }: FileSystemItem): IconName =>
+  getVirtualFolderByPath(path)?.sidebarIcon ?? PLACE_ICONS[name] ?? 'folder'
 
-  // Get root folders from filesystem
-  const rootFolders = getSidebarFolders()
+interface FinderSidebarProps {
+  currentPath: string
+  onNavigate: (path: string) => void
+}
 
-  const handleItemClick = (path: string) => {
-    onNavigate(path)
-    if (isOverlay) {
-      onClose?.()
-    }
-  }
-
-  const getFolderIcon = (folder: { name: string; path: string }): IconName => {
-    const vf = getVirtualFolderByPath(folder.path)
-    if (vf?.sidebarIcon) return vf.sidebarIcon
-
-    const icons: Record<string, IconName> = {
-      Documents: 'file',
-      Pictures: 'image',
-      Audio: 'musicNote',
-      Downloads: 'download',
-      Applications: 'dashboard',
-      Trash: 'trash',
-    }
-    return icons[folder.name] ?? 'folder'
-  }
+/** Finder's places: the folders a person keeps things in, then where everything is. */
+export function FinderSidebar({ currentPath, onNavigate }: FinderSidebarProps) {
+  const folders = getSidebarFolders()
+  const isTrash = (folder: FileSystemItem) => folder.id === VFS_TRASH_ID
+  const isInside = (path: string) => currentPath === path || currentPath.startsWith(`${path}/`)
+  const renderPlace = (folder: FileSystemItem) => (
+    <FolderPlace
+      folder={folder}
+      isActive={isInside(folder.path)}
+      key={folder.id}
+      onClick={() => onNavigate(folder.path)}
+    />
+  )
 
   return (
-    <WindowSidebar
-      hasToolbar
-      isOverlay={isOverlay}
-      isVisible={isVisible}
-      onClose={onClose}
-      onWidthChange={onWidthChange}
-      width={width}
-    >
-      {/* Favorites Section */}
-      <SidebarSection title="Favorites">
-        <SidebarItem
-          icon="home"
-          isSelected={currentPath === '/'}
-          label="Home"
-          onClick={() => handleItemClick('/')}
-        />
-      </SidebarSection>
-
-      {/* Locations Section - Root Folders */}
-      <WindowScrollArea viewportRef={sidebarScrollRef}>
-        <SidebarSection title="Locations">
-          {rootFolders.map(folder => (
-            <SidebarPlace folder={folder} key={folder.id}>
-              <SidebarItem
-                icon={getFolderIcon(folder)}
-                isSelected={
-                  currentPath === folder.path || currentPath.startsWith(`${folder.path}/`)
-                }
-                label={folder.name}
-                onClick={() => handleItemClick(folder.path)}
-              />
-            </SidebarPlace>
-          ))}
-        </SidebarSection>
-      </WindowScrollArea>
-    </WindowSidebar>
+    <SidebarProvider className="h-full min-h-0!" keyboardShortcut={false}>
+      <Sidebar aria-label="Places" className="w-full!" collapsible="none" role="navigation">
+        <SidebarContent>
+          <SidebarGroup>
+            <SidebarGroupLabel>Favorites</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {folders.filter(folder => !isTrash(folder)).map(renderPlace)}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+          <SidebarGroup>
+            <SidebarGroupLabel>Locations</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                <SidebarMenuItem>
+                  <SidebarMenuButton isActive={currentPath === '/'} onClick={() => onNavigate('/')}>
+                    <Icons.home aria-hidden />
+                    <span>Home</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                {folders.filter(isTrash).map(renderPlace)}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        </SidebarContent>
+      </Sidebar>
+    </SidebarProvider>
   )
 }
 
-/** A place in the sidebar takes the files that are dropped on it. */
-function SidebarPlace({ children, folder }: { children: React.ReactNode; folder: FileSystemItem }) {
+interface FolderPlaceProps {
+  folder: FileSystemItem
+  isActive: boolean
+  onClick: () => void
+}
+
+/** A folder in the sidebar takes the files that are dropped on it. */
+function FolderPlace({ folder, isActive, onClick }: FolderPlaceProps) {
   const { dropProps, isDropTarget } = useFileDrop(folder.appId ? null : folder.id)
+  const Icon = Icons[getPlaceIcon(folder)]
   return (
-    <div
-      {...dropProps}
-      className={cn(
-        'rounded-sm',
-        isDropTarget && 'outline-ring outline-2 -outline-offset-2 outline-solid'
-      )}
-    >
-      {children}
-    </div>
+    <SidebarMenuItem>
+      <div
+        {...dropProps}
+        className={cn(
+          'rounded-sm',
+          isDropTarget && 'outline-ring outline-2 -outline-offset-2 outline-solid'
+        )}
+      >
+        <SidebarMenuButton isActive={isActive} onClick={onClick}>
+          <Icon aria-hidden />
+          <span>{folder.name}</span>
+        </SidebarMenuButton>
+      </div>
+    </SidebarMenuItem>
   )
 }

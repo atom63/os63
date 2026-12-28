@@ -41,6 +41,8 @@ interface PersonalizationSettings {
   /** Which drawings the realistic icon theme shows */
   iconStyle: IconStyle
   iconTheme: IconTheme
+  /** The everyday look on the macOS system, kept while the Windows one is in use. */
+  macLook: UITheme
   osSystem: OSSystem
   primary: PrimaryPalette
   radiusScale: RadiusScale
@@ -54,7 +56,7 @@ interface PersonalizationSettings {
 
 interface PersonalizationState extends PersonalizationSettings {
   debugMode: boolean
-  // Saved values before theme switch (for restoring on return to Modern)
+  // Saved values before theme switch (for restoring on return to a plain theme)
   preThemeFont: FontFamily | null
   preThemeRadiusScale: RadiusScale | null
   preThemeSurfaceTint: number | null
@@ -96,7 +98,8 @@ const defaultSettings: PersonalizationSettings = {
   typographyScale: 'normal',
   radiusScale: 'theme',
   wallpaper: WALLPAPER_CATALOG[0]?.id ?? 'none',
-  uiTheme: 'modern',
+  uiTheme: 'macos',
+  macLook: 'macos',
   osSystem: 'macos',
   iconStyle: 'vivid',
   iconTheme: 'realistic',
@@ -122,26 +125,44 @@ function pickSettings(state: PersonalizationState): PersonalizationSettings {
   ) as unknown as PersonalizationSettings
 }
 
+/** The everyday looks. They bring no font, radius or tint of their own, so a person's choices stay between them. */
+const isPlainTheme = (uiTheme: UITheme) => uiTheme === 'macos' || uiTheme === 'modern'
+
+const LOOK_KEYS = [
+  'fontFamily',
+  'primary',
+  'radiusScale',
+  'surface',
+  'surfaceTint',
+  'typographyScale',
+] as const satisfies ReadonlyArray<keyof PersonalizationSettings>
+
+/** Whether nobody changed the colours, the type or the corners of a stored look. */
+const hasDefaultLook = (stored: Record<string, unknown>) =>
+  LOOK_KEYS.every(key => (stored[key] ?? defaultSettings[key]) === defaultSettings[key])
+
 /** Theme-specific defaults applied when switching UI themes.
  *  Extracted to keep setUITheme's cognitive complexity low. */
 function applyThemeDefaults(state: PersonalizationState, uiTheme: UITheme) {
   const theme = getOsTheme(uiTheme)
-  // Save pre-theme values when leaving Modern
-  if (uiTheme !== 'modern' && state.uiTheme === 'modern') {
+  const isPlain = isPlainTheme(uiTheme)
+  if (isPlain && isPlainTheme(state.uiTheme)) return
+  // Save pre-theme values when leaving a plain theme
+  if (!isPlain && isPlainTheme(state.uiTheme)) {
     state.preThemeFont = state.fontFamily
     state.preThemeRadiusScale = state.radiusScale
     state.preThemeSurfaceTint = state.surfaceTint
   }
 
   // Font suggestion per theme
-  if (uiTheme === 'modern' && state.preThemeFont) {
+  if (isPlain && state.preThemeFont) {
     state.fontFamily = state.preThemeFont
     state.preThemeFont = null
   } else {
     state.fontFamily = theme.defaults.fontFamily
   }
 
-  if (uiTheme === 'modern' && state.preThemeRadiusScale) {
+  if (isPlain && state.preThemeRadiusScale) {
     state.radiusScale = state.preThemeRadiusScale
     state.preThemeRadiusScale = null
   } else {
@@ -151,8 +172,8 @@ function applyThemeDefaults(state: PersonalizationState, uiTheme: UITheme) {
   state.surfaceTint = Math.max(state.surfaceTint, theme.defaults.minSurfaceTint)
   state.iconTheme = theme.defaults.iconTheme
 
-  // Returning to Modern: restore saved surface tint
-  if (uiTheme === 'modern' && state.preThemeSurfaceTint !== null) {
+  // Returning to a plain theme: restore saved surface tint
+  if (isPlain && state.preThemeSurfaceTint !== null) {
     state.surfaceTint = state.preThemeSurfaceTint
     state.preThemeSurfaceTint = null
   }
@@ -269,7 +290,14 @@ export const usePersonalizationStore = create<PersonalizationStore>()(
           setFontFamily: fontFamily => change(state => void (state.fontFamily = fontFamily)),
           setTypographyScale: scale => change(state => void (state.typographyScale = scale)),
           setRadiusScale: scale => change(state => void (state.radiusScale = scale)),
-          setOSSystem: osSystem => change(state => void (state.osSystem = osSystem)),
+          setOSSystem: osSystem =>
+            change(state => {
+              state.osSystem = osSystem
+              // The macOS look belongs to the macOS system; an expressive theme stays with either.
+              if (isPlainTheme(state.uiTheme)) {
+                state.uiTheme = osSystem === 'macos' ? state.macLook : 'modern'
+              }
+            }),
           setIconStyle: iconStyle => change(state => void (state.iconStyle = iconStyle)),
           setIconTheme: iconTheme => change(state => void (state.iconTheme = iconTheme)),
           setWallpaper: wallpaper => change(state => void (state.wallpaper = wallpaper)),
@@ -277,6 +305,7 @@ export const usePersonalizationStore = create<PersonalizationStore>()(
             change(state => {
               applyThemeDefaults(state, uiTheme)
               state.uiTheme = uiTheme
+              if (state.osSystem === 'macos' && isPlainTheme(uiTheme)) state.macLook = uiTheme
             }),
           reset: () => change(state => void Object.assign(state, defaultSettings)),
 
@@ -296,7 +325,7 @@ export const usePersonalizationStore = create<PersonalizationStore>()(
     ),
     {
       name: 'personalization-settings',
-      version: 10,
+      version: 11,
       storage: createJSONStorage(() => ({
         getItem: name => globalThis.window.localStorage.getItem(name),
         removeItem: name => globalThis.window.localStorage.removeItem(name),
@@ -374,6 +403,12 @@ export const usePersonalizationStore = create<PersonalizationStore>()(
         state.osSystem = isOsSystemId(system)
           ? system
           : inferOsSystemId(undefined, state.uiTheme as string | undefined)
+        // v11: Modern was the default look, and is now the macOS one. Someone who changed how
+        // Modern looks keeps it, and so does the Windows system.
+        if (version < 11 && state.uiTheme === 'modern' && state.osSystem === 'macos') {
+          if (hasDefaultLook(state)) state.uiTheme = 'macos'
+          else state.macLook = 'modern'
+        }
         return state
       },
     }

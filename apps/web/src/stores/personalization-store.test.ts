@@ -290,4 +290,75 @@ describe('personalization OS themes', () => {
     store.setUITheme('modern')
     expect(usePersonalizationStore.getState().fontFamily).toBe('serif')
   })
+
+  it('opens on the macOS look, and moves an untouched Modern to it', () => {
+    usePersonalizationStore.getState().reset()
+    expect(usePersonalizationStore.getState().uiTheme).toBe('macos')
+
+    const migrate = usePersonalizationStore.persist.getOptions().migrate
+    const theme = (state: object, version = 10) =>
+      (
+        migrate?.({ osSystem: 'macos', uiTheme: 'modern', ...state }, version) as {
+          uiTheme: string
+        }
+      ).uiTheme
+    expect(theme({})).toBe('macos')
+    expect(theme({ primary: 'blue', radiusScale: 'theme', surfaceTint: 0 })).toBe('macos')
+    for (const changed of [
+      { primary: 'red' },
+      { fontFamily: 'serif' },
+      { radiusScale: 'round' },
+      { surfaceTint: 20 },
+      { typographyScale: 'large' },
+      { osSystem: 'windows' },
+    ]) {
+      expect(theme(changed)).toBe('modern')
+    }
+    expect(theme({ uiTheme: 'aqua' })).toBe('aqua')
+    expect(theme({}, 11)).toBe('modern')
+  })
+
+  it('keeps a font and a radius between the everyday looks, and gives them back after another', () => {
+    const store = usePersonalizationStore.getState()
+    store.reset()
+    store.setFontFamily('serif')
+    store.setRadiusScale('round')
+    store.setUITheme('modern')
+    expect(usePersonalizationStore.getState()).toMatchObject({
+      fontFamily: 'serif',
+      radiusScale: 'round',
+    })
+    store.setUITheme('terminal')
+    store.setUITheme('macos')
+    expect(usePersonalizationStore.getState()).toMatchObject({
+      fontFamily: 'serif',
+      radiusScale: 'round',
+    })
+  })
+
+  it('draws the macOS look on the macOS system only, and leaves other themes alone', () => {
+    const store = usePersonalizationStore.getState()
+    store.reset()
+    store.setOSSystem('windows')
+    expect(usePersonalizationStore.getState().uiTheme).toBe('modern')
+    store.setOSSystem('macos')
+    expect(usePersonalizationStore.getState().uiTheme).toBe('macos')
+    store.setUITheme('retro')
+    store.setOSSystem('windows')
+    expect(usePersonalizationStore.getState().uiTheme).toBe('retro')
+  })
+
+  it('gives back the look someone chose on macOS after a visit to Windows', () => {
+    const store = usePersonalizationStore.getState()
+    store.reset()
+    store.setUITheme('modern')
+    store.setOSSystem('windows')
+    store.setOSSystem('macos')
+    expect(usePersonalizationStore.getState().uiTheme).toBe('modern')
+
+    const migrated = usePersonalizationStore.persist
+      .getOptions()
+      .migrate?.({ osSystem: 'macos', primary: 'red', uiTheme: 'modern' }, 10)
+    expect(migrated).toMatchObject({ macLook: 'modern', uiTheme: 'modern' })
+  })
 })

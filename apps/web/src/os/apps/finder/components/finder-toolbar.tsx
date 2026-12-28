@@ -1,150 +1,109 @@
-import {
-  ToolbarButtonGroup,
-  ToolbarPathInput,
-  WindowSidebarToggle,
-  WindowToolbar,
-} from '@/os/components/window'
+import { ToolbarSidebarButton } from '@/os/components/window'
+import { usePersonalizationStore } from '@/stores/personalization-store'
 import { Icons } from '@atom63/icons/icons'
-import { Button } from '@atom63/ui-react'
+import { Toolbar, ToolbarButton, ToolbarGroup } from '@atom63/ui-react'
 import type { ViewMode } from './types'
 
-interface FinderToolbarProps {
+interface FinderNavigationProps {
   canGoBack: boolean
   canGoForward: boolean
-  currentPath: string
+  canGoUp: boolean
   isSidebarVisible: boolean
-  isInspectorVisible?: boolean
   onGoBack: () => void
   onGoForward: () => void
   onNavigateUp: () => void
-  onToggleInspector?: () => void
   onToggleSidebar: () => void
+}
+
+/** The tools before the folder's name. */
+export function FinderNavigation({
+  canGoBack,
+  canGoForward,
+  canGoUp,
+  isSidebarVisible,
+  onGoBack,
+  onGoForward,
+  onNavigateUp,
+  onToggleSidebar,
+}: FinderNavigationProps) {
+  // Windows keeps a button for the folder above; a Mac has it in the Go menu.
+  const hasUpButton = usePersonalizationStore(state => state.osSystem === 'windows')
+  return (
+    <Toolbar aria-label="Navigation">
+      <ToolbarGroup aria-label="Sidebar">
+        <ToolbarSidebarButton isVisible={isSidebarVisible} onToggle={onToggleSidebar} />
+      </ToolbarGroup>
+      <ToolbarGroup aria-label="History">
+        <ToolbarButton aria-label="Back" disabled={!canGoBack} onClick={onGoBack} size="icon">
+          <Icons.chevronLeft aria-hidden />
+        </ToolbarButton>
+        <ToolbarButton
+          aria-label="Forward"
+          disabled={!canGoForward}
+          onClick={onGoForward}
+          size="icon"
+        >
+          <Icons.chevronRight aria-hidden />
+        </ToolbarButton>
+        {hasUpButton && (
+          <ToolbarButton
+            aria-label="Go up one level"
+            disabled={!canGoUp}
+            onClick={onNavigateUp}
+            size="icon"
+          >
+            <Icons.arrowUp aria-hidden />
+          </ToolbarButton>
+        )}
+      </ToolbarGroup>
+    </Toolbar>
+  )
+}
+
+interface FinderViewToolsProps {
+  isInspectorVisible: boolean
+  onToggleInspector: () => void
   onViewModeChange: (mode: ViewMode) => void
   viewMode: ViewMode
 }
 
-export function FinderToolbar({
-  viewMode,
-  currentPath,
-  isSidebarVisible,
-  onViewModeChange,
-  onNavigateUp,
-  onToggleSidebar,
+/** The tools at the end of the bar: how the files are drawn, and what is known about one. */
+export function FinderViewTools({
+  isInspectorVisible,
   onToggleInspector,
-  canGoBack,
-  canGoForward,
-  onGoBack,
-  onGoForward,
-  isInspectorVisible = false,
-}: FinderToolbarProps) {
-  // Build display path (replace / with Home)
-  const displayPath = currentPath === '/' ? '/Home' : `/Home${currentPath}`
-
-  // Can go up if not at root
-  const canGoUp = currentPath !== '/'
-
+  onViewModeChange,
+  viewMode,
+}: FinderViewToolsProps) {
   return (
-    <WindowToolbar
-      left={
-        <>
-          {/* Sidebar Toggle Button */}
-          <ToolbarButtonGroup>
-            <WindowSidebarToggle isVisible={isSidebarVisible} onToggle={onToggleSidebar} />
-          </ToolbarButtonGroup>
-
-          {/* Navigation Buttons */}
-          <ToolbarButtonGroup>
-            <Button
-              aria-label="Go Back"
-              disabled={!canGoBack}
-              onClick={onGoBack}
-              size="icon-sm"
-              title="Go Back"
-              type="button"
-              tone="muted"
-              variant="ghost"
-            >
-              <Icons.arrowLeftAlt aria-hidden className="size-4" />
-            </Button>
-            <Button
-              aria-label="Go Forward"
-              disabled={!canGoForward}
-              onClick={onGoForward}
-              size="icon-sm"
-              title="Go Forward"
-              type="button"
-              tone="muted"
-              variant="ghost"
-            >
-              <Icons.arrowRightAlt aria-hidden className="size-4" />
-            </Button>
-            <Button
-              aria-label="Go Up One Level"
-              disabled={!canGoUp}
-              onClick={onNavigateUp}
-              size="icon-sm"
-              title="Go Up One Level"
-              type="button"
-              tone="muted"
-              variant="ghost"
-            >
-              <Icons.arrowUp aria-hidden className="size-4" />
-            </Button>
-          </ToolbarButtonGroup>
-        </>
-      }
-      middle={
-        /* macOS-style Path Input Field */
-        <ToolbarPathInput value={displayPath} />
-      }
-      right={
-        <>
-          {/* View Mode Toggle */}
-          <ToolbarButtonGroup>
-            <Button
-              aria-label="Grid View"
-              aria-pressed={viewMode === 'grid'}
-              data-pressed={viewMode === 'grid' ? '' : undefined}
-              onClick={() => onViewModeChange('grid')}
-              size="icon-sm"
-              title="Grid View"
-              type="button"
-              tone="muted"
-              variant="ghost"
-            >
-              <Icons.layoutGrid aria-hidden className="size-4" />
-            </Button>
-            <Button
-              aria-label="List View"
-              aria-pressed={viewMode === 'list'}
-              data-pressed={viewMode === 'list' ? '' : undefined}
-              onClick={() => onViewModeChange('list')}
-              size="icon-sm"
-              title="List View"
-              type="button"
-              tone="muted"
-              variant="ghost"
-            >
-              <Icons.layoutList aria-hidden className="size-4" />
-            </Button>
-          </ToolbarButtonGroup>
-          {onToggleInspector ? (
-            <ToolbarButtonGroup>
-              <Button
-                aria-label={isInspectorVisible ? 'Hide Inspector' : 'Show Inspector'}
-                aria-pressed={isInspectorVisible}
-                onClick={onToggleInspector}
-                size="icon-sm"
-                title="Show Inspector"
-                type="button"
-                variant={isInspectorVisible ? 'secondary' : 'ghost'}
-              >
-                <Icons.info aria-hidden className="size-4" />
-              </Button>
-            </ToolbarButtonGroup>
-          ) : null}
-        </>
-      }
-    />
+    <Toolbar aria-label="View">
+      <ToolbarGroup aria-label="View as">
+        <ToolbarButton
+          aria-label="Icons"
+          onClick={() => onViewModeChange('grid')}
+          pressed={viewMode === 'grid'}
+          size="icon"
+        >
+          <Icons.layoutGrid aria-hidden />
+        </ToolbarButton>
+        <ToolbarButton
+          aria-label="List"
+          onClick={() => onViewModeChange('list')}
+          pressed={viewMode === 'list'}
+          size="icon"
+        >
+          <Icons.layoutList aria-hidden />
+        </ToolbarButton>
+      </ToolbarGroup>
+      <ToolbarGroup aria-label="Details">
+        <ToolbarButton
+          aria-label="Inspector"
+          onClick={onToggleInspector}
+          pressed={isInspectorVisible}
+          size="icon"
+        >
+          <Icons.info aria-hidden />
+        </ToolbarButton>
+      </ToolbarGroup>
+    </Toolbar>
   )
 }

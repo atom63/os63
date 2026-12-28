@@ -4,5 +4,5 @@ export { FinderEmptyContextMenu } from './finder-context-menu'
 
 export { FinderSidebar } from './finder-sidebar'
 export { FinderStatusBar } from './finder-status-bar'
-export { FinderToolbar } from './finder-toolbar'
+export { FinderNavigation, FinderViewTools } from './finder-toolbar'
 export type { NavigationState, ViewMode } from './types'

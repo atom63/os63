@@ -1,4 +1,5 @@
 import { formatFileSize } from '../file-system'
+import { SelectionBox } from '@atom63/ui-react/desktop'
 import { FinderItemContextMenu } from './finder-context-menu'
 import { ListItem } from './finder-item'
 import type { FileViewProps } from './types'
@@ -14,7 +15,7 @@ export function FileListView({
   renamingId,
   selectedIds: givenIds,
 }: FileViewProps) {
-  const { getItemProps, listProps, listRef, selectedIds } = useFileSelection({
+  const { getItemProps, listProps, listRef, selectedIds, selectionBox } = useFileSelection({
     items,
     layout: 'list',
     onOpen,
@@ -35,7 +36,7 @@ export function FileListView({
       <div
         {...listProps}
         aria-label="Files"
-        className="flex flex-1 flex-col gap-0.5 px-1 pt-1"
+        className="relative flex flex-1 flex-col gap-0.5 px-1 pt-1"
         ref={listRef}
       >
         {items.map(item => (
@@ -68,6 +69,7 @@ export function FileListView({
             </ListItem>
           </FinderItemContextMenu>
         ))}
+        <SelectionBox box={selectionBox} />
       </div>
     </div>
   )

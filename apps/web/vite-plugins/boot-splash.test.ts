@@ -53,11 +53,11 @@ describe('bootSplash', () => {
     expect(document.documentElement.classList.contains('light')).toBe(true)
   })
 
-  it('starts on the background of the stored theme, Modern by default', () => {
+  it('starts on the background of the stored theme, macOS by default', () => {
     openPage()
     expect(document.documentElement.dataset).toMatchObject({
       a63Surface: 'gray',
-      a63Theme: 'modern',
+      a63Theme: 'macos',
     })
 
     usePersonalizationStore.getState().setUITheme('retro')

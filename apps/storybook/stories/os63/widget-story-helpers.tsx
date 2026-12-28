@@ -278,6 +278,7 @@ export function WidgetResizePlayground({
  */
 const THEME_RADIUS_SCALE = {
   aqua: 'default',
+  macos: 'default',
   modern: 'default',
   retro: 'none',
   terminal: 'none',
