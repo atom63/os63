@@ -1,13 +1,24 @@
-import { ToolbarSidebarButton } from '@/os/components/window'
+import { ToolbarSidebarButton } from '@atom63/os63/windowing/components'
 import { usePersonalizationStore } from '@/stores/personalization-store'
 import { Icons } from '@atom63/icons/icons'
-import { Toolbar, ToolbarButton, ToolbarGroup } from '@atom63/ui-react'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+  Toolbar,
+  ToolbarButton,
+  ToolbarGroup,
+} from '@atom63/ui-react'
 import type { ViewMode } from './types'
 
 interface FinderNavigationProps {
   canGoBack: boolean
   canGoForward: boolean
   canGoUp: boolean
+  /** A narrow window keeps Forward in the Go menu, so the folder's name has room. */
+  isNarrow: boolean
   isSidebarVisible: boolean
   onGoBack: () => void
   onGoForward: () => void
@@ -20,6 +31,7 @@ export function FinderNavigation({
   canGoBack,
   canGoForward,
   canGoUp,
+  isNarrow,
   isSidebarVisible,
   onGoBack,
   onGoForward,
@@ -37,14 +49,16 @@ export function FinderNavigation({
         <ToolbarButton aria-label="Back" disabled={!canGoBack} onClick={onGoBack} size="icon">
           <Icons.chevronLeft aria-hidden />
         </ToolbarButton>
-        <ToolbarButton
-          aria-label="Forward"
-          disabled={!canGoForward}
-          onClick={onGoForward}
-          size="icon"
-        >
-          <Icons.chevronRight aria-hidden />
-        </ToolbarButton>
+        {!isNarrow && (
+          <ToolbarButton
+            aria-label="Forward"
+            disabled={!canGoForward}
+            onClick={onGoForward}
+            size="icon"
+          >
+            <Icons.chevronRight aria-hidden />
+          </ToolbarButton>
+        )}
         {hasUpButton && (
           <ToolbarButton
             aria-label="Go up one level"
@@ -60,8 +74,15 @@ export function FinderNavigation({
   )
 }
 
+const VIEWS = [
+  { Icon: Icons.layoutGrid, label: 'Icons', mode: 'grid' },
+  { Icon: Icons.layoutList, label: 'List', mode: 'list' },
+] as const satisfies readonly { Icon: unknown; label: string; mode: ViewMode }[]
+
 interface FinderViewToolsProps {
   isInspectorVisible: boolean
+  /** A narrow window has one button for the views. */
+  isNarrow: boolean
   onToggleInspector: () => void
   onViewModeChange: (mode: ViewMode) => void
   viewMode: ViewMode
@@ -70,29 +91,47 @@ interface FinderViewToolsProps {
 /** The tools at the end of the bar: how the files are drawn, and what is known about one. */
 export function FinderViewTools({
   isInspectorVisible,
+  isNarrow,
   onToggleInspector,
   onViewModeChange,
   viewMode,
 }: FinderViewToolsProps) {
+  const { Icon: CurrentIcon } = VIEWS.find(({ mode }) => mode === viewMode) ?? VIEWS[0]
   return (
     <Toolbar aria-label="View">
       <ToolbarGroup aria-label="View as">
-        <ToolbarButton
-          aria-label="Icons"
-          onClick={() => onViewModeChange('grid')}
-          pressed={viewMode === 'grid'}
-          size="icon"
-        >
-          <Icons.layoutGrid aria-hidden />
-        </ToolbarButton>
-        <ToolbarButton
-          aria-label="List"
-          onClick={() => onViewModeChange('list')}
-          pressed={viewMode === 'list'}
-          size="icon"
-        >
-          <Icons.layoutList aria-hidden />
-        </ToolbarButton>
+        {isNarrow ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger render={<ToolbarButton aria-label="View as" size="icon" />}>
+              <CurrentIcon aria-hidden />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuRadioGroup
+                onValueChange={mode => onViewModeChange(mode as ViewMode)}
+                value={viewMode}
+              >
+                {VIEWS.map(({ Icon, label, mode }) => (
+                  <DropdownMenuRadioItem closeOnClick key={mode} value={mode}>
+                    <Icon aria-hidden />
+                    as {label}
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : (
+          VIEWS.map(({ Icon, label, mode }) => (
+            <ToolbarButton
+              aria-label={label}
+              key={mode}
+              onClick={() => onViewModeChange(mode)}
+              pressed={viewMode === mode}
+              size="icon"
+            >
+              <Icon aria-hidden />
+            </ToolbarButton>
+          ))
+        )}
       </ToolbarGroup>
       <ToolbarGroup aria-label="Details">
         <ToolbarButton

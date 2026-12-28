@@ -409,6 +409,7 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
             canGoBack={canGoBack}
             canGoForward={canGoForward}
             canGoUp={currentPath !== '/'}
+            isNarrow={isOverlay}
             isSidebarVisible={isSidebarVisible}
             onGoBack={handleGoBack}
             onGoForward={handleGoForward}
@@ -422,6 +423,7 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
         tools={
           <FinderViewTools
             isInspectorVisible={isInspectorVisible}
+            isNarrow={isOverlay}
             onToggleInspector={handleToggleInspector}
             onViewModeChange={setViewMode}
             viewMode={viewMode}
