@@ -10,16 +10,12 @@ const timeFormatter = new Intl.DateTimeFormat('en-US', {
 const dateFormatter = new Intl.DateTimeFormat('en-US')
 
 interface TaskbarSystemAreaProps {
-  isNotificationCenterOpen: boolean
   isQuickSettingsOpen: boolean
-  onToggleNotificationCenter: () => void
   onToggleQuickSettings: () => void
 }
 
 export function TaskbarSystemArea({
-  isNotificationCenterOpen,
   isQuickSettingsOpen,
-  onToggleNotificationCenter,
   onToggleQuickSettings,
 }: TaskbarSystemAreaProps) {
   const [now, setNow] = useState(() => new Date())
@@ -54,14 +50,9 @@ export function TaskbarSystemArea({
           </span>
         </span>
       </button>
-      <button
-        aria-label="Open notification center"
-        aria-pressed={isNotificationCenterOpen}
-        className="text-foreground focus-visible:outline-primary flex h-full min-w-14 flex-col items-end justify-center rounded-md px-1.5 transition focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-solid"
-        data-active={isNotificationCenterOpen ? '' : undefined}
+      <div
+        className="text-foreground flex h-full min-w-14 flex-col items-end justify-center px-1.5"
         data-slot="os-launcher-clock"
-        onClick={onToggleNotificationCenter}
-        type="button"
       >
         <span className="block text-end text-[0.6875rem] leading-[0.875rem]">
           {timeFormatter.format(now)}
@@ -69,7 +60,7 @@ export function TaskbarSystemArea({
         <span className="text-muted-foreground block text-[0.6875rem] leading-[0.875rem]">
           {dateFormatter.format(now)}
         </span>
-      </button>
+      </div>
     </div>
   )
 }

@@ -96,8 +96,8 @@ const ForecastList = memo(({ forecast }: { forecast: WeatherForecastDay[] }) => 
 
 ForecastList.displayName = 'ForecastList'
 
-/** 2×1's right half: a hairline, then the coming days. Location reuses it. */
-export function ForecastAside({ forecast }: { forecast: WeatherForecastDay[] }) {
+/** 2×1's right half: a hairline, then the coming days. */
+function ForecastAside({ forecast }: { forecast: WeatherForecastDay[] }) {
   return (
     <>
       <div

@@ -6,7 +6,6 @@ import type { CSSProperties } from 'react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useOs63 } from '../../provider'
 import { useDesktopItemsStore } from '../../stores/desktop-items-store'
-import { useQuickSettingsStore } from '../../stores/quick-settings-store'
 import { selectIsDesktopReady, useShellSession } from '../../stores/shell-session-store'
 import { registerWidgets } from '../../widgets/registry'
 import {
@@ -41,7 +40,7 @@ import { DesktopGridDebug } from './desktop-grid-debug'
 import { DesktopWallpaperFallback } from './desktop-wallpaper-fallback'
 import { Dock } from './dock'
 import { DOCK_CONFIG } from './dock/config'
-import { NotificationCenterPanel, QuickSettingsPanel } from './dock/taskbar'
+import { MenuBarWidgetsPanel, QuickSettingsPanel } from './dock/taskbar'
 import { QuickSettingsIconPreload } from './dock/taskbar/panels/quick-settings-controls'
 import { DesktopItemsLayer } from './items'
 import { type LauncherFlyoutId, toggleLauncherFlyout } from './launcher-flyout'
@@ -61,14 +60,6 @@ export function Desktop() {
 
   const isMacShell = themeBehavior.launcher.variant === 'dock'
   const isDesktopReady = useShellSession(selectIsDesktopReady)
-  const masterVolume = useQuickSettingsStore(state => state.volume)
-
-  useEffect(() => {
-    document.documentElement.style.setProperty('--os-master-volume', String(masterVolume / 100))
-    return () => {
-      document.documentElement.style.removeProperty('--os-master-volume')
-    }
-  }, [masterVolume])
 
   useWindowKeyboard()
 
@@ -402,10 +393,10 @@ export function Desktop() {
               }}
             >
               <TitleBar
-                isNotificationCenterOpen={openLauncherFlyout === 'notifications'}
+                isWidgetsOpen={openLauncherFlyout === 'widgets'}
                 isQuickSettingsOpen={openLauncherFlyout === 'quick-settings'}
                 onOpenSearch={openCommandPalette}
-                onToggleNotificationCenter={() => toggleLauncherFlyoutPanel('notifications')}
+                onToggleWidgets={() => toggleLauncherFlyoutPanel('widgets')}
                 onToggleQuickSettings={() => toggleLauncherFlyoutPanel('quick-settings')}
               />
             </motion.div>
@@ -414,10 +405,9 @@ export function Desktop() {
 
         {isMacShell && (
           <>
-            <NotificationCenterPanel
-              anchor="menu-bar"
+            <MenuBarWidgetsPanel
               onClose={closeLauncherFlyout}
-              open={openLauncherFlyout === 'notifications'}
+              open={openLauncherFlyout === 'widgets'}
             />
             <QuickSettingsPanel
               anchor="menu-bar"

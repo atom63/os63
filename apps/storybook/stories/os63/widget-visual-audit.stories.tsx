@@ -1,7 +1,5 @@
 import {
-  type LocationPlace,
   LocalTimeWidgetView,
-  LocationView,
   StickyNoteView,
   WeatherView,
   localTimeFixtureData,
@@ -63,12 +61,6 @@ const widgetFootprints = ['small', 'medium', 'large'] as const satisfies readonl
 
 function getError() {
   return new globalThis.Error('Audit fixture intentionally exercises the error state.')
-}
-
-const locationPlace: LocationPlace = {
-  place: 'Los Angeles',
-  timeZone: 'America/Los_Angeles',
-  zoneLabel: 'PT',
 }
 
 function AuditCell({
@@ -259,21 +251,6 @@ const auditItems: AuditItem[] = [
       />
     ),
     states: ['default', 'long-content'],
-  },
-  {
-    name: 'Location',
-    render: ({ size = 'large', state = 'default' } = {}) => (
-      <LocationView
-        {...locationPlace}
-        data={state === 'default' ? weatherFixtureData : null}
-        error={state === 'error' ? getError() : null}
-        isLoading={state === 'loading'}
-        onRetry={() => {}}
-        size={size}
-      />
-    ),
-    sizes: ['small', 'medium', 'large'],
-    states: ['default', 'loading', 'error'],
   },
 ]
 

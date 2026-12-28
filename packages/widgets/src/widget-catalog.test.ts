@@ -4,7 +4,7 @@ import { widgetCatalog } from './widget-catalog'
 describe('widgetCatalog', () => {
   it('provides metadata for every shipped component widget', () => {
     const ids = Object.keys(widgetCatalog)
-    expect(ids).toEqual(['local-time', 'location', 'weather', 'sticky-note'])
+    expect(ids).toEqual(['local-time', 'weather', 'sticky-note'])
   })
 
   it('keys each entry by its own id and carries searchable text', () => {

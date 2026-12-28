@@ -211,7 +211,6 @@ export default defineConfig(({ mode }) => {
         '@os63/widgets/weather': path.join(widgetsSrc, 'weather/index.ts'),
         '@os63/widgets/local-time': path.join(widgetsSrc, 'local-time/index.ts'),
         '@os63/widgets/host': path.join(widgetsSrc, 'foundation/host/index.ts'),
-        '@os63/widgets/location': path.join(widgetsSrc, 'location/index.ts'),
         '@os63/widgets': path.join(widgetsSrc, 'index.ts'),
         '@atom63/os63': path.join(os63Src, 'index.ts'),
       },

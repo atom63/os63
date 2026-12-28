@@ -9,8 +9,7 @@ const pad = (n: number) => n.toString().padStart(2, '0')
  *
  * - 2×1 has no analog face, so the readout IS the tile and keeps its 80.
  * - 2×2 puts the analog face above it, so the readout is the SECOND reading and
- *   steps down to the ramp's `display-compact` — the role the Location widget's
- *   `ZonedClock` already uses for a digital readout that shares its tile. At 80
+ *   steps down to the ramp's `display-compact`. At 80
  *   it rendered 58.75px and 255px wide inside a 384px tile, so the two clocks
  *   competed instead of one leading.
  */

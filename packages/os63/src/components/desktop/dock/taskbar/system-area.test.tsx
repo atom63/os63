@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TaskbarSystemArea } from './system-area'
 
@@ -13,16 +13,11 @@ describe('TaskbarSystemArea', () => {
   })
 
   it('shows the current time and date, and keeps them current', () => {
-    render(
-      <TaskbarSystemArea
-        isNotificationCenterOpen={false}
-        isQuickSettingsOpen={false}
-        onToggleNotificationCenter={vi.fn()}
-        onToggleQuickSettings={vi.fn()}
-      />
+    const { container } = render(
+      <TaskbarSystemArea isQuickSettingsOpen={false} onToggleQuickSettings={vi.fn()} />
     )
 
-    const clock = screen.getByRole('button', { name: 'Open notification center' })
+    const clock = container.querySelector('[data-slot=os-launcher-clock]')
     expect(clock).toHaveTextContent(/3:07\sPM/)
     expect(clock).toHaveTextContent('1/5/2027')
 

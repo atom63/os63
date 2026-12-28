@@ -22,8 +22,8 @@ export function LocationSection() {
     <SettingsItem
       description={
         isAutomatic
-          ? 'Used by the Weather and Location widgets. Set from your time zone.'
-          : 'Used by the Weather and Location widgets.'
+          ? 'Used by the Weather widget. Set from your time zone.'
+          : 'Used by the Weather widget.'
       }
       title="City"
     >

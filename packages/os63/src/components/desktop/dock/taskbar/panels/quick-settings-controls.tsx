@@ -10,7 +10,6 @@ import { AssetPreloader } from '../../../../asset-preloader'
 import { QUICK_SETTINGS_SECTION_CLASS } from './quick-settings-actions'
 
 type BrightnessIconLevel = 'high' | 'low'
-type VolumeIconLevel = 'high' | 'low' | 'mute'
 
 function getBrightnessIconLevel(brightness: number): BrightnessIconLevel {
   return brightness < 50 ? 'low' : 'high'
@@ -39,40 +38,11 @@ function QuickSettingsBrightnessIcon({
   )
 }
 
-function QuickSettingsVolumeIcon({
-  className,
-  level,
-}: {
-  className?: string
-  level: VolumeIconLevel
-}) {
-  return (
-    <span
-      aria-hidden
-      className={cn('text-muted-foreground relative inline-flex size-4 shrink-0', className)}
-      data-volume-icon-level={level}
-    >
-      <Icons.volumeUp
-        className={cn('absolute inset-0 size-4', level === 'high' ? 'opacity-100' : 'opacity-0')}
-      />
-      <Icons.volumeDown
-        className={cn('absolute inset-0 size-4', level === 'low' ? 'opacity-100' : 'opacity-0')}
-      />
-      <Icons.volumeMute
-        className={cn('absolute inset-0 size-4', level === 'mute' ? 'opacity-100' : 'opacity-0')}
-      />
-    </span>
-  )
-}
-
 export function QuickSettingsIconPreload() {
   return (
     <AssetPreloader>
       <Icons.wbSunny className="size-4" />
       <Icons.sunny className="size-4" />
-      <Icons.volumeUp className="size-4" />
-      <Icons.volumeDown className="size-4" />
-      <Icons.volumeMute className="size-4" />
     </AssetPreloader>
   )
 }
@@ -151,43 +121,6 @@ function QuickSettingsBrightnessControlComponent() {
 }
 
 export const QuickSettingsBrightnessControl = memo(QuickSettingsBrightnessControlComponent)
-
-function QuickSettingsVolumeControlComponent() {
-  const setVolume = useQuickSettingsStore(state => state.setVolume)
-  const volume = useQuickSettingsStore(state => state.volume)
-
-  const handleVolumeChange = useCallback(
-    (value: number | readonly number[]) => {
-      setVolume(Array.isArray(value) ? (value[0] ?? volume) : value)
-    },
-    [setVolume, volume]
-  )
-
-  const leftVolumeIconLevel: VolumeIconLevel = volume === 0 ? 'mute' : 'low'
-
-  return (
-    <QuickSettingsSliderPanel data-slot="os-quick-settings-sound-control" label="Sound">
-      <QuickSettingsSliderTrack
-        maxIcon={<Icons.volumeUp aria-hidden className="size-4" />}
-        minIcon={<QuickSettingsVolumeIcon level={leftVolumeIconLevel} />}
-        slider={
-          <Slider
-            aria-label="Master volume"
-            aria-valuetext={volume === 0 ? 'Muted' : `${volume}%`}
-            className="min-w-0"
-            max={100}
-            min={0}
-            onValueChange={handleVolumeChange}
-            step={1}
-            value={volume}
-          />
-        }
-      />
-    </QuickSettingsSliderPanel>
-  )
-}
-
-export const QuickSettingsVolumeControl = memo(QuickSettingsVolumeControlComponent)
 
 interface BatteryStatus {
   charging: boolean | null

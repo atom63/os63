@@ -126,7 +126,7 @@ mode, not a local `p-wu-10` or `px-3`:
 
 | Inset mode | Use for |
 | --- | --- |
-| `face` | Chrome-less full-face body (Weather, Location, …) |
+| `face` | Chrome-less full-face body (Weather, …) |
 | `body` | Under `WidgetCardHeader` (Local Time, …) |
 
 ```tsx

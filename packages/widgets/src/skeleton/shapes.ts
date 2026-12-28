@@ -7,9 +7,6 @@
 export interface SkeletonShape {
   h: number
   r: number
-  /** `panel` stands for an opaque inset panel and is drawn as one; `on-panel`
-   * shapes sit inside such a panel and take its colours. */
-  surface?: 'on-panel' | 'panel'
   w: number
   x: number
   y: number
@@ -41,13 +38,3 @@ export const circle = (x: number, y: number, d: number): SkeletonShape => block(
 
 export const pill = (x: number, y: number, w: number, h = 38): SkeletonShape =>
   block(x, y, w, h, FULL)
-
-/** An opaque inset panel, such as Location's clock, drawn in the panel's own colours. */
-export const panel = (x: number, y: number, w: number, h: number, r = 12): SkeletonShape => ({
-  ...block(x, y, w, h, r),
-  surface: 'panel',
-})
-
-/** Shapes that sit inside a `panel`. List them after it. */
-export const onPanel = (...shapes: SkeletonShape[]): SkeletonShape[] =>
-  shapes.map(shape => ({ ...shape, surface: 'on-panel' }))

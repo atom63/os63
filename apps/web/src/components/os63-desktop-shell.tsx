@@ -75,9 +75,6 @@ export function Os63DesktopShell({ routeLaunch }: Os63DesktopShellProps) {
   const { isDark, setTheme } = useTheme()
   const wallpaperId = usePersonalizationStore(state => state.wallpaper)
   const setWallpaper = usePersonalizationStore(state => state.setWallpaper)
-  const shuffleEnabled = usePersonalizationStore(state => state.wallpaperShuffle.enabled)
-  const setWallpaperShuffle = usePersonalizationStore(state => state.setWallpaperShuffle)
-  const shuffleNow = usePersonalizationStore(state => state.shuffleWallpaperNow)
   const getCurrentWallpaperSrc = usePersonalizationStore(state => state.getCurrentWallpaperSrc)
   const iconStyle = usePersonalizationStore(state => state.iconStyle)
   const iconTheme = usePersonalizationStore(state => state.iconTheme)
@@ -115,17 +112,7 @@ export function Os63DesktopShell({ routeLaunch }: Os63DesktopShellProps) {
       wallpaperConfig={{
         options: WALLPAPER_CATALOG.map(wp => ({ id: wp.id, name: wp.name })),
         current: wallpaperId,
-        set: id => {
-          setWallpaper(id)
-          if (shuffleEnabled) setWallpaperShuffle({ enabled: false })
-        },
-        shuffle: {
-          enabled: shuffleEnabled,
-          enable: () => {
-            setWallpaperShuffle({ enabled: true })
-            shuffleNow()
-          },
-        },
+        set: setWallpaper,
       }}
       widgets={widgets}
     >

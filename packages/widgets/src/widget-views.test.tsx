@@ -3,7 +3,6 @@ import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import {
   LocalTimeView,
-  LocationView,
   StickyNoteView,
   WeatherView,
   localTimeFixtureData,
@@ -38,13 +37,6 @@ describe('@os63/widgets views', () => {
           <WeatherView data={weatherFixtureData} size={size} />
           <LocalTimeView data={localTimeFixtureData} size={size} />
           <StickyNoteView data={stickyNoteFixtureData} size={size} />
-          <LocationView
-            data={weatherFixtureData}
-            place="Los Angeles"
-            size={size}
-            timeZone="America/Los_Angeles"
-            zoneLabel="PT"
-          />
         </div>
       )
 

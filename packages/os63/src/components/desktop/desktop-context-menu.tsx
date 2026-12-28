@@ -1,4 +1,3 @@
-import { WALLPAPER_CATALOG, WALLPAPER_CATEGORIES } from '../../theme-assets'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -101,7 +100,7 @@ export function DesktopContextMenu({ children }: DesktopContextMenuProps) {
             </ContextMenuSub>
           )}
 
-          {/* Wallpaper submenu — L2 categories, L3 individual wallpapers */}
+          {/* Wallpaper submenu */}
           {wallpaperConfig && (
             <>
               <ContextMenuSeparator />
@@ -110,45 +109,17 @@ export function DesktopContextMenu({ children }: DesktopContextMenuProps) {
                   <span>Change Wallpaper</span>
                 </ContextMenuSubTrigger>
                 <ContextMenuSubContent className="w-48">
-                  <ContextMenuCheckboxItem
-                    checked={
-                      wallpaperConfig.current === 'none' && !wallpaperConfig.shuffle?.enabled
-                    }
-                    onCheckedChange={() => wallpaperConfig.set('none')}
-                  >
-                    <span>None</span>
-                  </ContextMenuCheckboxItem>
-                  {wallpaperConfig.shuffle && (
-                    <ContextMenuCheckboxItem
-                      checked={wallpaperConfig.shuffle.enabled}
-                      onCheckedChange={() => wallpaperConfig.shuffle?.enable()}
-                    >
-                      <span>Shuffle</span>
-                    </ContextMenuCheckboxItem>
+                  {[...wallpaperConfig.options, { id: 'none', name: 'None' }].map(
+                    ({ id, name }) => (
+                      <ContextMenuCheckboxItem
+                        checked={wallpaperConfig.current === id}
+                        key={id}
+                        onCheckedChange={() => wallpaperConfig.set(id)}
+                      >
+                        <span>{name}</span>
+                      </ContextMenuCheckboxItem>
+                    )
                   )}
-                  <ContextMenuSeparator />
-                  {WALLPAPER_CATEGORIES.filter(cat =>
-                    WALLPAPER_CATALOG.some(w => w.category === cat.id)
-                  ).map(cat => (
-                    <ContextMenuSub key={cat.id}>
-                      <ContextMenuSubTrigger>
-                        <span>{cat.name}</span>
-                      </ContextMenuSubTrigger>
-                      <ContextMenuSubContent className="w-44">
-                        {WALLPAPER_CATALOG.filter(w => w.category === cat.id).map(wp => (
-                          <ContextMenuCheckboxItem
-                            checked={
-                              wallpaperConfig.current === wp.id && !wallpaperConfig.shuffle?.enabled
-                            }
-                            key={wp.id}
-                            onCheckedChange={() => wallpaperConfig.set(wp.id)}
-                          >
-                            <span>{wp.name}</span>
-                          </ContextMenuCheckboxItem>
-                        ))}
-                      </ContextMenuSubContent>
-                    </ContextMenuSub>
-                  ))}
                 </ContextMenuSubContent>
               </ContextMenuSub>
             </>

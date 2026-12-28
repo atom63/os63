@@ -17,10 +17,10 @@ import { MenuBarDateTime } from './menu-bar-date-time'
 import { MenuBarStatus } from './menu-bar-status'
 
 interface TitleBarProps {
-  isNotificationCenterOpen?: boolean
+  isWidgetsOpen?: boolean
   isQuickSettingsOpen?: boolean
   onOpenSearch?: () => void
-  onToggleNotificationCenter?: () => void
+  onToggleWidgets?: () => void
   onToggleQuickSettings?: () => void
 }
 
@@ -31,10 +31,10 @@ interface TitleBarProps {
  * and only a wallpaper too uneven for one text colour gets a background under it.
  */
 export function TitleBar({
-  isNotificationCenterOpen = false,
+  isWidgetsOpen = false,
   isQuickSettingsOpen = false,
   onOpenSearch,
-  onToggleNotificationCenter,
+  onToggleWidgets,
   onToggleQuickSettings,
 }: TitleBarProps) {
   const { wallpaperTone } = useOs63()
@@ -114,10 +114,7 @@ export function TitleBar({
             onToggleQuickSettings={onToggleQuickSettings}
           />
 
-          <MenuBarDateTime
-            isNotificationCenterOpen={isNotificationCenterOpen}
-            onToggleNotificationCenter={onToggleNotificationCenter}
-          />
+          <MenuBarDateTime isWidgetsOpen={isWidgetsOpen} onToggleWidgets={onToggleWidgets} />
         </div>
       </div>
     </header>
