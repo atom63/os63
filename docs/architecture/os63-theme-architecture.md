@@ -3,7 +3,7 @@
 OS63 separates shell behavior from visual skin. The `system` controls operating
 behavior such as dock versus taskbar, control side, drawer style, titlebar
 density, and launcher behavior. The `uiTheme` controls the token skin and visual
-texture. Light/dark mode, icon theme, wallpaper, color, type, radius, and surface
+texture. Light/dark mode, icon style, wallpaper, color, type, radius, and surface
 tint remain personalization settings owned by the host app.
 
 ## Runtime Flow
@@ -31,7 +31,6 @@ tint remain personalization settings owned by the host app.
 - `data-os63-system`: `macos` or `windows` (parallel to `data-a63-os`).
 - `data-os63-ui-theme`: `modern`, `aqua`, `retro`, or `terminal` (app-local Tailwind variants + toast skins).
 - `data-os63-color-scheme`: `light` or `dark`.
-- `data-os63-icon-theme`: `color` or `neutral`.
 - `data-os63-wallpaper`: `image` or `none`.
 
 Do **not** stamp legacy `data-ui-theme` — archived skins only.

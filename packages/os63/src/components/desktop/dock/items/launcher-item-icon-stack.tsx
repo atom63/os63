@@ -1,7 +1,5 @@
 import type { IconName } from '@atom63/icons/icons'
 import type { ReactNode } from 'react'
-import { useOs63 } from '../../../../provider'
-import { getAppIconTheme } from '../../items/icons/icon-themes'
 import { useLauncher } from '../launcher-context'
 import { DockIcon } from './dock-icon'
 import { DockLabel } from './dock-label'
@@ -20,20 +18,11 @@ export function LauncherItemIconStack({
   indicator,
   label,
 }: LauncherItemIconStackProps) {
-  const { iconTheme = 'color' } = useOs63()
   const { behavior } = useLauncher()
-  const theme = getAppIconTheme(appId, iconTheme)
 
   return (
     <>
-      <DockIcon
-        appId={appId}
-        gradient={theme?.gradient}
-        iconColor={theme?.iconColor}
-        iconName={iconName}
-        isRealistic={iconTheme === 'realistic'}
-        presentation={behavior.iconPresentation}
-      />
+      <DockIcon appId={appId} iconName={iconName} presentation={behavior.iconPresentation} />
       {label && <DockLabel>{label}</DockLabel>}
       {indicator}
     </>

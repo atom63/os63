@@ -4,15 +4,11 @@
  */
 
 import type { IconName } from '@atom63/icons/icons'
-import { APP_ICON_ASSETS } from '../../../../theme-assets'
 import { useRef, useState } from 'react'
-import { useOs63 } from '../../../../provider'
 import type { LaunchOriginRect } from '../../../../windowing'
 import { getElementLaunchOrigin, useWindowManager } from '../../../../windowing'
-import { AppIconPlate } from './app-icon-plate'
-import { AppIconRealistic } from './app-icon-realistic'
+import { AppPicture } from './app-picture'
 import { IconBase } from './icon-base'
-import { getAppIconTheme } from './icon-themes'
 
 interface AppIconProps {
   /** App ID to launch */
@@ -35,7 +31,6 @@ export function AppIcon({ appId, isSelected, isDragging = false, onClick, onOpen
   const buttonRef = useRef<HTMLButtonElement>(null)
   const lastClickTime = useRef<number>(0)
   const lastTapTime = useRef<number>(0)
-  const { iconTheme = 'color' } = useOs63()
 
   if (!app) {
     return null
@@ -81,11 +76,6 @@ export function AppIcon({ appId, isSelected, isDragging = false, onClick, onOpen
     }
   }
 
-  const isRealistic = iconTheme === 'realistic'
-  const hasRealisticAsset = isRealistic && !!APP_ICON_ASSETS[appId]
-  const effectiveMode = isRealistic && !hasRealisticAsset ? 'color' : iconTheme
-  const theme = !hasRealisticAsset ? getAppIconTheme(appId, effectiveMode) : undefined
-
   return (
     <button
       className="cursor-default focus:outline-none"
@@ -102,16 +92,7 @@ export function AppIcon({ appId, isSelected, isDragging = false, onClick, onOpen
         isSelected={isSelected}
         label={app.name}
       >
-        {hasRealisticAsset ? (
-          <AppIconRealistic appId={appId} className="size-full" />
-        ) : (
-          <AppIconPlate
-            className="size-full rounded-lg"
-            gradient={theme?.gradient}
-            iconColor={theme?.iconColor}
-            iconName={app.icon as IconName}
-          />
-        )}
+        <AppPicture appId={appId} iconName={app.icon as IconName} plateClassName="rounded-lg" />
       </IconBase>
     </button>
   )

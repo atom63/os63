@@ -1,6 +1,5 @@
 import type {
   FontFamily,
-  IconTheme,
   OSSystem,
   RadiusScale,
   TypographyScale,
@@ -24,7 +23,6 @@ import { toDsPersonalizationState } from './to-ds-personalization'
  */
 interface Os63PersonalizationStore {
   fontFamily: FontFamily
-  iconTheme: IconTheme
   osSystem: OSSystem
   primary: PrimaryPalette
   radiusScale: RadiusScale
@@ -34,7 +32,6 @@ interface Os63PersonalizationStore {
   uiTheme: UITheme
   wallpaper: WallpaperId
   setFontFamily: (fontFamily: FontFamily) => void
-  setIconTheme: (iconTheme: IconTheme) => void
   setOSSystem: (osSystem: OSSystem) => void
   setPrimary: (primary: PrimaryPalette) => void
   setRadiusScale: (radiusScale: RadiusScale) => void
@@ -79,7 +76,8 @@ export function createOs63PersonalizationController({
         store.setOSSystem(os)
       }
     },
-    setIconTheme: iconTheme => store.setIconTheme(iconTheme),
+    // OS63 has drawn icons of its own, with a style in Appearance.
+    setIconTheme: () => {},
     setWallpaper: wallpaper => store.setWallpaper(wallpaper ?? 'none'),
     update: partial => {
       if (partial.mode !== undefined) setMode(partial.mode)
@@ -91,7 +89,6 @@ export function createOs63PersonalizationController({
       if (partial.radius !== undefined) store.setRadiusScale(partial.radius)
       if (partial.font !== undefined) store.setFontFamily(partial.font)
       if (partial.os !== undefined && isOsSystemId(partial.os)) store.setOSSystem(partial.os)
-      if (partial.iconTheme !== undefined) store.setIconTheme(partial.iconTheme)
       if (partial.wallpaper !== undefined) store.setWallpaper(partial.wallpaper ?? 'none')
     },
     reset: () => store.reset(),

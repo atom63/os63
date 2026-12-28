@@ -57,7 +57,6 @@ describe('personalization OS themes', () => {
     const state = usePersonalizationStore.getState()
     expect(document.documentElement.getAttribute('data-ui-theme')).toBeNull()
     expect(state.fontFamily).toBe('mono')
-    expect(state.iconTheme).toBe('neutral')
     expect(state.radiusScale).toBe('theme')
     // DS-native: the store applies [data-a63-radius]; @atom63/styles maps the
     // attribute to --radius-multiplier (it is no longer an inline token).
@@ -76,12 +75,6 @@ describe('personalization OS themes', () => {
 
     usePersonalizationStore.getState().undo()
     expect(usePersonalizationStore.getState().iconStyle).toBe('vivid')
-  })
-
-  it('supports primary-tinted icon theme selection', () => {
-    usePersonalizationStore.getState().setIconTheme('primary')
-
-    expect(usePersonalizationStore.getState().iconTheme).toBe('primary')
   })
 
   it('lets radius control override sharp theme defaults', async () => {
@@ -122,14 +115,6 @@ describe('personalization OS themes', () => {
 
     usePersonalizationStore.getState().setOSSystem('macos')
     expect(await settledAttribute('data-a63-os', 'macos')).toBe('macos')
-  })
-
-  it('stamps data-a63-icon-theme when only the icon theme changes', async () => {
-    usePersonalizationStore.getState().setIconTheme('primary')
-    expect(await settledAttribute('data-a63-icon-theme', 'primary')).toBe('primary')
-
-    usePersonalizationStore.getState().setIconTheme('neutral')
-    expect(await settledAttribute('data-a63-icon-theme', 'neutral')).toBe('neutral')
   })
 
   it('applies portable token variables through the store', async () => {
@@ -369,5 +354,20 @@ describe('personalization OS themes', () => {
     store.getState().toggleDebugMode()
     expect(partialize?.(store.getState())).not.toHaveProperty('debugMode')
     store.getState().toggleDebugMode()
+  })
+
+  it('drops the old icon looks, and keeps Mono as Graphite where a person picked it', () => {
+    const { migrate } = usePersonalizationStore.persist.getOptions()
+    const icons = (state: object) =>
+      migrate?.({ iconStyle: 'vivid', osSystem: 'macos', uiTheme: 'macos', ...state }, 12)
+    for (const iconTheme of ['color', 'primary', 'realistic']) {
+      expect(icons({ iconTheme })).toMatchObject({ iconStyle: 'vivid' })
+      expect(icons({ iconTheme })).not.toHaveProperty('iconTheme')
+    }
+    expect(icons({ iconTheme: 'neutral' })).toMatchObject({ iconStyle: 'graphite' })
+    // Terminal set Mono by itself, so it says nothing about what the person likes.
+    expect(icons({ iconTheme: 'neutral', uiTheme: 'terminal' })).toMatchObject({
+      iconStyle: 'vivid',
+    })
   })
 })

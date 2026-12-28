@@ -18,7 +18,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionInfo[] = [
     className: 'bg-category-blue',
     icon: 'sun',
     id: 'appearance',
-    keywords: 'mode light dark auto accent color text size icon style vivid graphite',
+    keywords: 'mode light dark auto accent color text size icons icon style vivid graphite',
     label: 'Appearance',
   },
   {
@@ -47,7 +47,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionInfo[] = [
     icon: 'palette',
     id: 'atom63',
     keywords:
-      'design system theme modern aqua retro terminal surface tint radius font icons system reset',
+      'design system theme modern aqua retro terminal surface tint radius font system reset',
     label: 'Atom63',
   },
   {

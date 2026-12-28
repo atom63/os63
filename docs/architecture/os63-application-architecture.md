@@ -14,7 +14,7 @@ Atom63's package-first boundaries:
   UI primitives and token contracts.
 
 The theme system is already an Atom63 strength. Application architecture should
-depend on the existing OS system, UI theme, icon theme, and token contracts
+depend on the existing OS system, UI theme, icon style, and token contracts
 instead of importing ryOS's exact theme model.
 
 ## ryOS Reference

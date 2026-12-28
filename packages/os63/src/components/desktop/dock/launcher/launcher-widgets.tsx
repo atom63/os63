@@ -2,7 +2,6 @@ import type { IconName } from '@atom63/icons/icons'
 import { motion } from 'motion/react'
 import { useOs63 } from '../../../../provider'
 import type { OsLauncherBehavior } from '../../../../windowing/core/os-theme'
-import { getAppIconTheme } from '../../items/icons/icon-themes'
 import { DockIcon } from '../items/dock-icon'
 
 const WIDGETS_ICON = 'appWidgets' as IconName
@@ -18,8 +17,7 @@ export function LauncherWidgetsButton({
   /** @deprecated Dock launcher items no longer show a count badge. */
   widgetCount?: number
 }) {
-  const { iconTheme = 'color', themeBehavior } = useOs63()
-  const theme = getAppIconTheme('widgets', iconTheme)
+  const { themeBehavior } = useOs63()
   const label = 'Open widgets'
 
   return (
@@ -39,8 +37,7 @@ export function LauncherWidgetsButton({
       type="button"
     >
       <DockIcon
-        gradient={theme?.gradient}
-        iconColor={theme?.iconColor}
+        appId="widgets"
         iconName={WIDGETS_ICON}
         presentation={themeBehavior.launcher.iconPresentation}
       />

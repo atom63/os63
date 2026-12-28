@@ -19,7 +19,6 @@ export interface Os63PersonalizationSettings {
   radiusScale: string
   uiTheme: string
   osSystem: string
-  iconTheme: string
   wallpaper: string
 }
 
@@ -42,7 +41,7 @@ export function toDsPersonalizationState(
     radius: settings.radiusScale as PersonalizationState['radius'],
     font: settings.fontFamily as PersonalizationState['font'],
     os: settings.osSystem as PersonalizationState['os'],
-    iconTheme: settings.iconTheme as PersonalizationState['iconTheme'],
+    iconTheme: 'realistic',
     wallpaper: settings.wallpaper === 'none' ? null : settings.wallpaper,
   }
 }

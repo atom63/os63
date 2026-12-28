@@ -10,7 +10,6 @@ const SECTIONS: readonly AppearanceSectionId[] = [
   'surfaceTint',
   'radius',
   'font',
-  'iconTheme',
 ]
 
 /** What the design system under the desktop can become. */
