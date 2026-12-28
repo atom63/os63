@@ -9,7 +9,7 @@
     "build": "tsc -b && vite build",
     "generate-version": "npx tsx scripts/generate-build-version.ts",
     "typecheck": "tsc -b",
-    "lint": "eslint . --cache --max-warnings 32",
+    "lint": "eslint . --cache --max-warnings 25",
     "test": "vitest run",
     "preview": "vite preview",
     "electron:dev": "vite & electron .",
@@ -19,6 +19,7 @@
   "dependencies": {
     "@atom63/agent": "^0.3.0-beta.4",
     "@atom63/agent-chat": "workspace:*",
+    "@atom63/brand": "workspace:*",
     "@atom63/dev": "workspace:*",
     "@atom63/icons": "workspace:*",
     "@atom63/mdx": "^0.4.0-beta.58",

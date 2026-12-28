@@ -72,7 +72,6 @@ interface PersonalizationActions {
   getCurrentWallpaperSrc: (colorMode?: 'dark' | 'light') => string | null
   redo: () => void
   reset: () => void
-  setDebugMode: (enabled: boolean) => void
   setFontFamily: (fontFamily: FontFamily) => void
   setIconStyle: (iconStyle: IconStyle) => void
   setIconTheme: (iconTheme: IconTheme) => void
@@ -317,7 +316,6 @@ export const usePersonalizationStore = create<PersonalizationStore>()(
             return config ? resolveWallpaperSrc(config, colorMode) : null
           },
 
-          setDebugMode: enabled => set({ debugMode: enabled }),
           toggleDebugMode: () => set({ debugMode: !get().debugMode }),
           applyNow: () => updateCSSVariables(get()),
         }
@@ -325,14 +323,14 @@ export const usePersonalizationStore = create<PersonalizationStore>()(
     ),
     {
       name: 'personalization-settings',
-      version: 11,
+      version: 12,
       storage: createJSONStorage(() => ({
         getItem: name => globalThis.window.localStorage.getItem(name),
         removeItem: name => globalThis.window.localStorage.removeItem(name),
         setItem: (name, value) => globalThis.window.localStorage.setItem(name, value),
       })),
       // Only persist the settings, not the undo steps
-      partialize: state => ({ ...pickSettings(state), debugMode: state.debugMode }),
+      partialize: pickSettings,
       migrate: (persisted: unknown, version: number) => {
         const state = persisted as Record<string, unknown>
         if (version === 0 || !version) {
@@ -409,6 +407,8 @@ export const usePersonalizationStore = create<PersonalizationStore>()(
           if (hasDefaultLook(state)) state.uiTheme = 'macos'
           else state.macLook = 'modern'
         }
+        // v12: Settings has no Debug page, so nobody is left with outlines they cannot turn off.
+        delete state.debugMode
         return state
       },
     }

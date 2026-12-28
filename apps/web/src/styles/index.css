@@ -109,45 +109,6 @@
     );
   }
 
-  .os63-settings-personalization,
-  .os63-settings-personalization [data-slot='personalization-panel'],
-  .os63-settings-personalization [data-slot='personalization-section'],
-  .os63-settings-personalization [data-slot='theme-range-control'] {
-    min-width: 0;
-    max-width: 100%;
-  }
-
-  .os63-settings-personalization [data-slot='segment-control'] {
-    min-width: 0;
-    max-width: 100%;
-  }
-
-  .os63-settings-personalization [data-slot='segment-control-list'] {
-    width: 100%;
-    min-width: 0;
-    max-width: 100%;
-  }
-
-  .os63-settings-personalization [data-slot='segment-control-item'] {
-    width: auto;
-    min-width: 0;
-    flex: 1 1 0;
-  }
-
-  .os63-settings-personalization
-    [data-slot='segment-control-list'][data-variant='icon']
-    [data-slot='segment-control-item'] {
-    aspect-ratio: auto;
-    min-width: 2rem;
-  }
-
-  .os63-settings-personalization [data-slot='segment-control-label'] {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
   [data-slot='wallpaper-thumbnail'] {
     isolation: isolate;
   }

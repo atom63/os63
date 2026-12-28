@@ -192,6 +192,9 @@ importers:
       '@atom63/agent-chat':
         specifier: workspace:*
         version: link:../../packages/agent
+      '@atom63/brand':
+        specifier: workspace:*
+        version: link:../../packages/brand
       '@atom63/dev':
         specifier: workspace:*
         version: link:../../packages/dev

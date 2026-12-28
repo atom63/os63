@@ -361,4 +361,13 @@ describe('personalization OS themes', () => {
       .migrate?.({ osSystem: 'macos', primary: 'red', uiTheme: 'modern' }, 10)
     expect(migrated).toMatchObject({ macLook: 'modern', uiTheme: 'modern' })
   })
+
+  it('forgets the debug outlines, which Settings can no longer turn off', () => {
+    const store = usePersonalizationStore
+    const { migrate, partialize } = store.persist.getOptions()
+    expect(migrate?.({ debugMode: true, osSystem: 'macos' }, 11)).not.toHaveProperty('debugMode')
+    store.getState().toggleDebugMode()
+    expect(partialize?.(store.getState())).not.toHaveProperty('debugMode')
+    store.getState().toggleDebugMode()
+  })
 })

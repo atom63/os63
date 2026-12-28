@@ -10,7 +10,7 @@ import { lazy, Suspense } from 'react'
 
 const DevTools = lazy(() => import('@/components/dev/dev-tools'))
 
-/** Downloads the debug tools only once one is on (Settings > Debug, or its shortcut). */
+/** Downloads the debug tools only once one is on. */
 function DebugTools() {
   return useDevToolsOn() ? (
     <Suspense fallback={null}>
