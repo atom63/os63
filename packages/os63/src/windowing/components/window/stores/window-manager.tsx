@@ -246,6 +246,16 @@ function hideWindows(state: WindowManagerState, isAway: (window: Window) => bool
   if (focused?.state === 'minimized') state.focusedWindowId = getTopWindowId(state)
 }
 
+/** A size saved before the app's own limits changed comes back inside the new ones. */
+function fitSavedSize({ size, state }: Pick<Window, 'size' | 'state'>, min: Size, max: Size): Size {
+  // Maximized and snapped windows take the size of the screen.
+  if (state !== 'normal') return size
+  return {
+    height: Math.max(min.height, Math.min(size.height, max.height)),
+    width: Math.max(min.width, Math.min(size.width, max.width)),
+  }
+}
+
 function compactWindowStackIfNeeded(state: WindowManagerState): void {
   if (state.nextZIndex < WINDOW_Z_CEILING) {
     return
@@ -463,9 +473,11 @@ export const useWindowManager: UseBoundStore<StoreApi<WindowManagerStore>> =
           app?.isPlaceRemembered === false ? null : loadWindowState(config.appId)
 
         // Determine size (persisted > config > app default > default)
-        let size = persistedState?.size || config.size || app?.defaultSize || DEFAULT_WINDOW_SIZE
         const minSize = config.minSize || app?.minSize || DEFAULT_MIN_SIZE
         const maxSize = config.maxSize || app?.maxSize || DEFAULT_MAX_SIZE
+        let size = persistedState
+          ? fitSavedSize(persistedState, minSize, maxSize)
+          : config.size || app?.defaultSize || DEFAULT_WINDOW_SIZE
 
         // On mobile, adjust window size to fit viewport
         const isMobile = isMobileViewport()
@@ -928,7 +940,9 @@ export const useWindowManager: UseBoundStore<StoreApi<WindowManagerStore>> =
 
           const minSize = app.minSize || DEFAULT_MIN_SIZE
           const maxSize = app.maxSize || DEFAULT_MAX_SIZE
-          const size = isMobile ? getMobileWindowSize(snapshot.size, minSize) : snapshot.size
+          const size = isMobile
+            ? getMobileWindowSize(snapshot.size, minSize)
+            : fitSavedSize(snapshot, minSize, maxSize)
           const position = isMobile
             ? getCenterPosition(size)
             : clampWindowDragPosition(snapshot.position, size, { isMobile })

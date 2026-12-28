@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AppDefinition } from '../../../core/types'
 import { getStateBeforeMinimize } from '../../../core/window-behavior'
 import { useWindowManager } from './window-manager'
@@ -352,5 +352,29 @@ describe('the Document Viewer, which Preview took over', () => {
     launchApp('preview', { images: ['/a.webp'] })
     expect(launchApp('preview', pdf)?.id).toBe(first?.id)
     expect(useWindowManager.getState().windows.size).toBe(2)
+  })
+})
+
+describe('a size saved before the limits of its app changed', () => {
+  const saved = { position: { x: 80, y: 80 }, size: { height: 380, width: 520 }, state: 'normal' }
+  const about: AppDefinition = {
+    ...createFixedSizeApp('about-system'),
+    defaultSize: { height: 440, width: 300 },
+    maxSize: { height: 440, width: 300 },
+    minSize: { height: 440, width: 300 },
+    session: { restore: true },
+  }
+  afterEach(() => localStorage.clear())
+
+  it('comes back inside the new limits when the app opens', () => {
+    resetWindowManager()
+    localStorage.setItem(
+      'os63:window-positions:v1',
+      JSON.stringify({ 'about-system': { ...saved, appId: 'about-system' } })
+    )
+    useWindowManager.getState().registerApp(about)
+    const window = useWindowManager.getState().launchApp('about-system')
+    expect(window?.position).toEqual(saved.position)
+    expect(window?.size).toEqual(about.maxSize)
   })
 })

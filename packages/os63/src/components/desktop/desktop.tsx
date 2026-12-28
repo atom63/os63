@@ -27,6 +27,7 @@ import {
 } from '../../windowing'
 import { TitleBar } from '../title-bar/index'
 import { useAppMenus } from '../title-bar/use-menu-bar-menus'
+import { MadeOf } from '../made-of/made-of'
 import { AppsLauncher } from './apps'
 import { ControlCenter } from './control-center'
 import { DesktopBrightnessOverlay } from './desktop-brightness-overlay'
@@ -382,6 +383,7 @@ export function Desktop() {
           />
           <WidgetGallery />
           <WindowOverview />
+          <MadeOf />
           <WindowSwitcher />
         </WidgetDndProvider>
       </WidgetEditingContext>

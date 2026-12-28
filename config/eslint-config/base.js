@@ -11,6 +11,7 @@ import tseslint from 'typescript-eslint'
  * back on the next generate.
  */
 export const sharedIgnores = [
+  '**/*.generated.ts',
   '**/dist/**',
   '**/node_modules/**',
   '**/storybook-static/**',

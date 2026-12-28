@@ -54,6 +54,8 @@ export function useWindowChromeSlots() {
 interface WindowChromeProps {
   /** Whether the places show. Keep `sidebar` as it is while they are closed, so they slide away whole. */
   isSidebarOpen?: boolean
+  /** Keeps the title for assistive technology only, as a small Mac window does. */
+  isTitleHidden?: boolean
   /** Tools before the title, such as back and forward. */
   leading?: ReactNode
   /** The places of the app. They run the height of the window on macOS and sit under the bar on Windows. */
@@ -72,6 +74,7 @@ interface WindowChromeProps {
  */
 export function WindowChrome({
   isSidebarOpen = true,
+  isTitleHidden = false,
   leading,
   sidebar,
   sidebarTool,
@@ -87,8 +90,9 @@ export function WindowChrome({
 
   // Before the first paint, so the window never shows its plain bar first.
   useLayoutEffect(() => {
-    setShape?.({ hasLeading, hasSidebar, hasSidebarTool, hasTools, title })
-  }, [hasLeading, hasSidebar, hasSidebarTool, hasTools, setShape, title])
+    const shownTitle = isTitleHidden ? <span className="sr-only">{title}</span> : title
+    setShape?.({ hasLeading, hasSidebar, hasSidebarTool, hasTools, title: shownTitle })
+  }, [hasLeading, hasSidebar, hasSidebarTool, hasTools, isTitleHidden, setShape, title])
   const clear = useCallback(() => setShape?.(null), [setShape])
   useLayoutEffect(() => clear, [clear])
 
