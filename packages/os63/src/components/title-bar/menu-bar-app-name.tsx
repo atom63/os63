@@ -3,38 +3,19 @@ import {
   Button,
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@atom63/ui-react'
-import { useOs63 } from '../../provider'
-import { useDesktopMenus } from '../desktop/use-desktop-menus'
-import {
-  useFocusedWindowId,
-  useFocusedWindowMenus,
-  useIsMobile,
-  useWindowManager,
-} from '../../windowing'
+import { useIsMobile } from '../../windowing'
+import { useAppMenus } from './use-menu-bar-menus'
 
 /** The app in front, or the desktop's own app: its menu, then its commands. */
 export function MenuBarAppName() {
-  const { desktopAppId } = useOs63()
-  const windowId = useFocusedWindowId()
-  const app = useWindowManager(state => {
-    const window = state.windows.get(state.focusedWindowId ?? '')
-    return state.apps.get(window?.appId ?? desktopAppId ?? '')
-  })
-  const windowMenus = useFocusedWindowMenus()
-  const desktopMenus = useDesktopMenus()
-  const closeWindow = useWindowManager(state => state.closeWindow)
-  const launchApp = useWindowManager(state => state.launchApp)
-  const minimizeWindow = useWindowManager(state => state.minimizeWindow)
+  const app = useAppMenus()
   const isMobile = useIsMobile()
 
   if (!app) return null
-
-  const appName = app.name
-  const menus = windowId ? windowMenus : desktopMenus
+  const { appMenu, appName, menus } = app
 
   return (
     <div className="flex min-w-0 items-center" data-slot="desktop-menu-bar-app-menus">
@@ -44,31 +25,17 @@ export function MenuBarAppName() {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="min-w-45" sideOffset={6}>
           {/* A phone's menu bar has no room for the app's menus, so they move in here. */}
-          {isMobile && menus.length > 0 ? (
+          {isMobile ? (
             <>
               <AppMenuItems items={menus} />
               <DropdownMenuSeparator />
             </>
           ) : null}
-          {windowId ? (
-            <>
-              <DropdownMenuItem onClick={() => minimizeWindow(windowId)}>Minimize</DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => closeWindow(windowId)}>
-                Quit {appName}
-              </DropdownMenuItem>
-            </>
-          ) : (
-            <DropdownMenuItem onClick={() => launchApp('about-system')}>
-              About This System
-            </DropdownMenuItem>
-          )}
+          <AppMenuItems items={appMenu} />
         </DropdownMenuContent>
       </DropdownMenu>
 
-      {isMobile || menus.length === 0 ? null : (
-        <AppMenubar aria-label={`${appName} menus`} menus={menus} />
-      )}
+      {isMobile ? null : <AppMenubar aria-label={`${appName} menus`} menus={menus} />}
     </div>
   )
 }

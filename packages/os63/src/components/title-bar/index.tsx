@@ -1,20 +1,12 @@
 import { AppLogo } from '@atom63/brand'
-import { Icons } from '@atom63/icons/icons'
-import {
-  Button,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@atom63/ui-react'
+import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@atom63/ui-react'
+import { AppMenuItems } from '@atom63/ui-react/desktop'
 import { cn } from '../../core/cn'
 import { useOs63 } from '../../provider'
-import { useShellSession } from '../../stores/shell-session-store'
-import { useWindowManager } from '../../windowing'
 import { MenuBarAppName } from './menu-bar-app-name'
 import { MenuBarDateTime } from './menu-bar-date-time'
 import { MenuBarStatus } from './menu-bar-status'
+import { useSystemMenu } from './use-menu-bar-menus'
 
 interface TitleBarProps {
   isWidgetsOpen?: boolean
@@ -38,11 +30,7 @@ export function TitleBar({
   onToggleQuickSettings,
 }: TitleBarProps) {
   const { wallpaperTone } = useOs63()
-  // Use selectors to avoid subscribing to entire store
-  const lock = useShellSession(state => state.lock)
-  const reboot = useShellSession(state => state.reboot)
-  const launchApp = useWindowManager(state => state.launchApp)
-  const toggleOverview = useWindowManager(state => state.toggleOverview)
+  const systemMenu = useSystemMenu()
 
   return (
     <header
@@ -77,28 +65,7 @@ export function TitleBar({
               <AppLogo className="size-4 opacity-100" height={16} variant="symbol" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" sideOffset={6}>
-              <DropdownMenuItem onClick={() => launchApp('about-system')}>
-                <Icons.info className="size-4" />
-                About This System
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => launchApp('settings')}>
-                <Icons.settings2 className="size-4" />
-                System Settings...
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={toggleOverview}>
-                <Icons.layoutGrid className="size-4" />
-                Window Overview
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={lock}>
-                <Icons.lock className="size-4" />
-                Lock Screen
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={reboot}>
-                <Icons.refreshCw className="size-4" />
-                Reboot
-              </DropdownMenuItem>
+              <AppMenuItems items={systemMenu} />
             </DropdownMenuContent>
           </DropdownMenu>
 

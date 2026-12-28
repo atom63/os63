@@ -54,7 +54,7 @@ describe('MenuBarAppName', () => {
   it("shows the app's menus in the bar on a wide screen", () => {
     setViewportWidth(1280)
     renderMenuBar()
-    expect(screen.getByRole('menubar').textContent).toBe('View')
+    expect(screen.getByRole('menubar').textContent).toBe('ViewWindow')
   })
 
   // On a phone the app's menus overflowed the menu bar and were cut off.
@@ -83,5 +83,28 @@ describe('MenuBarAppName', () => {
     act(() => useWindowManager.getState().focusDesktop())
     expect(screen.getByRole('menuitem', { name: 'File' })).toBeTruthy()
     expect(useWindowManager.getState().windows.size).toBe(1)
+  })
+  it('moves the window in front from the Window menu, and names every window of the app', async () => {
+    setViewportWidth(1280)
+    renderMenuBar()
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Window' }))
+    const row = await screen.findByRole('menuitemcheckbox', { name: 'Finder' })
+    expect(row.getAttribute('aria-checked')).toBe('true')
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Zoom' }))
+    expect([...useWindowManager.getState().windows.values()][0]?.state).toBe('maximized')
+  })
+
+  it('hides the app, which leaves the desktop in front, and shows it again', async () => {
+    setViewportWidth(1280)
+    renderMenuBar()
+    await userEvent.click(screen.getByRole('button', { name: 'Finder' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Hide Finder' }))
+    expect(useWindowManager.getState().focusedWindowId).toBeNull()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Finder' }))
+    // Finder draws the desktop, so it never quits.
+    expect(screen.queryByRole('menuitem', { name: 'Quit Finder' })).toBeNull()
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Show All' }))
+    expect(useWindowManager.getState().focusedWindowId).not.toBeNull()
   })
 })

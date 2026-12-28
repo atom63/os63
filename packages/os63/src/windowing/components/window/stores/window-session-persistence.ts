@@ -7,7 +7,7 @@ import type {
   Window,
   WindowState,
 } from '../../../core/types'
-import { getStateBeforeMinimize } from '../../../core/window-behavior'
+import { getStateBeforeMinimize, isWindowHidden } from '../../../core/window-behavior'
 import { getCurrentAppId } from './renamed-apps'
 import type { WindowDrawerScope } from './window-drawer-store'
 import type { WindowManagerState } from './window-manager'
@@ -19,6 +19,7 @@ interface PersistedWindowSnapshot {
   appId: string
   id: string
   metadata?: {
+    isHidden?: boolean
     restorePosition?: Position
     restoreSize?: Size
     snapDirection?: string
@@ -99,6 +100,7 @@ function getWindowSessionMetadata(win: Window): PersistedWindowSnapshot['metadat
 
   if (win.state === 'minimized') {
     metadata.stateBeforeMinimize = getStateBeforeMinimize(win)
+    if (isWindowHidden(win)) metadata.isHidden = true
   }
 
   return Object.keys(metadata).length > 0 ? metadata : undefined

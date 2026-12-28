@@ -19,7 +19,6 @@ export function useDesktopMenus(): WindowMenus {
   const { desktopAppId, desktopFiles } = useOs63()
   const app = useWindowManager(state => state.apps.get(desktopAppId ?? ''))
   const launchApp = useWindowManager(state => state.launchApp)
-  const toggleOverview = useWindowManager(state => state.toggleOverview)
   const selectedFileId = useDesktopItemsStore(state => {
     const item = state.items.get(state.selectedItemId ?? '')
     return item?.type === 'file' ? item.fileId : null
@@ -27,14 +26,7 @@ export function useDesktopMenus(): WindowMenus {
 
   return useMemo(() => {
     if (!app) return []
-    const windowMenu: WindowMenus[number] = {
-      id: 'window',
-      items: [{ id: 'overview', label: 'Window Overview', run: toggleOverview }],
-      label: 'Window',
-    }
-    if (desktopFiles) {
-      return [...desktopFiles.getMenus(selectedFileId, desktopFileActions), windowMenu]
-    }
+    if (desktopFiles) return desktopFiles.getMenus(selectedFileId, desktopFileActions)
     return [
       {
         id: 'file',
@@ -43,7 +35,6 @@ export function useDesktopMenus(): WindowMenus {
         ],
         label: 'File',
       },
-      windowMenu,
     ]
-  }, [app, desktopFiles, launchApp, selectedFileId, toggleOverview])
+  }, [app, desktopFiles, launchApp, selectedFileId])
 }

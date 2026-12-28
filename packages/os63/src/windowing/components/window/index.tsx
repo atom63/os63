@@ -11,6 +11,8 @@ export { getWindowDrawerScope, useWindowDrawerStore } from './stores/window-draw
 // State
 export { useWindowManager } from './stores/window-manager'
 export {
+  type AppWindowRow,
+  useAppWindowRows,
   useFocusedWindowId,
   useFocusedWindowMenus,
   useLauncherAppIds,

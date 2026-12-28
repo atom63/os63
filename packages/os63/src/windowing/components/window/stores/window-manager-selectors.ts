@@ -6,6 +6,8 @@
 import { useMemo, useRef } from 'react'
 import { useShallow } from 'zustand/shallow'
 import { shouldMountWindow } from '../../../core/mount-policy'
+import { isWindowHidden } from '../../../core/window-behavior'
+import { resolveWindowPreview } from '../../../core/window-preview'
 import type { RecentAppEntry, RecentDocumentEntry, Window, WindowMenus } from '../../../core/types'
 import { useWindowManager, type WindowManagerState } from './window-manager'
 
@@ -94,7 +96,7 @@ export function useMinimizedWindowIds(): string[] {
   const ids = useStableList(
     state =>
       Array.from(state.windows.values())
-        .filter(window => window.state === 'minimized')
+        .filter(window => window.state === 'minimized' && !isWindowHidden(window))
         .map(window => window.id),
     id => id
   )
@@ -154,6 +156,27 @@ const NO_MENUS: WindowMenus = []
 export function useFocusedWindowMenus(): WindowMenus {
   return useWindowManager(
     state => state.windows.get(state.focusedWindowId ?? '')?.menus ?? NO_MENUS
+  )
+}
+
+export interface AppWindowRow {
+  id: string
+  isFocused: boolean
+  title: string
+}
+
+/** An app's windows by name, for the end of its Window menu. */
+export function useAppWindowRows(appId: string | undefined): AppWindowRow[] {
+  return useStableList(
+    state =>
+      Array.from(state.windows.values())
+        .filter(window => window.appId === appId)
+        .map(window => ({
+          id: window.id,
+          isFocused: window.id === state.focusedWindowId,
+          title: resolveWindowPreview(state.apps.get(window.appId), window).title,
+        })),
+    row => `${row.id}:${row.isFocused}:${row.title}`
   )
 }
 

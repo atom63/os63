@@ -58,7 +58,7 @@ export function AppsFooter() {
           </DropdownMenuItem>
           <DropdownMenuItem onClick={reboot}>
             <Icons.refreshCw className="size-4" />
-            Reboot
+            Restart
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

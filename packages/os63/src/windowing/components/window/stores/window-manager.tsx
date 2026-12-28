@@ -26,6 +26,7 @@ import {
   calculateSnapBounds,
   clampWindowDragPosition,
   getStateBeforeMinimize,
+  isWindowHidden,
   type SnapDirection,
 } from '../../../core/window-behavior'
 import {
@@ -114,6 +115,14 @@ interface WindowManagerActions {
   // App registry
   registerApp: (app: AppDefinition) => void
 
+  /** Centres a window that has a size of its own. */
+  centerWindow: (windowId: string) => void
+  clearRecentItems: () => void
+  /** Puts an app's windows away without a place in the Dock, until the app is opened again. */
+  hideApp: (appId: string) => void
+  hideOtherApps: (appId: string) => void
+  showHiddenApps: () => void
+
   // Window manipulation
   resizeWindow: (windowId: string, size: Size) => void
   restoreWindow: (windowId: string) => void
@@ -192,6 +201,35 @@ function getTopWindowId(state: WindowManagerState, exceptId?: string): string | 
     .filter(window => shouldMountWindow(window) && window.id !== exceptId)
     .sort((a, b) => b.zIndex - a.zIndex)
   return top?.id ?? null
+}
+
+/** Back from the Dock or from hiding, as it was before, such as filling the screen. */
+function revealWindow(window: Draft<Window>): void {
+  window.state = getStateBeforeMinimize(window)
+  window.metadata.stateBeforeMinimize = undefined
+  window.metadata.isHidden = undefined
+  // The screen may have another size by now.
+  fitWindowToStage(window)
+}
+
+function raiseWindow(state: WindowManagerState, window: Window): void {
+  compactWindowStackIfNeeded(state)
+  window.zIndex = getNextWindowZIndex(state.nextZIndex)
+  state.nextZIndex = window.zIndex
+}
+
+/** Hidden windows are away like minimized ones; only the Dock tells them apart. */
+function hideWindows(state: WindowManagerState, isAway: (window: Window) => boolean): void {
+  for (const window of state.windows.values()) {
+    if (window.state === 'minimized' || !isAway(window)) continue
+    window.metadata.stateBeforeMinimize = window.state
+    window.metadata.isHidden = true
+    window.launchOrigin = undefined
+    window.state = 'minimized'
+    saveWindowState(window)
+  }
+  const focused = state.windows.get(state.focusedWindowId ?? '')
+  if (focused?.state === 'minimized') state.focusedWindowId = getTopWindowId(state)
 }
 
 function compactWindowStackIfNeeded(state: WindowManagerState): void {
@@ -508,25 +546,31 @@ export const useWindowManager: UseBoundStore<StoreApi<WindowManagerStore>> =
 
       focusWindow: (windowId: string) => {
         const current = get().windows.get(windowId)
-        const origin = current?.state === 'minimized' ? getRestoreOrigin(current) : undefined
+        const isInDock = current?.state === 'minimized' && !isWindowHidden(current)
+        const origin = isInDock ? getRestoreOrigin(current) : undefined
 
         set(state => {
           const window = state.windows.get(windowId)
           if (!window) return
 
-          // A minimized window comes back as it was, such as filling the screen.
-          if (window.state === 'minimized') {
-            window.state = getStateBeforeMinimize(window)
-            window.metadata.stateBeforeMinimize = undefined
-            window.launchOrigin = origin
-            // The screen may have another size by now.
-            fitWindowToStage(window)
+          // A hidden app comes back with all of its windows, in the order they had.
+          if (isWindowHidden(window)) {
+            const others = [...state.windows.values()]
+              .filter(other => other.appId === window.appId && other.id !== windowId)
+              .filter(isWindowHidden)
+              .sort((a, b) => a.zIndex - b.zIndex)
+            for (const other of others) {
+              revealWindow(other)
+              raiseWindow(state, other)
+            }
           }
 
-          // Update z-index
-          compactWindowStackIfNeeded(state)
-          window.zIndex = getNextWindowZIndex(state.nextZIndex)
-          state.nextZIndex = window.zIndex
+          if (window.state === 'minimized') {
+            revealWindow(window)
+            window.launchOrigin = origin
+          }
+
+          raiseWindow(state, window)
           state.focusedWindowId = windowId
 
           const app = state.apps.get(window.appId)
@@ -561,6 +605,40 @@ export const useWindowManager: UseBoundStore<StoreApi<WindowManagerStore>> =
           }
         })
         queueSessionSave(get())
+      },
+
+      hideApp: (appId: string) => {
+        set(state => hideWindows(state, window => window.appId === appId))
+        queueSessionSave(get())
+      },
+
+      hideOtherApps: (appId: string) => {
+        set(state => hideWindows(state, window => window.appId !== appId))
+        queueSessionSave(get())
+      },
+
+      showHiddenApps: () => {
+        set(state => {
+          for (const window of state.windows.values()) {
+            if (isWindowHidden(window)) revealWindow(window)
+          }
+          state.focusedWindowId ??= getTopWindowId(state)
+        })
+        queueSessionSave(get())
+      },
+
+      centerWindow: (windowId: string) => {
+        const window = get().windows.get(windowId)
+        if (window?.state === 'normal') get().moveWindow(windowId, getCenterPosition(window.size))
+      },
+
+      clearRecentItems: () => {
+        set(state => {
+          state.recentApps = []
+          state.recentAppSnapshots = []
+          state.recentDocuments = []
+        })
+        saveRecents([], [])
       },
 
       maximizeWindow: (windowId: string) => {
