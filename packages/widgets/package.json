@@ -47,8 +47,8 @@
   },
   "dependencies": {
     "@atom63/icons": "workspace:*",
-    "@atom63/styles": "0.1.0-beta.54",
-    "@atom63/ui-react": "^0.2.0-beta.71",
+    "@atom63/styles": "0.1.0-beta.55",
+    "@atom63/ui-react": "^0.2.0-beta.72",
     "clsx": "^2.1.1",
     "date-fns": "^4.4.0",
     "motion": "^15.0.1",

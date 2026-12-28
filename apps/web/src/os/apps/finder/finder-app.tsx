@@ -1,4 +1,5 @@
 import {
+  ToolbarSidebarButton,
   useWindowKeydown,
   useWindowManager,
   useWindowMenu,
@@ -588,15 +589,16 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
             canGoForward={canGoForward}
             canGoUp={currentPath !== '/'}
             isNarrow={isOverlay}
-            isSidebarVisible={isSidebarVisible}
             onGoBack={handleGoBack}
             onGoForward={handleGoForward}
             onNavigateUp={handleNavigateUp}
-            onToggleSidebar={handleToggleSidebar}
           />
         }
         isSidebarOpen={isSidebarVisible && !isOverlay}
         sidebar={<FinderSidebar currentPath={currentPath} onNavigate={goToPlace} />}
+        sidebarTool={
+          <ToolbarSidebarButton isVisible={isSidebarVisible} onToggle={handleToggleSidebar} />
+        }
         title={isSearching ? 'Searching' : getFolderName(currentPath)}
         tools={
           <FinderViewTools

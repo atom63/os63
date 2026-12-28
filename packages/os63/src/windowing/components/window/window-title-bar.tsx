@@ -18,6 +18,8 @@ interface WindowTitleBarProps {
   onMaximize: () => void
   onMinimize: () => void
   onTouchStart?: (e: React.TouchEvent) => void
+  /** The button that opens and closes the app's places. */
+  sidebarTool?: React.ReactNode
   title: React.ReactNode
   /** `toolbar` makes room for the app's tools. */
   variant?: 'title' | 'toolbar'
@@ -27,6 +29,7 @@ interface WindowTitleBarProps {
 const WindowTitleBarComponent = ({
   children,
   leading,
+  sidebarTool,
   title,
   isClosable,
   isMinimizable,
@@ -79,6 +82,7 @@ const WindowTitleBarComponent = ({
         isDraggable && 'cursor-grab touch-none active:cursor-grabbing'
       )}
       leading={leading}
+      sidebarTool={sidebarTool}
       onClose={isClosable ? onClose : undefined}
       onMaximize={isMaximizable ? onMaximize : undefined}
       onMinimize={isMinimizable ? onMinimize : undefined}
@@ -98,6 +102,7 @@ export const WindowTitleBar = memo(WindowTitleBarComponent, (prevProps, nextProp
     prevProps.title === nextProps.title &&
     prevProps.variant === nextProps.variant &&
     prevProps.leading === nextProps.leading &&
+    prevProps.sidebarTool === nextProps.sidebarTool &&
     prevProps.children === nextProps.children &&
     prevProps.isClosable === nextProps.isClosable &&
     prevProps.isMinimizable === nextProps.isMinimizable &&

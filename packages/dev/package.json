@@ -30,7 +30,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@atom63/ui-react": "^0.2.0-beta.71"
+    "@atom63/ui-react": "^0.2.0-beta.72"
   },
   "peerDependencies": {
     "react": "^19.3.1",

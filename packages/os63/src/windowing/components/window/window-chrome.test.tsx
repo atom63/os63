@@ -17,6 +17,9 @@ function App({ hasSidebar = true, isOpen }: { hasSidebar?: boolean; isOpen?: boo
         isSidebarOpen={isOpen}
         leading={<Button>Back</Button>}
         sidebar={hasSidebar && <PlaceName />}
+        sidebarTool={
+          <Button onClick={() => setCount(count + 1)}>{isOpen ? 'Hide' : 'Show'} Sidebar</Button>
+        }
         title="Documents folder"
         tools={<Button onClick={() => setCount(count + 1)}>Pressed {count}</Button>}
       />
@@ -27,7 +30,7 @@ function App({ hasSidebar = true, isOpen }: { hasSidebar?: boolean; isOpen?: boo
 const PlaceName = () => <p>In {useContext(Place)}</p>
 
 function Frame({ children, onDragStart }: { children?: React.ReactNode; onDragStart: () => void }) {
-  const { setLeading, setSidebar, setTools, shape, slots } = useWindowChromeSlots()
+  const { setLeading, setSidebar, setSidebarTool, setTools, shape, slots } = useWindowChromeSlots()
   return (
     <Window active>
       <WindowTitleBar
@@ -40,6 +43,7 @@ function Frame({ children, onDragStart }: { children?: React.ReactNode; onDragSt
         onDragStart={onDragStart}
         onMaximize={vi.fn()}
         onMinimize={vi.fn()}
+        sidebarTool={shape?.hasSidebarTool && <div ref={setSidebarTool} />}
         title={shape?.title ?? 'Finder'}
       >
         {shape?.hasTools && <div ref={setTools} />}
@@ -89,6 +93,25 @@ describe('WindowChrome', () => {
     rerender(<Frame onDragStart={vi.fn()} />)
     expect(screen.queryByRole('button', { name: 'Back' })).toBeNull()
     expect(screen.getByRole('region', { name: 'Finder' })).toBeInTheDocument()
+  })
+
+  it('keeps one sidebar button, with its focus, as the column opens and closes', () => {
+    const { rerender } = render(
+      <Frame onDragStart={vi.fn()}>
+        <App isOpen />
+      </Frame>
+    )
+    const button = screen.getByRole('button', { name: 'Hide Sidebar' })
+    expect(button.closest('.a63-Window-sidebar-tool')).not.toBeNull()
+    button.focus()
+
+    rerender(
+      <Frame onDragStart={vi.fn()}>
+        <App isOpen={false} />
+      </Frame>
+    )
+    expect(screen.getByRole('button', { name: 'Show Sidebar' })).toBe(button)
+    expect(button).toHaveFocus()
   })
 
   it('resizes the column with the arrow keys, between its limits', () => {

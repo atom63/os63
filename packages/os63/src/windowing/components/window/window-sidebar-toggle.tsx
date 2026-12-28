@@ -1,6 +1,6 @@
 import { Icons } from '@atom63/icons/icons'
 import type { ButtonProps } from '@atom63/ui-react'
-import { Button, ToolbarButton } from '@atom63/ui-react'
+import { Button, Toolbar, ToolbarButton, ToolbarGroup } from '@atom63/ui-react'
 
 type ButtonSize = NonNullable<ButtonProps['size']>
 
@@ -37,18 +37,22 @@ export function WindowSidebarToggle({
   )
 }
 
-/** The same toggle as a tool of the title bar. */
+/** The same toggle for the title bar: the `sidebarTool` of `WindowChrome`. */
 export function ToolbarSidebarButton({
   isVisible,
   onToggle,
 }: Pick<WindowSidebarToggleProps, 'isVisible' | 'onToggle'>) {
   return (
-    <ToolbarButton
-      aria-label={isVisible ? 'Hide Sidebar' : 'Show Sidebar'}
-      onClick={onToggle}
-      size="icon"
-    >
-      <Icons.sidebar aria-hidden />
-    </ToolbarButton>
+    <Toolbar aria-label="Sidebar">
+      <ToolbarGroup aria-label="Sidebar">
+        <ToolbarButton
+          aria-label={isVisible ? 'Hide Sidebar' : 'Show Sidebar'}
+          onClick={onToggle}
+          size="icon"
+        >
+          <Icons.sidebar aria-hidden />
+        </ToolbarButton>
+      </ToolbarGroup>
+    </Toolbar>
   )
 }

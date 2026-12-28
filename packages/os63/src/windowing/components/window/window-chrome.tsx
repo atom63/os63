@@ -15,6 +15,7 @@ interface WindowChromeShape {
   /** False for the app's first shape: a column that opens with its window does not slide in. */
   isChange?: boolean
   hasSidebar: boolean
+  hasSidebarTool: boolean
   hasTools: boolean
   title: ReactNode
 }
@@ -25,6 +26,7 @@ interface WindowChromeSlots {
   leading: Slot
   setShape: (shape: WindowChromeShape | null) => void
   sidebar: Slot
+  sidebarTool: Slot
   tools: Slot
 }
 
@@ -41,11 +43,12 @@ export function useWindowChromeSlots() {
   const [leading, setLeading] = useState<Slot>(null)
   const [tools, setTools] = useState<Slot>(null)
   const [sidebar, setSidebar] = useState<Slot>(null)
+  const [sidebarTool, setSidebarTool] = useState<Slot>(null)
   const slots = useMemo(
-    () => ({ leading, setShape, sidebar, tools }),
-    [leading, setShape, sidebar, tools]
+    () => ({ leading, setShape, sidebar, sidebarTool, tools }),
+    [leading, setShape, sidebar, sidebarTool, tools]
   )
-  return { setLeading, setSidebar, setTools, shape, slots }
+  return { setLeading, setSidebar, setSidebarTool, setTools, shape, slots }
 }
 
 interface WindowChromeProps {
@@ -55,6 +58,8 @@ interface WindowChromeProps {
   leading?: ReactNode
   /** The places of the app. They run the height of the window on macOS and sit under the bar on Windows. */
   sidebar?: ReactNode
+  /** The button that opens and closes the places. It sits over their end on macOS, and first in the bar while they are closed. */
+  sidebarTool?: ReactNode
   /** What the window shows now, such as the open folder. The app's name stands in for it. */
   title?: string
   /** Tools at the end of the bar. */
@@ -69,6 +74,7 @@ export function WindowChrome({
   isSidebarOpen = true,
   leading,
   sidebar,
+  sidebarTool,
   title,
   tools,
 }: WindowChromeProps) {
@@ -76,18 +82,20 @@ export function WindowChrome({
   const setShape = slots?.setShape
   const hasLeading = Boolean(leading)
   const hasSidebar = Boolean(sidebar) && isSidebarOpen
+  const hasSidebarTool = Boolean(sidebarTool)
   const hasTools = Boolean(tools)
 
   // Before the first paint, so the window never shows its plain bar first.
   useLayoutEffect(() => {
-    setShape?.({ hasLeading, hasSidebar, hasTools, title })
-  }, [hasLeading, hasSidebar, hasTools, setShape, title])
+    setShape?.({ hasLeading, hasSidebar, hasSidebarTool, hasTools, title })
+  }, [hasLeading, hasSidebar, hasSidebarTool, hasTools, setShape, title])
   const clear = useCallback(() => setShape?.(null), [setShape])
   useLayoutEffect(() => clear, [clear])
 
   if (!slots) return null
   return (
     <>
+      {slots.sidebarTool && createPortal(sidebarTool, slots.sidebarTool)}
       {slots.leading && createPortal(leading, slots.leading)}
       {slots.tools && createPortal(tools, slots.tools)}
       {slots.sidebar && createPortal(sidebar, slots.sidebar)}
