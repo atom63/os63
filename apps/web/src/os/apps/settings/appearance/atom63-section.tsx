@@ -34,7 +34,7 @@ export function Atom63Section() {
       <SettingsGroup>
         <SettingsRow
           description="Colors, text, icons, wallpaper and the options here. Edit > Undo brings yours back."
-          label="Default settings"
+          label="Default appearance"
         >
           <Button onClick={reset} size="sm" type="button">
             Reset

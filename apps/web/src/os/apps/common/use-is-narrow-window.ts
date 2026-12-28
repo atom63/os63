@@ -1,8 +1,11 @@
 import { type RefObject, useLayoutEffect, useState } from 'react'
 
-/** Whether the window around an element is narrower than this, as the person resizes it. */
-export function useIsNarrowWindow(ref: RefObject<HTMLElement | null>, width: number): boolean {
-  const [isNarrow, setIsNarrow] = useState(false)
+/** Whether the window around an element is narrower than this, as the person resizes it. Null until it is known. */
+export function useIsNarrowWindow(
+  ref: RefObject<HTMLElement | null>,
+  width: number
+): boolean | null {
+  const [isNarrow, setIsNarrow] = useState<boolean | null>(null)
 
   // Before the first paint, so the wide layout never flashes in a narrow window.
   useLayoutEffect(() => {

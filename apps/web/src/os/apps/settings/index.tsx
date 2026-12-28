@@ -2,6 +2,7 @@ import { closeWindowCommand } from '@/os/apps/common'
 import { useIsNarrowWindow } from '@/os/apps/common/use-is-narrow-window'
 import { usePersonalizationStore } from '@/stores/personalization-store'
 import { Icons } from '@atom63/icons/icons'
+import { cn } from '@atom63/os63/windowing'
 import {
   useWindowManager,
   useWindowMenu,
@@ -10,7 +11,7 @@ import {
   WindowScrollArea,
 } from '@atom63/os63/windowing/components'
 import { platformCommands, ToolbarButton, Toolbar } from '@atom63/ui-react'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { motion, useReducedMotion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { AboutSection } from './about-section'
 import { AppearanceSection } from './appearance/appearance-section'
@@ -39,8 +40,12 @@ export function SettingsApp({ windowId }: SettingsAppProps) {
   const [section, setSection] = useState<SettingsSectionId>('appearance')
   // Only a narrow window goes from the list to a page and back.
   const [isPageOpen, setIsPageOpen] = useState(false)
+  // The page slides when someone goes to it or back, not when the window opens or is resized.
+  const [canSlide, setCanSlide] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
   const isNarrow = useIsNarrowWindow(containerRef, TWO_COLUMN_WIDTH)
+  // Beside the list a page is always open, and stays so when the window gets narrower.
+  if (isNarrow === false && !isPageOpen) setIsPageOpen(true)
   const prefersReducedMotion = useReducedMotion()
   const isFocused = useWindowManager(state => state.focusedWindowId === windowId)
   const scrollRef = useWindowScroll<HTMLDivElement>(windowId, isFocused)
@@ -60,6 +65,8 @@ export function SettingsApp({ windowId }: SettingsAppProps) {
   const goTo = (id: SettingsSectionId) => {
     setSection(id)
     setIsPageOpen(true)
+    setCanSlide(true)
+    if (id !== section) scrollRef.current?.scrollTo({ top: 0 })
   }
 
   const canUndo = usePersonalizationStore(state => state.undoStack.length > 0)
@@ -76,7 +83,7 @@ export function SettingsApp({ windowId }: SettingsAppProps) {
         { id: 'undo', label: 'Undo', keys: platformCommands.undo, disabled: !canUndo, run: undo },
         { id: 'redo', label: 'Redo', keys: platformCommands.redo, disabled: !canRedo, run: redo },
         'separator',
-        { id: 'reset', label: 'Reset to Default Settings', run: reset },
+        { id: 'reset', label: 'Reset Appearance', run: reset },
       ],
     },
     {
@@ -92,15 +99,8 @@ export function SettingsApp({ windowId }: SettingsAppProps) {
   ])
 
   const label = SETTINGS_SECTIONS.find(({ id }) => id === section)?.label
-  const isList = isNarrow && !isPageOpen
+  const isList = isNarrow === true && !isPageOpen
   const Page = PAGES[section]
-  const page = (
-    <WindowScrollArea key={section} viewportRef={scrollRef}>
-      <div className="gap-section p-inset mx-auto flex max-w-2xl flex-col">
-        <Page />
-      </div>
-    </WindowScrollArea>
-  )
 
   return (
     <div className="relative flex h-full overflow-hidden" ref={containerRef}>
@@ -113,7 +113,10 @@ export function SettingsApp({ windowId }: SettingsAppProps) {
                 aria-label="Back to all settings"
                 disabled={!isPageOpen}
                 ref={backRef}
-                onClick={() => setIsPageOpen(false)}
+                onClick={() => {
+                  setCanSlide(true)
+                  setIsPageOpen(false)
+                }}
                 size="icon"
               >
                 <Icons.chevronLeft aria-hidden />
@@ -124,33 +127,33 @@ export function SettingsApp({ windowId }: SettingsAppProps) {
         sidebar={<SettingsSidebar onSelect={goTo} section={section} />}
         title={isList ? 'Settings' : label}
       />
-      {isNarrow ? (
-        <>
-          <div className="absolute inset-0 isolate" inert={isPageOpen} ref={listRef}>
-            <SettingsSidebar isPage onSelect={goTo} section={section} />
-          </div>
-          {/* The page slides over the list, and back out the way it came. */}
-          <AnimatePresence initial={false}>
-            {isPageOpen && (
-              <motion.div
-                animate={{ x: 0 }}
-                className="bg-background absolute inset-0 z-10 flex flex-col"
-                exit={{ x: '100%' }}
-                initial={{ x: '100%' }}
-                transition={
-                  prefersReducedMotion
-                    ? { duration: 0 }
-                    : { type: 'spring', damping: 30, stiffness: 300 }
-                }
-              >
-                {page}
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </>
-      ) : (
-        <div className="flex min-w-0 flex-1 flex-col">{page}</div>
+      {isNarrow && (
+        <div className="absolute inset-0 isolate" inert={isPageOpen} ref={listRef}>
+          <SettingsSidebar isPage onSelect={goTo} section={section} />
+        </div>
       )}
+      {/* In a narrow window the page slides over the list, and back out the way it came. It is one
+          element in both layouts, so a resize keeps what is typed and where it was scrolled to. */}
+      <motion.div
+        animate={{ x: isList ? '100%' : 0 }}
+        className={cn(
+          'bg-background flex min-w-0 flex-col',
+          isNarrow ? 'absolute inset-0 z-10' : 'flex-1'
+        )}
+        inert={isList}
+        initial={false}
+        transition={
+          canSlide && isNarrow && !prefersReducedMotion
+            ? { type: 'spring', damping: 30, stiffness: 300 }
+            : { duration: 0 }
+        }
+      >
+        <WindowScrollArea viewportRef={scrollRef}>
+          <div className="gap-section p-inset mx-auto flex max-w-2xl flex-col">
+            <Page />
+          </div>
+        </WindowScrollArea>
+      </motion.div>
     </div>
   )
 }
