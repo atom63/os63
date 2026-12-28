@@ -4,6 +4,7 @@
  * service worker takes over silently; the person decides when to restart.
  */
 
+import { getBuildInfo } from '@/lib/build-info'
 import { setNextBootMessage } from '@/utils/boot-message'
 import { clearStaleReload, isInReloadLoop, trackReload } from '@/utils/reload-guard'
 import { BOOT_FLAG_KEY } from '@atom63/os63'
@@ -17,7 +18,6 @@ interface BuildManifest {
 const FIRST_CHECK_DELAY = 2000
 const CHECK_INTERVAL = 5 * 60 * 1000
 const FETCH_TIMEOUT = 10_000
-const KNOWN_HASH_KEY = 'os63:known-build-hash'
 const DESKTOP_VERSION_KEY = 'os63:desktop-version'
 
 async function fetchJson<T>(path: string): Promise<T | null> {
@@ -78,19 +78,24 @@ async function reboot(version: string): Promise<void> {
   window.location.href = url.toString()
 }
 
-async function checkBuild(): Promise<void> {
+/**
+ * Compares the live build with the one this tab runs, so every open tab hears about a new build and
+ * so does a first visit that got an old page. Closing the toast means later: `offered` keeps the
+ * same build quiet, and the next one is offered again.
+ */
+async function checkBuild(offered: Set<string>): Promise<void> {
   const latest = await fetchJson<BuildManifest>('/build-manifest.json')
-  if (!latest) return
-
-  // Stored before the reboot, so one build can never ask for a reboot twice.
-  const known = swapStored(KNOWN_HASH_KEY, latest.buildHash)
-  if (!known || known === latest.buildHash) return
+  const running = getBuildInfo().buildHash
+  if (!latest?.buildHash || !running) return
+  if (latest.buildHash === running || offered.has(latest.buildHash)) return
+  offered.add(latest.buildHash)
 
   await clearRuntimeCaches()
   await activateWaitingWorker({ lookForNewer: true })
   toast.success(`Updated to OS63 v${latest.version} (${latest.buildHash.slice(0, 7)})`, {
     id: 'app-update',
     duration: Number.POSITIVE_INFINITY,
+    closeButton: true,
     action: { label: 'Reboot', onClick: () => void reboot(latest.version) },
   })
 }
@@ -110,6 +115,7 @@ async function checkDesktopApp(): Promise<void> {
     {
       id: 'desktop-update',
       duration: Number.POSITIVE_INFINITY,
+      closeButton: true,
       action: {
         label: 'Download',
         onClick: () => {
@@ -134,6 +140,7 @@ function removeCacheBuster(): void {
 export function startUpdateChecks(): () => void {
   removeCacheBuster()
 
+  const offered = new Set<string>()
   let timer: ReturnType<typeof setTimeout> | undefined
   let nextCheckAt = Date.now() + FIRST_CHECK_DELAY
 
@@ -144,7 +151,7 @@ export function startUpdateChecks(): () => void {
       () => {
         nextCheckAt = Date.now() + CHECK_INTERVAL
         schedule()
-        if (!isInReloadLoop()) void checkBuild()
+        if (!isInReloadLoop()) void checkBuild(offered)
         void checkDesktopApp()
       },
       Math.max(0, nextCheckAt - Date.now())
