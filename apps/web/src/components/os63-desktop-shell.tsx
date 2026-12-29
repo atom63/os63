@@ -17,6 +17,7 @@ import { useWindowManager } from '@atom63/os63/windowing/components'
 import {
   APP_ICON_ASSETS,
   type IconStyle,
+  type IconSystem,
   resolveIconSrc,
   WALLPAPER_CATALOG,
 } from '@atom63/os63/theme-assets'
@@ -27,11 +28,9 @@ interface Os63DesktopShellProps {
 }
 
 // One set of HD app icons, at both sizes AppIconRealistic requests (128 + 256 for its 2x srcSet).
-const hdIconSrcs = (style: IconStyle): string[] =>
+const hdIconSrcs = (style: IconStyle, system: IconSystem): string[] =>
   Object.values(APP_ICON_ASSETS).flatMap(asset =>
-    asset
-      ? [resolveIconSrc(asset, { size: 128, style }), resolveIconSrc(asset, { size: 256, style })]
-      : []
+    asset ? [128, 256].map(size => resolveIconSrc(asset, { size, style, system })) : []
   )
 
 function WallpaperLayer() {
@@ -100,7 +99,9 @@ export function Os63DesktopShell({ routeLaunch }: Os63DesktopShellProps) {
       }}
       widgets={widgets}
     >
-      <AssetPreloader srcs={[...(wallpaperSrc ? [wallpaperSrc] : []), ...hdIconSrcs(iconStyle)]} />
+      <AssetPreloader
+        srcs={[...(wallpaperSrc ? [wallpaperSrc] : []), ...hdIconSrcs(iconStyle, osSystem)]}
+      />
       <ShellOrchestrator />
       <FileDialogs />
       {routeLaunch ? <RouteLaunchEffect request={routeLaunch} /> : null}

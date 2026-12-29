@@ -16,6 +16,9 @@ const IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.avif', '.t
 // padding (~73-84% fill), which made icons render at uneven sizes in the dock /
 // taskbar. See #194. Re-run after editing masters: `node scripts/optimize-icons.mjs --force`.
 const TARGET_FILL = 0.88
+// The Windows set is drawn on one 48 grid with its own optical sizes (and the two bins share a
+// frame), so it is only resized: trimming would also count its shadows as content.
+const DRAWN_ON_GRID = /^windows/
 const TRANSPARENT = { r: 0, g: 0, b: 0, alpha: 0 }
 const FORCE = process.argv.includes('--force')
 
@@ -58,6 +61,15 @@ for (const platform of platforms) {
       }
 
       try {
+        if (DRAWN_ON_GRID.test(platform)) {
+          await sharp(inputPath)
+            .resize(size, size)
+            .webp({ quality: WEBP_QUALITY })
+            .toFile(outputPath)
+          report(platform, file, outputName, inputPath, outputPath)
+          continue
+        }
+
         const inner = Math.round(size * TARGET_FILL)
         const pad = Math.round((size - inner) / 2)
         // Trim transparent border to the content's bounding box first, so the
@@ -70,14 +82,7 @@ for (const platform of platforms) {
           .webp({ quality: WEBP_QUALITY })
           .toFile(outputPath)
 
-        const inputSize = statSync(inputPath).size
-        const outputSize = statSync(outputPath).size
-        const ratio = ((1 - outputSize / inputSize) * 100).toFixed(1)
-
-        console.log(
-          `  ${platform}/${file} → ${outputName}  (${formatSize(inputSize)} → ${formatSize(outputSize)}, ${ratio}% smaller)`
-        )
-        processed++
+        report(platform, file, outputName, inputPath, outputPath)
       } catch (err) {
         console.error(`  ✗ ${platform}/${file} @${size}: ${err.message}`)
         errors++
@@ -87,6 +92,17 @@ for (const platform of platforms) {
 }
 
 console.log(`\nDone: ${processed} optimized, ${skipped} unchanged, ${errors} errors`)
+
+function report(platform, file, outputName, inputPath, outputPath) {
+  const inputSize = statSync(inputPath).size
+  const outputSize = statSync(outputPath).size
+  const ratio = ((1 - outputSize / inputSize) * 100).toFixed(1)
+
+  console.log(
+    `  ${platform}/${file} → ${outputName}  (${formatSize(inputSize)} → ${formatSize(outputSize)}, ${ratio}% smaller)`
+  )
+  processed++
+}
 
 function formatSize(bytes) {
   if (bytes < 1024) return `${bytes} B`

@@ -10,6 +10,7 @@ const ICON_STYLES: ReadonlyArray<{ id: IconStyle; name: string }> = [
 const PREVIEW_APPS = ['finder', 'settings', 'notes', 'preview']
 
 function IconStylePreview({ style }: { style: IconStyle }) {
+  const system = usePersonalizationStore(state => state.osSystem)
   return (
     <span className="flex gap-1">
       {PREVIEW_APPS.map(appId => {
@@ -20,7 +21,7 @@ function IconStylePreview({ style }: { style: IconStyle }) {
             className="size-7"
             draggable={false}
             key={appId}
-            src={resolveIconSrc(asset, { size: 128, style })}
+            src={resolveIconSrc(asset, { size: 128, style, system })}
           />
         ) : null
       })}
