@@ -12,7 +12,6 @@ export { isImageCached, preloadImage } from './core/image-cache'
 export { useImageTopTone } from './core/hooks/use-image-top-tone'
 export type { StripTone } from './core/image-tone'
 export { Os63Provider, useOs63 } from './provider'
-export type { IconTheme } from './provider'
 export {
   changeDockSettings,
   DOCK_MAGNIFICATION_RANGE,

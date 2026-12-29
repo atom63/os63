@@ -34,13 +34,11 @@ export type WallpaperId = string
 export type UITheme = OsThemeId
 export type OSSystem = OsSystemId
 export type RadiusScale = 'theme' | 'none' | 'subtle' | 'default' | 'round'
-export type IconTheme = 'color' | 'neutral' | 'primary' | 'realistic'
 
 interface PersonalizationSettings {
   fontFamily: FontFamily
-  /** Which drawings the realistic icon theme shows */
+  /** Which set of drawings the apps have */
   iconStyle: IconStyle
-  iconTheme: IconTheme
   /** The everyday look on the macOS system, kept while the Windows one is in use. */
   macLook: UITheme
   osSystem: OSSystem
@@ -74,7 +72,6 @@ interface PersonalizationActions {
   reset: () => void
   setFontFamily: (fontFamily: FontFamily) => void
   setIconStyle: (iconStyle: IconStyle) => void
-  setIconTheme: (iconTheme: IconTheme) => void
   setOSSystem: (osSystem: OSSystem) => void
   setPrimary: (primary: PrimaryPalette) => void
   setRadiusScale: (scale: RadiusScale) => void
@@ -101,7 +98,6 @@ const defaultSettings: PersonalizationSettings = {
   macLook: 'macos',
   osSystem: 'macos',
   iconStyle: 'vivid',
-  iconTheme: 'realistic',
 }
 
 const defaultState: PersonalizationState = {
@@ -169,7 +165,6 @@ function applyThemeDefaults(state: PersonalizationState, uiTheme: UITheme) {
   }
 
   state.surfaceTint = Math.max(state.surfaceTint, theme.defaults.minSurfaceTint)
-  state.iconTheme = theme.defaults.iconTheme
 
   // Returning to a plain theme: restore saved surface tint
   if (isPlain && state.preThemeSurfaceTint !== null) {
@@ -298,7 +293,6 @@ export const usePersonalizationStore = create<PersonalizationStore>()(
               }
             }),
           setIconStyle: iconStyle => change(state => void (state.iconStyle = iconStyle)),
-          setIconTheme: iconTheme => change(state => void (state.iconTheme = iconTheme)),
           setWallpaper: wallpaper => change(state => void (state.wallpaper = wallpaper)),
           setUITheme: uiTheme =>
             change(state => {
@@ -323,7 +317,7 @@ export const usePersonalizationStore = create<PersonalizationStore>()(
     ),
     {
       name: 'personalization-settings',
-      version: 12,
+      version: 13,
       storage: createJSONStorage(() => ({
         getItem: name => globalThis.window.localStorage.getItem(name),
         removeItem: name => globalThis.window.localStorage.removeItem(name),
@@ -409,6 +403,14 @@ export const usePersonalizationStore = create<PersonalizationStore>()(
         }
         // v12: Settings has no Debug page, so nobody is left with outlines they cannot turn off.
         delete state.debugMode
+        // v13: the icons are always the drawn ones. Mono gives way to Graphite, the drawn set without
+        // colour, except where the Terminal theme had set it.
+        if (version < 13) {
+          if (state.iconTheme === 'neutral' && state.uiTheme !== 'terminal') {
+            state.iconStyle = 'graphite'
+          }
+          delete state.iconTheme
+        }
         return state
       },
     }
@@ -428,7 +430,6 @@ usePersonalizationStore.subscribe(
     radiusScale: state.radiusScale,
     uiTheme: state.uiTheme,
     osSystem: state.osSystem,
-    iconTheme: state.iconTheme,
   }),
   () => {
     updateCSSVariables(usePersonalizationStore.getState())

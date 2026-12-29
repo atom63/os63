@@ -49,7 +49,6 @@ export interface OsThemeDefinition {
   defaults: {
     fontFamily: 'theme' | 'sans' | 'serif' | 'mono' | 'pixel'
     minSurfaceTint: number
-    iconTheme: 'color' | 'neutral' | 'primary' | 'realistic'
     radiusScale: 'theme' | 'none' | 'subtle' | 'default' | 'round'
     wallpaper?: string
   }
@@ -134,7 +133,6 @@ export const OS_THEME_REGISTRY = {
     defaults: {
       fontFamily: 'theme',
       minSurfaceTint: 0,
-      iconTheme: 'realistic',
       radiusScale: 'theme',
     },
   },
@@ -145,7 +143,6 @@ export const OS_THEME_REGISTRY = {
     defaults: {
       fontFamily: 'theme',
       minSurfaceTint: 0,
-      iconTheme: 'realistic',
       radiusScale: 'theme',
       wallpaper: 'ribbon',
     },
@@ -157,7 +154,6 @@ export const OS_THEME_REGISTRY = {
     defaults: {
       fontFamily: 'theme',
       minSurfaceTint: 12,
-      iconTheme: 'color',
       radiusScale: 'theme',
       wallpaper: 'horizon',
     },
@@ -169,7 +165,6 @@ export const OS_THEME_REGISTRY = {
     defaults: {
       fontFamily: 'pixel',
       minSurfaceTint: 10,
-      iconTheme: 'color',
       radiusScale: 'theme',
       wallpaper: 'curvy',
     },
@@ -181,7 +176,6 @@ export const OS_THEME_REGISTRY = {
     defaults: {
       fontFamily: 'mono',
       minSurfaceTint: 0,
-      iconTheme: 'neutral',
       radiusScale: 'theme',
       wallpaper: 'none',
     },

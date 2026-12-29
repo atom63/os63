@@ -3,7 +3,6 @@ import { applyOs63RootAttributes, type Os63RootAttributeState } from './root-att
 
 const baseState: Os63RootAttributeState = {
   colorScheme: 'dark',
-  iconTheme: 'color',
   osSystem: 'macos',
   uiTheme: 'aqua',
   wallpaper: 'horizon',
@@ -11,7 +10,6 @@ const baseState: Os63RootAttributeState = {
 
 afterEach(() => {
   document.documentElement.removeAttribute('data-os63-color-scheme')
-  document.documentElement.removeAttribute('data-os63-icon-theme')
   document.documentElement.removeAttribute('data-os63-system')
   document.documentElement.removeAttribute('data-os63-ui-theme')
   document.documentElement.removeAttribute('data-os63-wallpaper')
@@ -24,7 +22,6 @@ describe('applyOs63RootAttributes', () => {
     expect(document.documentElement.dataset.os63System).toBe('macos')
     expect(document.documentElement.dataset.os63UiTheme).toBe('aqua')
     expect(document.documentElement.dataset.os63ColorScheme).toBe('dark')
-    expect(document.documentElement.dataset.os63IconTheme).toBe('color')
     expect(document.documentElement.dataset.os63Wallpaper).toBe('image')
   })
 

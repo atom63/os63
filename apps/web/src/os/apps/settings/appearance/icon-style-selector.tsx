@@ -28,13 +28,10 @@ function IconStylePreview({ style }: { style: IconStyle }) {
   )
 }
 
-/** Picks between the two sets of app icons. Only the realistic icon theme shows either. */
+/** Picks between the two sets of app icons. */
 export function IconStyleSelector() {
-  const iconTheme = usePersonalizationStore(state => state.iconTheme)
   const iconStyle = usePersonalizationStore(state => state.iconStyle)
   const setIconStyle = usePersonalizationStore(state => state.setIconStyle)
-
-  if (iconTheme !== 'realistic') return null
 
   return (
     <AppearanceSection title="Icon style">

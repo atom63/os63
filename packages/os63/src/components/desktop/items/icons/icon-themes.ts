@@ -1,6 +1,4 @@
-export type AppIconThemeMode = 'color' | 'neutral' | 'primary' | 'realistic'
-
-export interface AppIconTheme {
+interface AppIconTheme {
   gradient: [string, string]
   iconColor: string
 }
@@ -42,7 +40,7 @@ function categoryPlate(from: CategoryHue, to: CategoryHue = from): AppIconTheme 
   }
 }
 
-/** Per-app icon plates, each from the `--a63-category-*` palette. */
+/** The plate of each app that has no drawn icon, from the `--a63-category-*` palette. */
 export const APP_ICON_THEMES: Record<string, AppIconTheme> = {
   'about-system': categoryPlate('slate'),
   'agent-chat': categoryPlate('emerald'),
@@ -65,27 +63,4 @@ export const APP_ICON_THEMES: Record<string, AppIconTheme> = {
   'task-view': categoryPlate('blue'),
   trash: categoryPlate('slate'),
   'trash-full': categoryPlate('slate'),
-}
-
-export const PRIMARY_APP_ICON_THEME = {
-  gradient: [
-    'color-mix(in oklab, var(--a63-action-primary) 70%, var(--a63-surface-page))',
-    'var(--a63-action-primary)',
-  ],
-  iconColor: 'var(--a63-action-primary-foreground)',
-} as const satisfies AppIconTheme
-
-export function getAppIconTheme(
-  appId: string | undefined,
-  iconTheme: AppIconThemeMode = 'color'
-): AppIconTheme | undefined {
-  if (iconTheme === 'primary') {
-    return PRIMARY_APP_ICON_THEME
-  }
-
-  if (iconTheme === 'color' && appId) {
-    return APP_ICON_THEMES[appId]
-  }
-
-  return undefined
 }

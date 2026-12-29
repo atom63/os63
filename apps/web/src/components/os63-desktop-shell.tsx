@@ -78,7 +78,6 @@ export function Os63DesktopShell({ routeLaunch }: Os63DesktopShellProps) {
   const setWallpaper = usePersonalizationStore(state => state.setWallpaper)
   const getCurrentWallpaperSrc = usePersonalizationStore(state => state.getCurrentWallpaperSrc)
   const iconStyle = usePersonalizationStore(state => state.iconStyle)
-  const iconTheme = usePersonalizationStore(state => state.iconTheme)
   const osSystem = usePersonalizationStore(state => state.osSystem)
   const setOSSystem = usePersonalizationStore(state => state.setOSSystem)
   const uiTheme = usePersonalizationStore(state => state.uiTheme)
@@ -89,7 +88,6 @@ export function Os63DesktopShell({ routeLaunch }: Os63DesktopShellProps) {
 
   useOs63RootAttributes({
     colorScheme,
-    iconTheme,
     osSystem,
     uiTheme,
     wallpaper: wallpaperId,
@@ -103,7 +101,6 @@ export function Os63DesktopShell({ routeLaunch }: Os63DesktopShellProps) {
       desktopFiles={desktopFiles}
       getSearchItems={getSearchItems}
       iconStyle={iconStyle}
-      iconTheme={iconTheme}
       setSystem={setOSSystem}
       system={osSystem}
       theme={{ theme: colorScheme, setTheme }}
@@ -117,15 +114,7 @@ export function Os63DesktopShell({ routeLaunch }: Os63DesktopShellProps) {
       }}
       widgets={widgets}
     >
-      <AssetPreloader
-        srcs={[
-          ...(wallpaperSrc ? [wallpaperSrc] : []),
-          // HD icons only render in the realistic theme — don't fetch them
-          // when they won't be shown. Realistic users have it set at boot, so
-          // their icons still warm up front.
-          ...(iconTheme === 'realistic' ? hdIconSrcs(iconStyle) : []),
-        ]}
-      />
+      <AssetPreloader srcs={[...(wallpaperSrc ? [wallpaperSrc] : []), ...hdIconSrcs(iconStyle)]} />
       <ShellOrchestrator />
       <FileDialogs />
       {routeLaunch ? <RouteLaunchEffect request={routeLaunch} /> : null}

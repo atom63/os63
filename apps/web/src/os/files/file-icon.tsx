@@ -1,6 +1,6 @@
 import { getAppMetadata } from '@/config/apps.metadata'
 import { type IconName, Icons, fileTypeIcons } from '@atom63/icons/icons'
-import { AppIconRealistic, useOs63 } from '@atom63/os63'
+import { AppIconRealistic } from '@atom63/os63'
 import { cn } from '@atom63/os63/windowing'
 import { APP_ICON_ASSETS } from '@atom63/os63/theme-assets'
 import type { VfsFileType, VfsItem } from '@/services/vfs'
@@ -9,12 +9,10 @@ import { useId } from 'react'
 /**
  * Icon for a Finder item that represents an app (has `appId`). Mirrors the
  * canonical pattern used by the desktop/dock/Apps surfaces: render the shared HD
- * asset when the realistic icon theme is active and one exists, otherwise fall
- * back to the item's glyph. Keeps icon resolution on the single shared path.
+ * asset when one exists, otherwise fall back to the item's glyph. Keeps icon resolution on the single shared path.
  */
 function FinderAppItemIcon({ item, glyphSize }: { item: VfsItem; glyphSize: number }) {
-  const { iconTheme = 'color' } = useOs63()
-  if (item.appId && iconTheme === 'realistic' && APP_ICON_ASSETS[item.appId]) {
+  if (item.appId && APP_ICON_ASSETS[item.appId]) {
     return <AppIconRealistic appId={item.appId} className="size-full" />
   }
   const Icon = Icons[resolveItemIcon(item)]

@@ -30,8 +30,6 @@ interface Os63WallpaperConfig {
   set: (id: string) => void
 }
 
-export type IconTheme = 'color' | 'neutral' | 'primary' | 'realistic'
-
 export interface Os63Config {
   apps: AppDefinition[]
   defaultDesktopItems?: DesktopItem[]
@@ -41,9 +39,8 @@ export interface Os63Config {
   desktopFiles?: DesktopFilesConfig
   /** What Spotlight can find besides the apps and their commands. Asked while it is open. */
   getSearchItems?: () => SearchItem[]
-  /** Which set of drawings the `realistic` icon theme shows. */
+  /** Which set of drawings the apps have. */
   iconStyle?: IconStyle
-  iconTheme?: IconTheme
   setSystem?: (system: OsSystemId) => void
   storageKeyPrefix?: string
   system?: OsSystemId | string
@@ -85,7 +82,6 @@ export function Os63Provider({ children, ...config }: Os63Config & { children: R
       config.desktopFiles,
       config.getSearchItems,
       config.iconStyle,
-      config.iconTheme,
       config.system,
       config.theme,
       config.uiTheme,
