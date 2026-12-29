@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Os63Provider } from '../../../provider'
+import { useWindowManager } from '../../../windowing'
 import type { AppDefinition } from '../../../windowing/core/types'
 import { AppsLauncher } from './apps-launcher'
 import { getNextAppIndex } from './apps-panel'
@@ -113,9 +114,43 @@ describe('Start menu', () => {
       'start-menu',
       apps.map(entry => ({ ...entry, isPinned: true }))
     )
-    expect(screen.queryByText('Pinned')).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Pinned' })).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'All' })).toBeNull()
     expect(screen.getAllByText('Notes')).toHaveLength(1)
   })
+})
+
+// It opened the app alone, without the document.
+it('opens a recent document from the Start menu', () => {
+  const launchApp = vi.fn()
+  useWindowManager.setState({ launchApp })
+  render(
+    <Os63Provider apps={[]}>
+      <AppsLauncher
+        apps={apps}
+        isOpen
+        onClose={() => {}}
+        onLaunchApp={() => {}}
+        recentDocuments={[
+          {
+            appId: 'photos',
+            id: 'photos:/lake.webp',
+            kind: 'image',
+            lastOpenedAt: new Date(),
+            title: 'Lake',
+            url: '/lake.webp',
+          },
+        ]}
+        variant="start-menu"
+      />
+    </Os63Provider>
+  )
+  fireEvent.click(screen.getByRole('button', { name: /^Lake/ }))
+  expect(launchApp).toHaveBeenCalledWith(
+    'photos',
+    { images: ['/lake.webp'], initialIndex: 0, title: 'Lake' },
+    expect.anything()
+  )
 })
 
 describe('Apps panel', () => {

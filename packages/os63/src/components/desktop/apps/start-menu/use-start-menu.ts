@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
+import { getRecentDocumentLaunchProps, useWindowManager } from '../../../../windowing'
 import type { AppDefinition, LaunchOriginRect } from '../../../../windowing/core/types'
 import type { AppsLauncherProps } from '../apps-launcher'
 import { findApps } from '../utils'
+import { getRecentItems, type RecentItem } from './recent-items'
 
 export function useStartMenu({
   apps,
@@ -12,6 +14,7 @@ export function useStartMenu({
   recentDocuments = [],
 }: AppsLauncherProps) {
   const [query, setQuery] = useState('')
+  const launchWithProps = useWindowManager(state => state.launchApp)
   const searchInputRef = useRef<HTMLInputElement>(null)
   const hasLaunched = useRef(false)
 
@@ -54,14 +57,19 @@ export function useStartMenu({
   }, [isOpen, onClose])
 
   const isSearching = query.trim() !== ''
-  const found = findApps(apps, query)
-  const pinned = found.filter(app => app.isPinned)
+  const matches = findApps(apps, query)
+  const pinned = matches.filter(app => app.isPinned)
+  const unpinned = matches.filter(app => !app.isPinned)
+  // A pinned app leads the results, and Enter opens the first.
+  const results = [...pinned, ...unpinned]
+  const all = { apps: matches, title: 'All' }
+  const top = isSearching
+    ? { apps: results, title: 'Apps' }
+    : pinned.length > 0
+      ? { apps: pinned, title: 'Pinned' }
+      : all
   // With every app pinned, the list of all apps would only repeat the section.
-  const hasPinned = pinned.length > 0 && pinned.length < found.length
-  const sections = [
-    { apps: hasPinned ? pinned : [], title: 'Pinned' },
-    { apps: found, title: 'All apps' },
-  ].filter(section => section.apps.length > 0)
+  const rest = !isSearching && pinned.length > 0 && unpinned.length > 0 ? all : null
 
   const launch = (app: AppDefinition, launchOrigin?: LaunchOriginRect) => {
     // On its way out, the menu is still there for a moment.
@@ -73,26 +81,26 @@ export function useStartMenu({
   }
 
   return {
-    isNothingFound: found.length === 0,
+    isNothingFound: matches.length === 0,
     isSearching,
-    launchDocument: (appId: string) => {
-      onLaunchApp(appId)
+    launchRecent: ({ app, document }: RecentItem, launchOrigin?: LaunchOriginRect) => {
+      if (!document) return launch(app, launchOrigin)
+      if (hasLaunched.current) return
+      hasLaunched.current = true
+      void launchWithProps(app.id, getRecentDocumentLaunchProps(document), { launchOrigin })
       onClose()
     },
     launch,
     /** Enter opens the first app the menu shows. */
     openFirst: () => {
-      const first = sections[0]?.apps[0]
+      const first = results[0]
       if (isSearching && first) launch(first)
     },
     query,
-    recommendedApps: recentApps
-      .map(recent => apps.find(app => app.id === recent.appId))
-      .filter(app => app !== undefined)
-      .slice(0, 3),
-    recommendedDocuments: recentDocuments.slice(0, 3),
+    recentItems: getRecentItems(apps, recentApps, recentDocuments),
+    rest,
     searchInputRef,
-    sections,
     setQuery,
+    top,
   }
 }
