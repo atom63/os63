@@ -1,17 +1,15 @@
 import { type IconName, Icons } from '@atom63/icons/icons'
-import { Slider } from '@atom63/ui-react'
 import { motion } from 'motion/react'
 import { type KeyboardEvent, type ReactNode, useRef } from 'react'
 import { cn } from '../../../core/cn'
+import { getBatteryIcon } from '../../../core/battery-icon'
 import { useBattery } from '../../../core/hooks/use-battery'
 import { useIsOnline } from '../../../core/hooks/use-connection'
 import { useFullScreen } from '../../../core/hooks/use-full-screen'
 import { ROUND } from '../../../core/round'
 import { useOs63 } from '../../../provider'
-import {
-  QUICK_SETTINGS_MIN_BRIGHTNESS,
-  useQuickSettingsStore,
-} from '../../../stores/quick-settings-store'
+import { useQuickSettingsStore } from '../../../stores/quick-settings-store'
+import { BrightnessSlider } from '../brightness-slider'
 import { FlyoutPanel } from '../flyout-panel/flyout-panel'
 import { useFocusWhileOpen } from '../flyout-panel/use-focus-while-open'
 
@@ -140,7 +138,7 @@ function Controls({ onClose }: { onClose: () => void }) {
   const isOnline = useIsOnline()
   const battery = useBattery()
   const fullScreen = useFullScreen()
-  const { brightness, isNightShift, setBrightness, setNightShift } = useQuickSettingsStore()
+  const { isNightShift, setNightShift } = useQuickSettingsStore()
   const isDark = theme?.theme === 'dark'
   const roundCount = Number(theme !== undefined) + Number(fullScreen.isSupported)
 
@@ -185,15 +183,7 @@ function Controls({ onClose }: { onClose: () => void }) {
         <span className="text-muted-foreground flex shrink-0">
           <Icons.wbSunny aria-hidden className="size-4" />
         </span>
-        <Slider
-          aria-label="Display brightness"
-          aria-valuetext={`${brightness}%`}
-          max={100}
-          min={QUICK_SETTINGS_MIN_BRIGHTNESS}
-          onValueChange={value => setBrightness(typeof value === 'number' ? value : brightness)}
-          step={1}
-          value={brightness}
-        />
+        <BrightnessSlider />
         <span className="text-muted-foreground flex shrink-0">
           <Icons.sunny aria-hidden className="size-5" />
         </span>
@@ -214,7 +204,7 @@ function Controls({ onClose }: { onClose: () => void }) {
               ? `${battery.level}%, charging`
               : `${battery.level}%`
           }
-          icon={battery.charging ? 'batteryCharging' : 'battery'}
+          icon={getBatteryIcon(battery) ?? 'battery'}
           isOn={battery.charging === true}
           label="Battery"
         />
