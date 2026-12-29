@@ -1,4 +1,4 @@
-import { AboutSystemApp } from '@atom63/os63/about'
+import { AboutApp } from '@/os/apps/about/about-app'
 import type { AppDefinition } from '@atom63/os63/windowing/types'
 import { lazy, Suspense, type ComponentType } from 'react'
 import { resolveAppId, type AppId } from './apps.metadata'
@@ -68,7 +68,7 @@ export function selectLikelyAppIdsForPrefetch(appIds: readonly string[]): string
 }
 
 export const appComponents = {
-  'about-system': AboutSystemApp,
+  'about-system': AboutApp,
   'agent-chat': createLazyAppComponent('agent-chat', 'Agent Chat', () =>
     import('@/os/apps/agent').then(module => ({
       default: module.AgentChatApp as AppComponent,

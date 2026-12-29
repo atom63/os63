@@ -6,6 +6,7 @@ import {
   useWindowManager,
 } from '../../../../windowing'
 import type { OsLauncherBehavior } from '../../../../windowing/core/os-theme'
+import { useMadeOf } from '../../../made-of/made-of-store'
 
 const MAX_RECENTS = 5
 
@@ -66,6 +67,21 @@ export function getDockItemMenu({
       for (const window of windows) state.closeWindow(window.id)
     },
   }
+  const [windowInFront] = windows
+  // The Mac has it in the Window menu, which Windows does not have.
+  const showComponents: AppMenuItem[] =
+    variant === 'taskbar' && windowInFront
+      ? [
+          {
+            id: 'made-of',
+            label: 'Show Components',
+            run: () => {
+              showWindow(windowInFront.id)
+              useMadeOf.getState().open(windowInFront.id)
+            },
+          },
+        ]
+      : []
   const openApp = { id: 'open', label: 'Open', run: launch }
   const pinRow: AppMenuItem =
     variant === 'taskbar'
@@ -83,6 +99,7 @@ export function getDockItemMenu({
   const groups: AppMenuItem[][] = [
     windowRows,
     recentRows,
+    showComponents,
     [pinRow],
     isRunning ? (hasWindowInSight ? [showAll] : []) : [openApp],
     isRunning ? [quit] : [],

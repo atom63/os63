@@ -9,6 +9,7 @@ import {
   type Window,
   type WindowMenus,
 } from '../../windowing'
+import { useMadeOf } from '../made-of/made-of-store'
 
 const MAX_RECENTS = 5
 
@@ -206,6 +207,14 @@ export function getWindowMenu(
             },
           ],
           label: 'Move & Resize',
+        },
+      ],
+      [
+        {
+          disabled: !window,
+          id: 'made-of',
+          label: 'Show Components',
+          run: run(id => useMadeOf.getState().open(id)),
         },
       ],
       rows.map(({ id, isFocused, title }) => ({
