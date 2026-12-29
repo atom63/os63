@@ -1,5 +1,6 @@
 import type { FileCommands } from '@/os/files/file-actions'
 import { useFileWords } from '@/os/files/file-words'
+import { cn } from '@atom63/os63/windowing'
 import { Icons } from '@atom63/icons/icons'
 import {
   Breadcrumb,
@@ -161,7 +162,11 @@ export function ExplorerCommandBar({
   return (
     <div className="border-b [border-color:var(--a63-border-subtle)] px-2 pb-1.5 in-data-window-phone:px-0">
       <Toolbar aria-label="Commands" className="w-full">
-        <ToolbarGroup aria-label={isTrash ? words.trash : 'New'}>
+        {/* A button with a name is wider around its icon, so it moves out to the arrow above it. */}
+        <ToolbarGroup
+          aria-label={isTrash ? words.trash : 'New'}
+          className={cn((isTrash || !isNarrow) && '-ms-0.75 in-data-window-phone:ms-0')}
+        >
           {isTrash ? (
             <CommandButton
               command={commands.emptyTrash}
@@ -215,7 +220,7 @@ export function ExplorerCommandBar({
           />
         </ToolbarGroup>
         {!isNarrow && (
-          <ToolbarGroup aria-label="Panes" className="ms-auto">
+          <ToolbarGroup aria-label="Panes" className="ms-auto -me-0.75">
             {detailsButton}
           </ToolbarGroup>
         )}
