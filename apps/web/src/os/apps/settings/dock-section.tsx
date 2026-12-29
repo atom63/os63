@@ -35,8 +35,8 @@ interface DockSliderProps {
 function DockSlider({ ends, label, onChange, range, value }: DockSliderProps) {
   const [start, end] = ends
   return (
-    <SettingsRow label={label}>
-      <div className="flex w-56 max-w-full flex-col">
+    <SettingsRow isWide label={label}>
+      <div className="flex w-full flex-col @md:w-56">
         <Slider
           aria-label={label}
           getThumbAriaValueText={() => (value === range.min ? start : `${value} px`)}

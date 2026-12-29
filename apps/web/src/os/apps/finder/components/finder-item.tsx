@@ -191,7 +191,7 @@ export function ListItem({
     <div
       {...option}
       className={cn(
-        'duration-fast focus-visible:outline-ring text-foreground flex cursor-default items-center gap-3 rounded-md px-3 py-1.5 text-start select-none focus-visible:outline-2 focus-visible:-outline-offset-2',
+        'duration-fast focus-visible:outline-ring text-foreground flex cursor-default items-center gap-3 rounded-md px-3 py-1.5 text-start select-none focus-visible:outline-2 focus-visible:-outline-offset-2 in-data-window-phone:min-h-11',
         className,
         isOpening && 'scale-[0.99] opacity-60',
         isDropTarget &&

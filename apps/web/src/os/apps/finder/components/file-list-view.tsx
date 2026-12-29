@@ -74,7 +74,7 @@ export function FileListView({
   return (
     <div className="@container flex min-h-full flex-col">
       <div className="flex shrink-0 items-center gap-3 border-b [border-color:var(--a63-border-subtle)] px-3 py-0.5">
-        {renderHeading('name', 'min-w-0 flex-1 ps-6')}
+        {renderHeading('name', 'min-w-0 flex-1 ps-8')}
         {DETAILS.map(({ className, key }) => renderHeading(key, className))}
       </div>
 

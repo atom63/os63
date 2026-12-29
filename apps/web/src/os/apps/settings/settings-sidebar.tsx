@@ -1,4 +1,5 @@
 import { Icons } from '@atom63/icons/icons'
+import { cn } from '@atom63/os63/windowing'
 import {
   SearchField,
   Sidebar,
@@ -40,8 +41,14 @@ export function SettingsSidebar({ isPage = false, onSelect, section }: SettingsS
 
   return (
     <SidebarProvider className="h-full min-h-0!" keyboardShortcut={false}>
-      <Sidebar aria-label="Settings pages" className="w-full!" collapsible="none" role="navigation">
-        <SidebarHeader>
+      <Sidebar
+        aria-label="Settings pages"
+        // eslint-disable-next-line atom63/no-component-override -- gap: a Sidebar always has the sidebar's ground, and as a page the list is the content.
+        className={cn('w-full!', isPage && 'bg-background!')}
+        collapsible="none"
+        role="navigation"
+      >
+        <SidebarHeader className={isPage ? 'px-inset' : undefined}>
           <SearchField
             aria-label="Search settings"
             onValueChange={setQuery}

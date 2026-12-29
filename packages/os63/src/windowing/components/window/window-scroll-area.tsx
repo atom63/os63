@@ -22,8 +22,9 @@ export function WindowScrollArea({
       scrollbarGutter={scrollbarGutter}
       showScrollbarOnHover={showScrollbarOnHover}
       viewportClassName={cn(
-        // On a phone the content runs on under the Dock, and its end comes out above it.
-        'in-data-window-phone:scroll-pb-(--os63-window-end) in-data-window-phone:pb-(--os63-window-end)!',
+        // On a phone the content runs on under the Dock, and its end comes out above it. The scrollbar lies over it
+        // there, so a page that scrolls is as wide as one that does not.
+        'in-data-window-phone:scroll-pb-(--os63-window-end) in-data-window-phone:pe-0! in-data-window-phone:pb-(--os63-window-end)!',
         viewportClassName
       )}
       {...props}

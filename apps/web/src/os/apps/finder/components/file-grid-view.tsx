@@ -27,7 +27,7 @@ export function FileGridView({
     <div
       {...listProps}
       aria-label="Files"
-      className="relative grid min-h-full grid-cols-[repeat(auto-fill,--spacing(32))] content-start justify-around gap-6 p-6"
+      className="relative grid min-h-full grid-cols-[repeat(auto-fill,--spacing(32))] content-start justify-around gap-6 p-6 in-data-window-phone:grid-cols-[repeat(auto-fill,minmax(--spacing(26),1fr))] in-data-window-phone:justify-items-center in-data-window-phone:gap-x-2 in-data-window-phone:p-4"
       ref={listRef}
     >
       {items.map(item => (

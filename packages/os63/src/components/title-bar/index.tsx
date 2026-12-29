@@ -38,7 +38,7 @@ export function TitleBar({
     >
       <div
         className={cn(
-          'flex w-full items-center justify-between px-2 pt-[env(safe-area-inset-top)]',
+          'flex w-full items-center justify-between ps-2 pe-1 pt-[env(safe-area-inset-top)]',
           // A picture both bright and dark along its top has no text colour that reads on all of it.
           !isOverApp && wallpaperTone?.isEven === false && 'bg-background/60'
         )}
