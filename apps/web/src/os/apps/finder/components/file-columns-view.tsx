@@ -1,4 +1,4 @@
-import { useWindowHasKeyboard } from '@atom63/os63/windowing/components'
+import { useWindowHasKeyboard, WindowScrollArea } from '@atom63/os63/windowing/components'
 import { useFileDrop } from '@/os/files/file-drag'
 import { Icons } from '@atom63/icons/icons'
 import { SelectionBox } from '@atom63/ui-react/desktop'
@@ -48,33 +48,38 @@ export function FileColumnsView({ columns, onSelect, ...props }: FileColumnsView
   }
 
   return (
-    <div
-      className="flex h-full overflow-x-auto"
+    <WindowScrollArea
+      orientation="horizontal"
       onMouseDownCapture={event => {
         // A press elsewhere keeps the new name, also when it takes the column with the field away.
         const { activeElement } = document
         if (!props.renamingId || !(activeElement instanceof HTMLInputElement)) return
         if (event.target !== activeElement) activeElement.blur()
       }}
-      ref={ref}
+      scrollbarGutter={false}
+      scrollFade={false}
+      viewportClassName="*:h-full"
+      viewportRef={ref}
     >
-      {columns.map((column, index) => (
-        <Column
-          {...props}
-          column={column}
-          key={column.path}
-          onEnter={() => {
-            const next = columns.at(index + 1)
-            goTo(next, next?.items.at(0)?.id)
-          }}
-          onLeave={() => {
-            const previous = index > 0 ? columns[index - 1] : undefined
-            goTo(previous, previous?.selectedIds.values().next().value)
-          }}
-          onSelectedIdsChange={ids => onSelect(column, ids)}
-        />
-      ))}
-    </div>
+      <div className="flex h-full">
+        {columns.map((column, index) => (
+          <Column
+            {...props}
+            column={column}
+            key={column.path}
+            onEnter={() => {
+              const next = columns.at(index + 1)
+              goTo(next, next?.items.at(0)?.id)
+            }}
+            onLeave={() => {
+              const previous = index > 0 ? columns[index - 1] : undefined
+              goTo(previous, previous?.selectedIds.values().next().value)
+            }}
+            onSelectedIdsChange={ids => onSelect(column, ids)}
+          />
+        ))}
+      </div>
+    </WindowScrollArea>
   )
 }
 
@@ -142,7 +147,6 @@ function Column({
 
   return (
     <div
-      {...columnProps}
       {...dropProps}
       onContextMenuCapture={event => {
         // A long press on a phone comes without a mouse press before it.
@@ -152,47 +156,61 @@ function Column({
       onMouseDownCapture={() => {
         hasSelected.current = false
       }}
-      aria-label={name}
       className={cn(
-        'relative flex w-52 shrink-0 flex-col overflow-y-auto border-e [border-color:var(--a63-border-subtle)] p-1',
+        'flex w-52 shrink-0 flex-col border-e [border-color:var(--a63-border-subtle)]',
         isDropTarget && 'outline-ring outline-2 -outline-offset-2 outline-solid'
       )}
-      ref={listRef}
     >
-      {items.map(item => {
-        const isSelected = selectedIds.has(item.id)
-        return (
-          <FinderItemContextMenu
-            getMenu={getMenu}
-            isSelected={isSelected && isActive}
-            item={item}
-            key={item.id}
-            onSelect={() => handleSelect(new Set([item.id]))}
+      <WindowScrollArea
+        orientation="vertical"
+        scrollbarGutter={false}
+        // The list fills the column, so a press under its files is a press on it.
+        viewportClassName="flex flex-col *:shrink-0 *:grow"
+      >
+        <div className="flex min-h-full flex-col">
+          <div
+            {...columnProps}
+            aria-label={name}
+            className="relative flex grow flex-col p-1"
+            ref={listRef}
           >
-            <ListItem
-              className="shrink-0 gap-2 px-2 py-1"
-              isQuiet={!isActive}
-              isRenaming={renamingId === item.id}
-              isSelected={isSelected}
-              item={item}
-              onDragStart={event => onDragStart(event, item.id)}
-              onOpen={() => onOpen([item])}
-              onRenamed={(newName, isFromKey) => {
-                onRenamed(item.id, newName)
-                if (isFromKey) focusFile(listRef.current, item.id)
-              }}
-              option={getItemProps(item.id)}
-            >
-              {item.type === 'folder' && (
-                <span className="opacity-60">
-                  <Icons.chevronRight aria-hidden className="size-4" />
-                </span>
-              )}
-            </ListItem>
-          </FinderItemContextMenu>
-        )
-      })}
-      <SelectionBox box={selectionBox} />
+            {items.map(item => {
+              const isSelected = selectedIds.has(item.id)
+              return (
+                <FinderItemContextMenu
+                  getMenu={getMenu}
+                  isSelected={isSelected && isActive}
+                  item={item}
+                  key={item.id}
+                  onSelect={() => handleSelect(new Set([item.id]))}
+                >
+                  <ListItem
+                    className="shrink-0 gap-2 px-2 py-1"
+                    isQuiet={!isActive}
+                    isRenaming={renamingId === item.id}
+                    isSelected={isSelected}
+                    item={item}
+                    onDragStart={event => onDragStart(event, item.id)}
+                    onOpen={() => onOpen([item])}
+                    onRenamed={(newName, isFromKey) => {
+                      onRenamed(item.id, newName)
+                      if (isFromKey) focusFile(listRef.current, item.id)
+                    }}
+                    option={getItemProps(item.id)}
+                  >
+                    {item.type === 'folder' && (
+                      <span className="opacity-60">
+                        <Icons.chevronRight aria-hidden className="size-4" />
+                      </span>
+                    )}
+                  </ListItem>
+                </FinderItemContextMenu>
+              )
+            })}
+            <SelectionBox box={selectionBox} />
+          </div>
+        </div>
+      </WindowScrollArea>
     </div>
   )
 }

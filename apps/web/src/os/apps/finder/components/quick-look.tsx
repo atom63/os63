@@ -114,8 +114,12 @@ export function QuickLook({
                   </ToolbarGroup>
                 </Toolbar>
               </WindowTitleBar>
-              <WindowBody className="p-inset flex min-h-56 items-center justify-center">
-                <FilePicture className="max-h-112" item={shown} />
+              {/* A text goes to the edges of the window, and so does its scrollbar. */}
+              <WindowBody className="p-inset flex min-h-56 items-center justify-center has-data-file-text:items-stretch has-data-file-text:p-0">
+                <FilePicture
+                  className="max-h-[min(--spacing(112),60dvh)] data-file-text:max-h-[min(--spacing(120),70dvh)]"
+                  item={shown}
+                />
               </WindowBody>
             </DialogPrimitive.Popup>
           </DialogViewport>

@@ -1,5 +1,5 @@
 import { Icons } from '@atom63/icons/icons'
-import { Button, Card, DestinationLink } from '@atom63/ui-react'
+import { Button, Card, DestinationLink, ScrollArea } from '@atom63/ui-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import {
   type CSSProperties,
@@ -167,17 +167,18 @@ function ComponentDetail({ name, part }: { name: string; part: Part | undefined 
       {element && tokens.length > 0 && (
         <section aria-label="Tokens" className="flex min-h-0 flex-1 flex-col">
           <h3 className="text-muted-foreground pb-1 text-xs font-medium">Tokens</h3>
-          {/* Safari gives a scrolling list no focus of its own. */}
-          <ul
-            aria-label="Tokens"
-            className="focus-visible:outline-ring min-h-0 flex-1 overflow-y-auto rounded-sm focus-visible:outline-2 focus-visible:-outline-offset-2"
-            // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- it scrolls
-            tabIndex={0}
+          <ScrollArea
+            className="min-h-0 flex-1 rounded-sm"
+            orientation="vertical"
+            scrollbarGutter
+            showScrollbarOnHover
           >
-            {tokens.map(token => (
-              <TokenRow element={element} key={token} token={token} />
-            ))}
-          </ul>
+            <ul aria-label="Tokens">
+              {tokens.map(token => (
+                <TokenRow element={element} key={token} token={token} />
+              ))}
+            </ul>
+          </ScrollArea>
         </section>
       )}
       {tokens.length === 0 && (
@@ -388,38 +389,40 @@ export function MadeOfView({ frame, onClose, title }: MadeOfViewProps) {
             ) : (
               <motion.div
                 {...page}
-                className="min-h-0 w-full flex-1 overflow-y-auto px-2 pb-2"
+                className="flex min-h-0 w-full flex-1 flex-col"
                 exit={{ opacity: 0, x: -slide }}
                 initial={{ opacity: 0, x: -slide }}
                 key="list"
               >
-                <ul ref={listRef}>
-                  {components.map(({ count, name }) => (
-                    <li key={name}>
-                      <Button
-                        className="w-full justify-between"
-                        data-component={name}
-                        onBlur={() => setPointed(null)}
-                        onClick={() => choose(name)}
-                        onFocus={() => setPointed({ name })}
-                        onPointerEnter={() => setPointed({ name })}
-                        onPointerLeave={() => setPointed(null)}
-                        size="sm"
-                        tone="neutral"
-                        variant="ghost"
-                      >
-                        <span className="truncate font-normal">
-                          {COMPONENT_CATALOG[name]?.label}
-                        </span>
-                        {count > 1 && (
-                          <span className="text-muted-foreground font-normal tabular-nums">
-                            {count}
+                <ScrollArea className="min-h-0 flex-1" orientation="vertical" showScrollbarOnHover>
+                  <ul className="px-2 pb-2" ref={listRef}>
+                    {components.map(({ count, name }) => (
+                      <li key={name}>
+                        <Button
+                          className="w-full justify-between"
+                          data-component={name}
+                          onBlur={() => setPointed(null)}
+                          onClick={() => choose(name)}
+                          onFocus={() => setPointed({ name })}
+                          onPointerEnter={() => setPointed({ name })}
+                          onPointerLeave={() => setPointed(null)}
+                          size="sm"
+                          tone="neutral"
+                          variant="ghost"
+                        >
+                          <span className="truncate font-normal">
+                            {COMPONENT_CATALOG[name]?.label}
                           </span>
-                        )}
-                      </Button>
-                    </li>
-                  ))}
-                </ul>
+                          {count > 1 && (
+                            <span className="text-muted-foreground font-normal tabular-nums">
+                              {count}
+                            </span>
+                          )}
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                </ScrollArea>
               </motion.div>
             )}
           </AnimatePresence>

@@ -1,4 +1,12 @@
-import { Button, Card, Tabs, TabsContent, TabsList, TabsTrigger } from '@atom63/ui-react'
+import {
+  Button,
+  Card,
+  ScrollArea,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from '@atom63/ui-react'
 import { WidgetViewport, widgetUnitStyle } from '@atom63/ui-react/widgets'
 import { useDraggable, useDroppable } from '@dnd-kit/core'
 import { useEffect, useEffectEvent, useRef } from 'react'
@@ -157,11 +165,18 @@ function Gallery() {
                 <h2 className="text-base font-semibold">{widget.name}</h2>
                 <p className="text-muted-foreground text-xs">{widget.description}</p>
               </div>
-              <ul className="gap-section flex h-54 items-end overflow-x-auto p-1">
-                {widget.supportedSizes.map(size => (
-                  <GalleryPreview definition={widget} key={size} size={size} />
-                ))}
-              </ul>
+              <ScrollArea
+                className="h-57"
+                orientation="horizontal"
+                scrollbarGutter
+                showScrollbarOnHover
+              >
+                <ul className="gap-section flex h-54 items-end p-1">
+                  {widget.supportedSizes.map(size => (
+                    <GalleryPreview definition={widget} key={size} size={size} />
+                  ))}
+                </ul>
+              </ScrollArea>
             </TabsContent>
           ))}
         </Tabs>

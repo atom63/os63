@@ -254,25 +254,29 @@ function Thumbnails({ count, index, noun, onGo, renderThumbnail }: ThumbnailsPro
   }, [index])
 
   return (
-    <nav aria-label="Thumbnails" className="gap-item p-inset flex h-full flex-col overflow-y-auto">
-      {Array.from({ length: count }, (_, position) => (
-        // eslint-disable-next-line atom63/no-raw-control -- a picture to press; a Button is made for a label
-        <button
-          aria-current={position === index ? 'true' : undefined}
-          aria-label={`${noun} ${position + 1}`}
-          className={cn(
-            'focus-visible:outline-ring gap-tight flex shrink-0 flex-col items-center rounded-md p-2 text-xs focus-visible:outline-2 focus-visible:outline-solid',
-            position === index && 'bg-primary/10 font-medium text-(--a63-text-accent)'
-          )}
-          key={position}
-          onClick={() => onGo(position)}
-          ref={position === index ? currentRef : undefined}
-          type="button"
-        >
-          {renderThumbnail(position)}
-          <span>{position + 1}</span>
-        </button>
-      ))}
+    <nav aria-label="Thumbnails" className="flex h-full flex-col">
+      <WindowScrollArea orientation="vertical" scrollbarGutter={false}>
+        <div className="gap-item p-inset flex flex-col">
+          {Array.from({ length: count }, (_, position) => (
+            // eslint-disable-next-line atom63/no-raw-control -- a picture to press; a Button is made for a label
+            <button
+              aria-current={position === index ? 'true' : undefined}
+              aria-label={`${noun} ${position + 1}`}
+              className={cn(
+                'focus-visible:outline-ring gap-tight flex shrink-0 flex-col items-center rounded-md p-2 text-xs focus-visible:outline-2 focus-visible:outline-solid',
+                position === index && 'bg-primary/10 font-medium text-(--a63-text-accent)'
+              )}
+              key={position}
+              onClick={() => onGo(position)}
+              ref={position === index ? currentRef : undefined}
+              type="button"
+            >
+              {renderThumbnail(position)}
+              <span>{position + 1}</span>
+            </button>
+          ))}
+        </div>
+      </WindowScrollArea>
     </nav>
   )
 }

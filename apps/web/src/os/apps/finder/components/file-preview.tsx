@@ -2,7 +2,8 @@ import { FileIcon } from '@/os/files/file-icon'
 import { MarkdownText, useFileText } from '@/os/files/text-file'
 import { readVfsTextFile } from '@/services/vfs'
 import { cn } from '@atom63/os63/windowing'
-import { lazy, Suspense, useState } from 'react'
+import { WindowScrollArea } from '@atom63/os63/windowing/components'
+import { lazy, type ReactNode, Suspense, useState } from 'react'
 import { formatFileDate, getFileKind } from '../file-query'
 import { type FileSystemItem, formatFileSize, getParentPath } from '../file-system'
 
@@ -43,19 +44,43 @@ export function FilePicture({ className, item, onSize }: FilePictureProps) {
   const text = readVfsTextFile(item.contentId)
   if (text !== null && item.type !== 'image') {
     return (
-      <pre
-        className={cn(
-          'bg-background text-foreground size-full overflow-auto rounded-sm p-3 font-mono text-xs whitespace-pre-wrap',
-          className
-        )}
-      >
-        {text}
-      </pre>
+      <TextSheet className={className} name={item.name}>
+        <pre className="font-mono text-xs break-words whitespace-pre-wrap">{text}</pre>
+      </TextSheet>
     )
   }
   return (
     <div aria-hidden className="size-28">
       <FileIcon item={item} />
+    </div>
+  )
+}
+
+interface TextSheetProps {
+  children: ReactNode
+  className?: string
+  name: string
+}
+
+/** A sheet of text, which scrolls. */
+function TextSheet({ children, className, name }: TextSheetProps) {
+  return (
+    // The sheet is as tall as its text up to the height it is given, and the text scrolls from there.
+    <div
+      className={cn(
+        'bg-background text-foreground flex max-h-full w-full flex-col rounded-sm',
+        className
+      )}
+      data-file-text=""
+    >
+      <WindowScrollArea
+        className="flex flex-col"
+        orientation="vertical"
+        scrollFade="vertical"
+        viewportProps={{ 'aria-label': name, role: 'group' }}
+      >
+        <div className="p-group">{children}</div>
+      </WindowScrollArea>
     </div>
   )
 }
@@ -66,25 +91,15 @@ interface MarkdownPictureProps {
   url: string
 }
 
-/** The text on a sheet of its own, which scrolls. */
 function MarkdownPicture({ className, name, url }: MarkdownPictureProps) {
   const read = useFileText(url)
   if (read === 'failed') {
     return <p className="text-muted-foreground text-sm">This text can’t be shown.</p>
   }
   return (
-    <div
-      aria-label={name}
-      className={cn(
-        'bg-background p-group size-full overflow-auto rounded-sm focus-visible:outline-2',
-        className
-      )}
-      role="group"
-      // Someone without a mouse scrolls it too.
-      tabIndex={0}
-    >
+    <TextSheet className={className} name={name}>
       {read && <MarkdownText text={read.text} />}
-    </div>
+    </TextSheet>
   )
 }
 

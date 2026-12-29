@@ -1,4 +1,5 @@
 import { type IconName, Icons } from '@atom63/icons/icons'
+import { ScrollArea } from '@atom63/ui-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { cn } from '../../core/cn'
@@ -211,33 +212,37 @@ export function WindowSwitcher() {
             initial={{ scale: 0.98, y: 8 }}
             transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
           >
-            <div className="border-on-media-foreground/15 bg-on-media-surface-strong text-on-media-foreground shadow-elevation-4 flex max-w-[min(42rem,calc(100vw-2rem))] items-center gap-1 overflow-x-auto rounded-3xl border p-3 backdrop-blur-2xl">
-              {runningApps.map(entry => {
-                const isSelected = entry.app.id === selectedApp?.app.id
-                const preview = resolveWindowPreview(entry.app, entry.topWindow)
-                return (
-                  <button
-                    className={cn(
-                      'focus-visible:outline-on-media-foreground/80 duration-fast ease-standard flex size-19 shrink-0 items-center justify-center rounded-xl p-1.5 transition-[background-color,box-shadow,transform] focus-visible:outline-2 focus-visible:outline-solid',
-                      isSelected
-                        ? 'bg-on-media-foreground/20 ring-on-media-foreground/60 ring-[3px]'
-                        : 'hover:bg-on-media-foreground/10'
-                    )}
-                    key={entry.app.id}
-                    onClick={() => {
-                      focusWindow(entry.topWindow.id)
-                      setIsOpen(false)
-                      setSelectedAppId(null)
-                    }}
-                    onMouseEnter={() => setSelectedAppId(entry.app.id)}
-                    type="button"
-                  >
-                    <span className="flex size-16 items-center justify-center [&_svg]:size-12">
-                      {renderPreviewIcon(preview)}
-                    </span>
-                  </button>
-                )
-              })}
+            <div className="border-on-media-foreground/15 bg-on-media-surface-strong text-on-media-foreground shadow-elevation-4 flex max-w-[min(42rem,calc(100vw-2rem))] overflow-clip rounded-3xl border backdrop-blur-2xl">
+              <ScrollArea orientation="horizontal" showScrollbarOnHover>
+                <div className="flex w-max items-center gap-1 p-3">
+                  {runningApps.map(entry => {
+                    const isSelected = entry.app.id === selectedApp?.app.id
+                    const preview = resolveWindowPreview(entry.app, entry.topWindow)
+                    return (
+                      <button
+                        className={cn(
+                          'focus-visible:outline-on-media-foreground/80 duration-fast ease-standard flex size-19 shrink-0 items-center justify-center rounded-xl p-1.5 transition-[background-color,box-shadow,transform] focus-visible:outline-2 focus-visible:outline-solid',
+                          isSelected
+                            ? 'bg-on-media-foreground/20 ring-on-media-foreground/60 ring-[3px]'
+                            : 'hover:bg-on-media-foreground/10'
+                        )}
+                        key={entry.app.id}
+                        onClick={() => {
+                          focusWindow(entry.topWindow.id)
+                          setIsOpen(false)
+                          setSelectedAppId(null)
+                        }}
+                        onMouseEnter={() => setSelectedAppId(entry.app.id)}
+                        type="button"
+                      >
+                        <span className="flex size-16 items-center justify-center [&_svg]:size-12">
+                          {renderPreviewIcon(preview)}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </ScrollArea>
             </div>
 
             {selectedPreview && (
