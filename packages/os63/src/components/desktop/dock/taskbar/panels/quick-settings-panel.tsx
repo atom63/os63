@@ -97,7 +97,8 @@ function QuickSettings({ onClose }: { onClose: () => void }) {
             <QuickToggle key={tile.label} {...tile} />
           ))}
         </div>
-        <div className="flex items-center gap-4">
+        {/* The end padding is half the thumb, so at 100% it stops on the tiles' edge. */}
+        <div className="flex items-center gap-4 pe-2">
           <Icons.sunny aria-hidden className="size-5 shrink-0" />
           <BrightnessSlider />
         </div>
