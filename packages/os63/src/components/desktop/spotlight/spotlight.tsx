@@ -86,9 +86,10 @@ function SpotlightSearch({ isMac, menus, onClose }: Omit<SpotlightProps, 'isOpen
       </p>
       <AnimatePresence initial={false}>
         {hasPanel && (
+          // The line above the results is drawn just outside them.
           <motion.div
             animate={{ height: 'auto', opacity: 1 }}
-            className="flex min-h-0 flex-col overflow-clip"
+            className="flex min-h-0 flex-col overflow-clip pt-px"
             exit={{ height: 0, opacity: 0 }}
             initial={{ height: 0, opacity: 0 }}
             transition={{ duration: isReduced ? 0 : 0.18, ease: 'easeOut' }}

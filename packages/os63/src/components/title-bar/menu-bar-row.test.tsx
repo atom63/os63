@@ -1,9 +1,9 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Os63Provider } from '../../provider'
 import { useWindowManager } from '../../windowing'
-import { MenuBarAppName } from './menu-bar-app-name'
+import { MenuBarMenus } from './menu-bar-row'
 
 function openFinderWithMenus() {
   useWindowManager.setState({
@@ -37,32 +37,35 @@ function openFinderWithMenus() {
 function renderMenuBar() {
   render(
     <Os63Provider apps={[]} desktopAppId="finder">
-      <MenuBarAppName />
+      <MenuBarMenus />
     </Os63Provider>
   )
 }
+
+const getMenuNames = () =>
+  screen.getAllByRole('menuitem').map(item => item.getAttribute('aria-label') ?? item.textContent)
 
 function setViewportWidth(width: number) {
   vi.stubGlobal('innerWidth', width)
   vi.stubGlobal('matchMedia', () => ({ addEventListener() {}, removeEventListener() {} }))
 }
 
-describe('MenuBarAppName', () => {
+describe('MenuBarMenus', () => {
   beforeEach(openFinderWithMenus)
   afterEach(() => vi.unstubAllGlobals())
 
   it("shows the app's menus in the bar on a wide screen", () => {
     setViewportWidth(1280)
     renderMenuBar()
-    expect(screen.getByRole('menubar').textContent).toBe('ViewWindow')
+    expect(getMenuNames()).toEqual(['System', 'Finder', 'View', 'Window'])
   })
 
   // On a phone the app's menus overflowed the menu bar and were cut off.
   it('moves them into the app menu on a phone', async () => {
     setViewportWidth(390)
     renderMenuBar()
-    expect(screen.queryByRole('menubar')).toBeNull()
-    await userEvent.click(screen.getByRole('button', { name: 'Finder' }))
+    expect(getMenuNames()).toEqual(['System', 'Finder'])
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Finder' }))
     expect(await screen.findByRole('menuitem', { name: 'View' })).toBeTruthy()
   })
 
@@ -70,7 +73,7 @@ describe('MenuBarAppName', () => {
     setViewportWidth(1280)
     useWindowManager.setState({ focusedWindowId: null, windows: new Map() })
     renderMenuBar()
-    expect(screen.getByRole('button', { name: 'Finder' })).toBeTruthy()
+    expect(screen.getByRole('menuitem', { name: 'Finder' })).toBeTruthy()
     await userEvent.click(screen.getByRole('menuitem', { name: 'File' }))
     await userEvent.click(await screen.findByRole('menuitem', { name: 'New Finder Window' }))
     expect(useWindowManager.getState().windows.size).toBe(1)
@@ -97,14 +100,36 @@ describe('MenuBarAppName', () => {
   it('hides the app, which leaves the desktop in front, and shows it again', async () => {
     setViewportWidth(1280)
     renderMenuBar()
-    await userEvent.click(screen.getByRole('button', { name: 'Finder' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Finder' }))
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Hide Finder' }))
     expect(useWindowManager.getState().focusedWindowId).toBeNull()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Finder' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Finder' }))
     // Finder draws the desktop, so it never quits.
     expect(screen.queryByRole('menuitem', { name: 'Quit Finder' })).toBeNull()
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Show All' }))
     expect(useWindowManager.getState().focusedWindowId).not.toBeNull()
+  })
+
+  it('goes from the menu of the system to the next ones with the arrow keys', async () => {
+    setViewportWidth(1280)
+    renderMenuBar()
+    await userEvent.click(screen.getByRole('menuitem', { name: 'System' }))
+    expect(await screen.findByRole('menuitem', { name: 'Lock Screen' })).toBeTruthy()
+    await userEvent.keyboard('{ArrowRight}')
+    expect(await screen.findByRole('menuitem', { name: 'Hide Finder' })).toBeTruthy()
+  })
+
+  // With the focus left on the bar, the window in front heard none of its keys.
+  it('gives the focus back once a menu opened with the pointer closes', async () => {
+    setViewportWidth(1280)
+    renderMenuBar()
+    const field = document.body.appendChild(document.createElement('input'))
+    field.focus()
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Finder' }))
+    await screen.findByRole('menuitem', { name: 'Hide Finder' })
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(field).toHaveFocus())
+    field.remove()
   })
 })
