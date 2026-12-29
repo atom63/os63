@@ -62,6 +62,22 @@ export function DesktopContextMenu({ children }: DesktopContextMenuProps) {
 
   const currentTheme = theme?.theme
 
+  const wallpapers = wallpaperConfig?.options ?? []
+  const ungroupedWallpapers = [
+    ...wallpapers.filter(({ group }) => !group),
+    { id: 'none', name: 'None' },
+  ]
+  const wallpaperGroups = [...new Set(wallpapers.flatMap(({ group }) => group ?? []))]
+  const renderWallpaper = ({ id, name }: { id: string; name: string }) => (
+    <ContextMenuCheckboxItem
+      checked={wallpaperConfig?.current === id}
+      key={id}
+      onCheckedChange={() => wallpaperConfig?.set(id)}
+    >
+      <span>{name}</span>
+    </ContextMenuCheckboxItem>
+  )
+
   return (
     <>
       <ContextMenu>
@@ -88,17 +104,20 @@ export function DesktopContextMenu({ children }: DesktopContextMenuProps) {
                   <span>Change Wallpaper</span>
                 </ContextMenuSubTrigger>
                 <ContextMenuSubContent className="w-48">
-                  {[...wallpaperConfig.options, { id: 'none', name: 'None' }].map(
-                    ({ id, name }) => (
-                      <ContextMenuCheckboxItem
-                        checked={wallpaperConfig.current === id}
-                        key={id}
-                        onCheckedChange={() => wallpaperConfig.set(id)}
-                      >
-                        <span>{name}</span>
-                      </ContextMenuCheckboxItem>
-                    )
-                  )}
+                  {ungroupedWallpapers.map(renderWallpaper)}
+                  {wallpaperGroups.length > 0 && <ContextMenuSeparator />}
+                  {wallpaperGroups.map(group => (
+                    <ContextMenuSub key={group}>
+                      <ContextMenuSubTrigger>
+                        <span>{group}</span>
+                      </ContextMenuSubTrigger>
+                      <ContextMenuSubContent className="w-48">
+                        {wallpaperConfig.options
+                          .filter(option => option.group === group)
+                          .map(renderWallpaper)}
+                      </ContextMenuSubContent>
+                    </ContextMenuSub>
+                  ))}
                 </ContextMenuSubContent>
               </ContextMenuSub>
             </>
