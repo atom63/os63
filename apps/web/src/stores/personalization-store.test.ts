@@ -354,6 +354,12 @@ describe('personalization OS themes', () => {
       uiTheme: 'modern',
       windowsLook: 'modern',
     })
+    // The macOS look used to be a pick on the Windows system.
+    expect(migrate?.({ ...stored, uiTheme: 'macos' }, 13)).toMatchObject({ uiTheme: 'windows' })
+    expect(migrate?.({ ...stored, primary: 'red', uiTheme: 'macos' }, 13)).toMatchObject({
+      primary: 'red',
+      uiTheme: 'windows',
+    })
     expect(migrate?.({ ...stored, uiTheme: 'retro' }, 13)).toMatchObject({ uiTheme: 'retro' })
     expect(migrate?.({ ...stored, osSystem: 'macos' }, 13)).toMatchObject({ uiTheme: 'modern' })
     expect(migrate?.({ ...stored }, 14)).toMatchObject({ uiTheme: 'modern' })
@@ -366,7 +372,6 @@ describe('personalization OS themes', () => {
     store.setUITheme('modern')
     store.setOSSystem('macos')
     expect(usePersonalizationStore.getState().uiTheme).toBe('macos')
-    store.setUITheme('windows')
     store.setOSSystem('windows')
     expect(usePersonalizationStore.getState().uiTheme).toBe('modern')
     store.setOSSystem('macos')

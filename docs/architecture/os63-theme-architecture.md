@@ -19,7 +19,8 @@ tint remain personalization settings owned by the host app.
    differences.
 
 Each system opens on a look of its own (`macos` or `windows`), and the store keeps the everyday look someone chose
-for each (`macLook`, `windowsLook`). The other themes stay with either system.
+for each (`macLook`, `windowsLook`). The other themes stay with either system. Settings offers a system its own look and
+the shared themes, never the other system's look.
 
 ## Document Attributes
 

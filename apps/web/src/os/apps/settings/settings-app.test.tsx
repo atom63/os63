@@ -206,6 +206,31 @@ describe('Settings', () => {
     })
   })
 
+  it("offers the current system's own look, and never the other one's", async () => {
+    useRequestedSection.setState({ section: 'atom63' })
+    await open(800)
+    const getTrigger = () => find('[data-slot="select-trigger"]')
+    const getThemes = async () => {
+      await press(getTrigger())
+      const names = [...document.querySelectorAll('[role="option"]')].map(
+        option => option.textContent
+      )
+      act(() => {
+        document.activeElement?.dispatchEvent(
+          new KeyboardEvent('keydown', { bubbles: true, key: 'Escape' })
+        )
+      })
+      await settle()
+      return names
+    }
+    expect(getTrigger().textContent).toContain('macOS')
+    expect(await getThemes()).toEqual(['macOS', 'Modern', 'Aqua', 'Retro', 'Terminal'])
+    act(() => usePersonalizationStore.getState().setOSSystem('windows'))
+    await settle()
+    expect(getTrigger().textContent).toContain('Windows')
+    expect(await getThemes()).toEqual(['Windows', 'Modern', 'Aqua', 'Retro', 'Terminal'])
+  })
+
   it('brings back what a reset took', async () => {
     await open(700)
     act(() => usePersonalizationStore.getState().setRadiusScale('round'))

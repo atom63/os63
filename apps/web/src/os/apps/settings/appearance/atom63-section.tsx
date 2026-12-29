@@ -2,15 +2,10 @@ import { usePersonalizationStore } from '@/stores/personalization-store'
 import { Button, DestinationLink } from '@atom63/ui-react'
 import { AppearancePanel, type AppearanceSectionId } from '@atom63/ui-react/theme'
 import { SettingsGroup, SettingsRow } from '../settings-group'
+import { ThemeRow } from './theme-row'
 import { usePersonalizationController } from './use-personalization-controller'
 
-const SECTIONS: readonly AppearanceSectionId[] = [
-  'theme',
-  'surface',
-  'surfaceTint',
-  'radius',
-  'font',
-]
+const SECTIONS: readonly AppearanceSectionId[] = ['surface', 'surfaceTint', 'radius', 'font']
 
 /** What the design system under the desktop can become. */
 export function Atom63Section() {
@@ -29,6 +24,9 @@ export function Atom63Section() {
       {/* First, on a panel of its own: it changes the desktop around the page, and the theme with it. */}
       <div className="gap-group flex flex-col">
         <AppearancePanel controller={controller} sections={['os']} />
+        <SettingsGroup>
+          <ThemeRow controller={controller} />
+        </SettingsGroup>
         <AppearancePanel controller={controller} sections={SECTIONS} />
       </div>
       <SettingsGroup>

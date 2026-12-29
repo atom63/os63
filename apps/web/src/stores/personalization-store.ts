@@ -306,10 +306,7 @@ export const usePersonalizationStore = create<PersonalizationStore>()(
             change(state => {
               applyThemeDefaults(state, uiTheme)
               state.uiTheme = uiTheme
-              // The other system's look can be tried on, but is not what this system comes back to.
-              if (uiTheme === state.osSystem || uiTheme === 'modern') {
-                state[LOOK_OF[state.osSystem]] = uiTheme
-              }
+              if (isPlainTheme(uiTheme)) state[LOOK_OF[state.osSystem]] = uiTheme
             }),
           reset: () => change(state => void Object.assign(state, defaultSettings)),
 
@@ -423,7 +420,10 @@ export const usePersonalizationStore = create<PersonalizationStore>()(
           delete state.iconTheme
         }
         // v14: the Windows system has a look of its own too. Someone who changed how Modern looks
-        // there keeps it.
+        // there keeps it. The macOS look goes with the macOS system only, so it gives way too.
+        if (version < 14 && state.osSystem === 'windows' && state.uiTheme === 'macos') {
+          state.uiTheme = 'windows'
+        }
         if (version < 14 && state.uiTheme === 'modern' && state.osSystem === 'windows') {
           if (hasDefaultLook(state)) state.uiTheme = 'windows'
           else state.windowsLook = 'modern'
