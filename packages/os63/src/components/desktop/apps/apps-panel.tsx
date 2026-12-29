@@ -1,4 +1,4 @@
-import { Card, CommandSearchField } from '@atom63/ui-react'
+import { Card, CommandSearchField, ScrollArea } from '@atom63/ui-react'
 import { motion, useIsPresent, useReducedMotion } from 'motion/react'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useIsMobile } from '../../../core/hooks/use-mobile'
@@ -145,13 +145,20 @@ function Apps({ apps, onClose, onLaunchApp }: PanelProps) {
             (first ? `${found.length} found. Enter opens ${first.name}.` : 'No apps found')}
         </p>
         {found.length > 0 ? (
-          <ul className="grid min-h-0 grid-cols-4 gap-1 overflow-y-auto p-3 sm:p-4" ref={gridRef}>
-            {found.map(app => (
-              <li className="min-w-0" key={app.id}>
-                <AppTile app={app} isChosen={app === first} onLaunch={launch} variant="apps" />
-              </li>
-            ))}
-          </ul>
+          <ScrollArea
+            className="flex flex-col"
+            orientation="vertical"
+            scrollFade="vertical"
+            showScrollbarOnHover
+          >
+            <ul className="grid grid-cols-4 gap-1 p-3 sm:p-4" ref={gridRef}>
+              {found.map(app => (
+                <li className="min-w-0" key={app.id}>
+                  <AppTile app={app} isChosen={app === first} onLaunch={launch} variant="apps" />
+                </li>
+              ))}
+            </ul>
+          </ScrollArea>
         ) : (
           <p
             aria-hidden

@@ -1,3 +1,4 @@
+import { useWindowManager } from '@atom63/os63/windowing/components'
 import type { SerializableLaunchProps } from '@atom63/os63/windowing/types'
 import { resolveAppId, type AppId } from './apps.metadata'
 
@@ -66,24 +67,6 @@ function getRouteLaunchProps(
   appId: AppId,
   params: URLSearchParams
 ): SerializableLaunchProps | null {
-  if (appId === 'mdx-viewer') {
-    const markdownUrl = getStringParam(params, 'markdownUrl')
-    if (!markdownUrl) {
-      return null
-    }
-
-    const title = getStringParam(params, 'title')
-    const contentType = getStringParam(params, 'contentType')
-    const contentSlug = getStringParam(params, 'contentSlug')
-
-    return {
-      markdownUrl,
-      ...(title ? { title } : {}),
-      ...(contentType ? { contentType } : {}),
-      ...(contentSlug ? { contentSlug } : {}),
-    }
-  }
-
   if (appId === 'slides') {
     const slug = getStringParam(params, 'slug') ?? getStringParam(params, 'deck')
     if (!slug) {
@@ -102,6 +85,12 @@ function getRouteLaunchProps(
     if (src) {
       const pdfTitle = getStringParam(params, 'title')
       return pdfTitle ? { src, title: pdfTitle } : { src }
+    }
+
+    const markdownUrl = getStringParam(params, 'markdownUrl')
+    if (markdownUrl) {
+      const textTitle = getStringParam(params, 'title')
+      return textTitle ? { markdownUrl, title: textTitle } : { markdownUrl }
     }
 
     const images = [...params.getAll('images'), ...params.getAll('image')].filter(
@@ -142,12 +131,10 @@ function resolveDocsRouteLaunch(
   }
 
   return {
-    appId: 'mdx-viewer',
+    appId: 'preview',
     props: {
       markdownUrl: `/finder/documents/${slug}.md`,
       title: getStringParam(params, 'title') ?? formatSlugTitle(slug),
-      contentType: 'docs',
-      contentSlug: slug,
     },
   }
 }
@@ -177,4 +164,23 @@ export function resolveAppRouteLaunch(
 
   const props = getRouteLaunchProps(appId, params)
   return props ? { appId, props } : null
+}
+
+/**
+ * Opens what a link asks for. A window that already shows it comes to the front; one of the same app
+ * with another file in it stays as it is.
+ */
+export function openRouteLaunch({ appId, props }: AppRouteLaunchRequest): void {
+  const { focusWindow, launchApp, windows } = useWindowManager.getState()
+  const shown = [...windows.values()].find(window => {
+    const current = (window.metadata.appProps ?? {}) as Record<string, unknown>
+    return (
+      window.appId === appId &&
+      Object.entries(props).every(
+        ([key, value]) => JSON.stringify(current[key]) === JSON.stringify(value)
+      )
+    )
+  })
+  if (shown) focusWindow(shown.id)
+  else launchApp(appId, props)
 }

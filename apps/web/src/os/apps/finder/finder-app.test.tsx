@@ -127,6 +127,9 @@ describe('Finder', () => {
     await mouse('Pictures', 'dblclick')
     await mouse('Daybreak Light', 'mousedown')
     await press(file('Daybreak Light'), ' ')
+    // It is a window, with the window's corner and title bar.
+    expect(getPanel()?.getAttribute('data-slot')).toBe('quick-look')
+    expect(getPanel()?.classList.contains('a63-Window')).toBe(true)
     expect(getPanel()?.textContent).toContain('Daybreak Light.webp')
 
     await press(document.activeElement, 'ArrowRight')

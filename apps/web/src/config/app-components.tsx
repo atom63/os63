@@ -104,11 +104,6 @@ export const appComponents = {
       default: module.NotesApp as AppComponent,
     }))
   ),
-  'mdx-viewer': createLazyAppComponent('mdx-viewer', 'Markdown Viewer', () =>
-    import('@/os/apps/markdown-viewer').then(module => ({
-      default: module.MarkdownViewerApp as AppComponent,
-    }))
-  ),
   preview: createLazyAppComponent('preview', 'Preview', () =>
     import('@/os/apps/preview').then(module => ({
       default: module.PreviewApp as AppComponent,

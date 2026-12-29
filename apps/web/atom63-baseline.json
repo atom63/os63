@@ -1,6 +1,5 @@
 {
   "no-component-override": {
-    "src/os/apps/markdown-viewer/markdown-viewer-app.tsx": 4,
     "src/os/apps/slides/slides-app.tsx": 8,
     "src/os/components/mdx-source/mdx-source-panel.tsx": 1
   },

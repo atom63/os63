@@ -10,7 +10,6 @@ const APP_ICONS = {
   document: 'appDocument',
   finder: 'appFinder',
   halftone: 'appGallery',
-  markdown: 'appMdxViewer',
   gallery: 'appGallery',
   notes: 'appNotes',
   slides: 'appSlides',
@@ -32,23 +31,13 @@ function getPathBasename(path: string): string {
   return cleanPath.split('/').filter(Boolean).at(-1) ?? cleanPath
 }
 
-function getMarkdownTitle(props: Record<string, unknown>): string | undefined {
-  const title = getStringProp(props, 'title')
-  if (title) {
-    return title
-  }
-
-  const markdownUrl = getStringProp(props, 'markdownUrl')
-  return markdownUrl ? getPathBasename(markdownUrl) : undefined
-}
-
 function getPreviewTitle(props: Record<string, unknown>): string | undefined {
   const title = getStringProp(props, 'title')
   if (title) {
     return title
   }
 
-  const src = getStringProp(props, 'src')
+  const src = getStringProp(props, 'src') ?? getStringProp(props, 'markdownUrl')
   if (src) {
     return getPathBasename(src)
   }
@@ -72,24 +61,6 @@ function getPreviewThumbnail(props: Record<string, unknown>): string | undefined
   return typeof firstImage === 'string' ? firstImage : undefined
 }
 
-function getMarkdownLaunchProps(props: Record<string, unknown>): SerializableLaunchProps | null {
-  const markdownUrl = getStringProp(props, 'markdownUrl')
-  if (!markdownUrl) {
-    return null
-  }
-
-  const title = getStringProp(props, 'title')
-  const contentType = getStringProp(props, 'contentType')
-  const contentSlug = getStringProp(props, 'contentSlug')
-
-  return {
-    markdownUrl,
-    ...(title ? { title } : {}),
-    ...(contentType ? { contentType } : {}),
-    ...(contentSlug ? { contentSlug } : {}),
-  }
-}
-
 function getSlidesLaunchProps(props: Record<string, unknown>): SerializableLaunchProps | null {
   const slug = getStringProp(props, 'slug')
   if (!slug) {
@@ -108,6 +79,12 @@ function getPreviewLaunchProps(props: Record<string, unknown>): SerializableLaun
   if (src) {
     const title = getStringProp(props, 'title')
     return title ? { src, title } : { src }
+  }
+
+  const markdownUrl = getStringProp(props, 'markdownUrl')
+  if (markdownUrl) {
+    const title = getStringProp(props, 'title')
+    return title ? { markdownUrl, title } : { markdownUrl }
   }
 
   const images = props.images
@@ -222,7 +199,7 @@ export const appMetadata = [
     id: 'preview',
     name: 'Preview',
     icon: APP_ICONS.gallery,
-    description: 'View pictures and PDFs',
+    description: 'View pictures, PDFs and text',
     isPlaceRemembered: false,
     // The page and the zoom are still there after a trip to the Dock.
     mountPolicy: 'preserve-minimized',
@@ -235,7 +212,10 @@ export const appMetadata = [
     },
     preview: {
       getTitle: getPreviewTitle,
-      getSubtitle: props => (getStringProp(props, 'src') ? 'PDF document' : 'Picture'),
+      getSubtitle: props => {
+        if (getStringProp(props, 'src')) return 'PDF document'
+        return getStringProp(props, 'markdownUrl') ? 'Markdown document' : 'Picture'
+      },
       getThumbnail: getPreviewThumbnail,
     },
     isSingleton: false,
@@ -264,29 +244,6 @@ export const appMetadata = [
     session: restoreEmptySession,
     isSingleton: true,
     isPinned: true,
-  },
-  {
-    id: 'mdx-viewer',
-    name: 'Markdown Viewer',
-    icon: APP_ICONS.markdown,
-    description: 'View markdown files',
-    category: 'system',
-    defaultSize: { width: 700, height: 800 },
-    minSize: { width: 400, height: 300 },
-    session: {
-      restore: true,
-      getLaunchProps: getMarkdownLaunchProps,
-    },
-    preview: {
-      getTitle: getMarkdownTitle,
-      getSubtitle: props => {
-        const contentType = getStringProp(props, 'contentType')
-        return contentType ? `${contentType} markdown` : 'Markdown document'
-      },
-    },
-    isSingleton: false,
-    isHelper: true,
-    isPinned: false,
   },
 ] as const satisfies AppMetadata[]
 
@@ -319,7 +276,10 @@ const appIdSet = new Set<string>(appIds)
 const appMetadataById = new Map<AppId, AppMetadata>(appMetadata.map(app => [app.id, app]))
 
 /** Apps another one took over, for the links people kept. */
-const legacyAppIdAliases = { document: 'preview' } as const satisfies Record<string, AppId>
+const legacyAppIdAliases = {
+  document: 'preview',
+  'mdx-viewer': 'preview',
+} as const satisfies Record<string, AppId>
 
 export function isAppId(appId: string): appId is AppId {
   return appIdSet.has(appId)

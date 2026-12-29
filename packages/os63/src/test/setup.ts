@@ -13,3 +13,6 @@ if (typeof globalThis.ResizeObserver === 'undefined') {
     disconnect() {}
   }
 }
+
+// jsdom has no Web Animations, and a ScrollArea asks for them in a timer.
+Element.prototype.getAnimations ??= () => []

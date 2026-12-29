@@ -1,5 +1,5 @@
 import { ShellOrchestrator } from '@/components/shell-orchestrator'
-import type { AppRouteLaunchRequest } from '@/config/app-route-launch'
+import { type AppRouteLaunchRequest, openRouteLaunch } from '@/config/app-route-launch'
 import { apps } from '@/config/apps'
 import { defaultDesktopItems } from '@/config/desktop-defaults'
 import { widgets } from '@/config/widgets'
@@ -52,21 +52,7 @@ function RouteLaunchEffect({ request }: { request: AppRouteLaunchRequest }) {
   const hasRegisteredApp = useWindowManager(state => state.apps.has(request.appId))
 
   useEffect(() => {
-    if (!hasRegisteredApp) {
-      return
-    }
-
-    const windowManager = useWindowManager.getState()
-    const existingWindow = Array.from(windowManager.windows.values()).find(
-      window => window.appId === request.appId
-    )
-
-    if (existingWindow) {
-      windowManager.focusWindow(existingWindow.id)
-      return
-    }
-
-    windowManager.launchApp(request.appId, request.props)
+    if (hasRegisteredApp) openRouteLaunch(request)
   }, [hasRegisteredApp, request])
 
   return null

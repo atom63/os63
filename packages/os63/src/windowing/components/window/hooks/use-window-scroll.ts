@@ -18,9 +18,9 @@ import { useWindowScrollStore } from '../stores/window-scroll-store'
  *   const scrollRef = useWindowScroll(windowId, isFocused)
  *
  *   return (
- *     <div ref={scrollRef} className="flex-1 overflow-auto">
+ *     <WindowScrollArea viewportRef={scrollRef}>
  *       <Content />
- *     </div>
+ *     </WindowScrollArea>
  *   )
  * }
  * ```

@@ -1,5 +1,7 @@
+import { getAppMetadata } from './apps.metadata'
+import { useWindowManager } from '@atom63/os63/windowing/components'
 import { describe, expect, it } from 'vitest'
-import { resolveAppRouteLaunch } from './app-route-launch'
+import { openRouteLaunch, resolveAppRouteLaunch } from './app-route-launch'
 
 describe('OS63 app route launch resolver', () => {
   it('resolves direct app paths through the app registry', () => {
@@ -38,7 +40,7 @@ describe('OS63 app route launch resolver', () => {
     expect(resolveAppRouteLaunch('/document', '?title=Missing')).toBeNull()
   })
 
-  it('resolves markdown viewer launch props from known params', () => {
+  it('opens a link to the old Markdown viewer in Preview', () => {
     expect(
       resolveAppRouteLaunch('/mdx-viewer', {
         markdownUrl: '/content/work/case-study.mdx',
@@ -48,12 +50,10 @@ describe('OS63 app route launch resolver', () => {
         ignored: 'nope',
       })
     ).toEqual({
-      appId: 'mdx-viewer',
+      appId: 'preview',
       props: {
         markdownUrl: '/content/work/case-study.mdx',
         title: 'Case Study',
-        contentType: 'work',
-        contentSlug: 'case-study',
       },
     })
   })
@@ -84,14 +84,12 @@ describe('OS63 app route launch resolver', () => {
     })
   })
 
-  it('resolves docs aliases to markdown viewer launch props', () => {
+  it('opens a document by its short address', () => {
     expect(resolveAppRouteLaunch('/docs/hello-world')).toEqual({
-      appId: 'mdx-viewer',
+      appId: 'preview',
       props: {
         markdownUrl: '/finder/documents/hello-world.md',
         title: 'Hello World',
-        contentType: 'docs',
-        contentSlug: 'hello-world',
       },
     })
   })
@@ -116,5 +114,22 @@ describe('OS63 app route launch resolver', () => {
       appId: 'slides',
       props: { slug: 'team-review' },
     })
+  })
+})
+
+describe('openRouteLaunch', () => {
+  // Any open window of the app used to take the link, so its file never opened.
+  it('opens a file beside another one, and only once', () => {
+    const { launchApp, registerApp } = useWindowManager.getState()
+    registerApp({ ...getAppMetadata('preview'), component: () => null } as never)
+    launchApp('preview', { images: ['/a.webp'], initialIndex: 0, title: 'A' })
+    const request = resolveAppRouteLaunch('/docs/hello-world')
+    if (!request) throw new Error('No request')
+    openRouteLaunch(request)
+    openRouteLaunch(request)
+    const files = [...useWindowManager.getState().windows.values()].map(
+      window => (window.metadata.appProps as Record<string, unknown>).markdownUrl
+    )
+    expect(files).toEqual([undefined, '/finder/documents/hello-world.md'])
   })
 })

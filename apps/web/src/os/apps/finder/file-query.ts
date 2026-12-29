@@ -25,6 +25,7 @@ export function getFileKind(item: FileSystemItem): string {
   if (item.appId) return item.type === 'presentation' ? 'Presentation' : 'Application'
   const extension = /\.([a-z\d]+)$/i.exec(item.name)?.[1]?.toUpperCase()
   if (item.type === 'pdf') return 'PDF document'
+  if (item.type === 'markdown') return 'Markdown document'
   if (item.type === 'unknown') return extension ? `${extension} file` : 'Document'
   return extension ? `${extension} ${item.type}` : item.type[0].toUpperCase() + item.type.slice(1)
 }

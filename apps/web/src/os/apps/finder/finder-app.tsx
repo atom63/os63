@@ -696,14 +696,22 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
             <aside
               aria-label="Preview"
               className={cn(
-                'bg-background flex flex-col overflow-y-auto',
+                'bg-background flex flex-col',
                 // A narrow window has room for the files or the preview, not both.
                 isOverlay
                   ? 'absolute inset-0 z-10'
                   : 'w-60 shrink-0 border-s [border-color:var(--a63-border-subtle)]'
               )}
             >
-              <FilePreviewPane items={selectedItems} />
+              <WindowScrollArea
+                orientation="vertical"
+                scrollbarGutter={false}
+                viewportClassName="flex flex-col *:shrink-0 *:grow"
+              >
+                <div className="flex min-h-full flex-col *:grow">
+                  <FilePreviewPane items={selectedItems} />
+                </div>
+              </WindowScrollArea>
             </aside>
           )}
         </div>

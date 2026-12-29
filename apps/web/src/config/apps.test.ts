@@ -12,7 +12,7 @@ describe('apps on the desktop', () => {
 
   it('keeps the helpers other parts open, but never pins them', () => {
     const helpers = apps.filter(app => app.isHelper)
-    expect(helpers.map(app => app.id)).toEqual(['about-system', 'mdx-viewer'])
+    expect(helpers.map(app => app.id)).toEqual(['about-system'])
     expect(helpers.some(app => app.isPinned)).toBe(false)
   })
 

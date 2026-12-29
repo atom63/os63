@@ -6,6 +6,7 @@ import { Button } from '@atom63/ui-react'
 import { lazy, Suspense } from 'react'
 import { getFileName } from './file-name'
 import { PicturePreview } from './picture-preview'
+import { TextPreview } from './text-preview'
 
 // The PDF reader is large, so it waits for a PDF.
 const PdfPreview = lazy(() => import('./pdf-preview'))
@@ -15,6 +16,8 @@ interface PreviewAppProps extends AppProps {
   images?: readonly string[]
   /** The picture to start with. */
   initialIndex?: number
+  /** A Markdown file. */
+  markdownUrl?: string
   /** A PDF. */
   src?: string
   title?: string
@@ -23,6 +26,7 @@ interface PreviewAppProps extends AppProps {
 export function PreviewApp({
   images = [],
   initialIndex = 0,
+  markdownUrl,
   src,
   title,
   windowId,
@@ -32,6 +36,15 @@ export function PreviewApp({
       <Suspense>
         <PdfPreview key={src} src={src} title={title ?? getFileName(src)} windowId={windowId} />
       </Suspense>
+    )
+  }
+  if (markdownUrl) {
+    return (
+      <TextPreview
+        title={title ?? getFileName(markdownUrl)}
+        url={markdownUrl}
+        windowId={windowId}
+      />
     )
   }
   if (images.length === 0) return <NoFile windowId={windowId} />

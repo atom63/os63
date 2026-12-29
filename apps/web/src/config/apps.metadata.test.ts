@@ -106,8 +106,8 @@ describe('OS63 app registry metadata', () => {
     ).toBe('/wallpaper/horizon.webp')
     expect(
       getAppMetadata('mdx-viewer')?.preview?.getSubtitle?.({
-        contentType: 'work',
+        markdownUrl: '/finder/documents/hello-world.md',
       })
-    ).toBe('work markdown')
+    ).toBe('Markdown document')
   })
 })

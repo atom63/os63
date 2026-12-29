@@ -276,8 +276,8 @@ function getDocumentKind(
   appId: string,
   props: Record<string, unknown>
 ): RecentDocumentKind | undefined {
-  if (appId === 'mdx-viewer') return 'markdown'
   if (appId !== 'preview') return undefined
+  if (typeof props.markdownUrl === 'string') return 'markdown'
   return typeof props.src === 'string' ? 'document' : 'image'
 }
 
@@ -319,7 +319,7 @@ function getPrimaryDocumentUrl(appId: string, props: Record<string, unknown>): s
     }
   }
 
-  if (appId === 'mdx-viewer' && typeof props.markdownUrl === 'string') {
+  if (appId === 'preview' && typeof props.markdownUrl === 'string') {
     return props.markdownUrl
   }
 
@@ -861,14 +861,6 @@ export const useWindowManager: UseBoundStore<StoreApi<WindowManagerStore>> =
 
           const windowProps = window.metadata.appProps as Record<string, unknown> | undefined
           if (!windowProps) return false
-
-          // For MDX: same contentType and contentSlug = same window
-          if (appId === 'mdx-viewer') {
-            return (
-              windowProps.contentType === props.contentType &&
-              windowProps.contentSlug === props.contentSlug
-            )
-          }
 
           // For Preview: same file = same window
           if (appId === 'preview') {

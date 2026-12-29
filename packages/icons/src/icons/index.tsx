@@ -413,7 +413,6 @@ const iconMap = {
   appGallery: phosphor('image-square-duotone'),
   appInfo: phosphor('info-duotone'),
   appLibrary: phosphor('books-duotone'),
-  appMdxViewer: phosphor('file-md-duotone'),
   appMusic: phosphor('music-notes-duotone'),
   appNotes: phosphor('note-pencil-duotone'),
   appPaint: phosphor('palette-duotone'),

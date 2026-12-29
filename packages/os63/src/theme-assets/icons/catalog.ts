@@ -6,7 +6,6 @@ export const APP_ICON_ASSETS: Partial<Record<string, IconAsset>> = {
   apps: { appId: 'apps', src: 'gallery', platform: 'macos' },
   calculator: { appId: 'calculator', src: 'calculator', platform: 'macos' },
   document: { appId: 'document', src: 'document', platform: 'macos' },
-  'mdx-viewer': { appId: 'mdx-viewer', src: 'document', platform: 'macos' },
   finder: { appId: 'finder', src: 'finder', platform: 'macos' },
   gallery: { appId: 'gallery', src: 'gallery', platform: 'macos' },
   halftone: { appId: 'halftone', src: 'halftone', platform: 'macos' },
