@@ -185,7 +185,7 @@ function Column({
                   onSelect={() => handleSelect(new Set([item.id]))}
                 >
                   <ListItem
-                    className="shrink-0 gap-2 px-2 py-1"
+                    className="shrink-0 gap-2 px-2 py-1 in-data-window-phone:px-3"
                     isQuiet={!isActive}
                     isRenaming={renamingId === item.id}
                     isSelected={isSelected}

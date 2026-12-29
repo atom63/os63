@@ -48,7 +48,7 @@ export function NoteList({ emptyText, notes, onOpen, onSelect, selectedId }: Not
 
   if (notes.length === 0) {
     return (
-      <p className="text-muted-foreground flex flex-1 items-center justify-center p-6 text-center text-sm">
+      <p className="text-muted-foreground flex flex-1 items-center justify-center p-6 text-center text-sm in-data-window-phone:pb-(--os63-window-end)">
         {emptyText}
       </p>
     )
@@ -67,7 +67,7 @@ export function NoteList({ emptyText, notes, onOpen, onSelect, selectedId }: Not
       >
         {groupByDate(notes, now).map(group => (
           <div aria-label={group.label} key={group.label} role="group">
-            <div aria-hidden className="px-2.5 pt-3 pb-1 text-xs font-semibold">
+            <div aria-hidden className="px-2 pt-3 pb-1 text-xs font-semibold">
               {group.label}
             </div>
             {group.notes.map(note => {
@@ -78,7 +78,7 @@ export function NoteList({ emptyText, notes, onOpen, onSelect, selectedId }: Not
                 <div
                   aria-selected={isSelected}
                   className={cn(
-                    'cursor-default rounded-md px-2.5 py-2',
+                    'cursor-default rounded-md px-2 py-2',
                     isSelected && 'bg-accent text-accent-foreground'
                   )}
                   id={getRowId(note.id)}
