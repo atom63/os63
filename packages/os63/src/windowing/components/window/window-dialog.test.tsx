@@ -88,7 +88,10 @@ describe('WindowDialog', () => {
     onOpenChangeSpy.mockClear()
     await user.keyboard('{Escape}')
 
-    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    // Base UI keeps the popup for its exit, at least one frame.
+    await waitFor(() => {
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    })
     expect(onOpenChangeSpy).toHaveBeenCalledTimes(1)
     expect(onOpenChangeSpy).toHaveBeenCalledWith(false)
     expect(onConfirm).toHaveBeenCalledTimes(0)
@@ -104,7 +107,10 @@ describe('WindowDialog', () => {
     await user.click(screen.getByRole('button', { name: 'Open' }))
     await user.click(await screen.findByRole('button', { name: 'Confirm' }))
 
-    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    // Base UI keeps the popup for its exit, at least one frame.
+    await waitFor(() => {
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    })
     expect(onConfirm).toHaveBeenCalledTimes(1)
     await waitFor(() => {
       expect(screen.getByRole('textbox', { name: 'Composer' })).toHaveFocus()
@@ -129,7 +135,10 @@ describe('WindowDialog', () => {
     })
     await user.keyboard('{Escape}')
 
-    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    // Base UI keeps the popup for its exit, at least one frame.
+    await waitFor(() => {
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    })
     expect(onConfirm).toHaveBeenCalledTimes(1)
     await waitFor(() => {
       expect(trigger).toHaveFocus()
