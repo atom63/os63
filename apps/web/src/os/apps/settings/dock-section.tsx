@@ -39,7 +39,7 @@ function DockSlider({ ends, label, onChange, range, value }: DockSliderProps) {
       <div className="flex w-56 max-w-full flex-col">
         <Slider
           aria-label={label}
-          aria-valuetext={value === range.min ? start : `${value} px`}
+          getThumbAriaValueText={() => (value === range.min ? start : `${value} px`)}
           max={range.max}
           min={range.min}
           onValueChange={next => onChange(toNumber(next))}

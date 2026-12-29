@@ -1,6 +1,7 @@
 import { usePersonalizationStore } from '@/stores/personalization-store'
 import { useLocationStore } from '@/stores/location-store'
 import { ThemeProvider } from '@/contexts/theme-context'
+import { changeDockSettings, DOCK_MAGNIFICATION_RANGE } from '@atom63/os63'
 import { useWindowManager, WindowContent } from '@atom63/os63/windowing/components'
 import { UIProvider } from '@atom63/ui-react'
 import { listAppCommands } from '@atom63/ui-react/desktop'
@@ -181,6 +182,73 @@ describe('Settings', () => {
     act(() => useRequestedSection.setState({ section: 'about' }))
     await settle()
     expect(getText()).not.toContain('Magnification')
+  })
+
+  it('switches the desktop to Windows and back from the Atom63 page', async () => {
+    usePersonalizationStore.getState().reset()
+    useRequestedSection.setState({ section: 'atom63' })
+    await open(800)
+    const pick = async (name: string) => {
+      const option = [...document.querySelectorAll<HTMLElement>('[role="radio"], button')].find(
+        element => element.textContent.trim() === name
+      )
+      act(() => option?.click())
+      await settle()
+    }
+    await pick('Windows')
+    expect(usePersonalizationStore.getState()).toMatchObject({
+      osSystem: 'windows',
+      uiTheme: 'windows',
+    })
+    await pick('macOS')
+    expect(usePersonalizationStore.getState()).toMatchObject({
+      osSystem: 'macos',
+      uiTheme: 'macos',
+    })
+  })
+
+  it('offers the same themes on either system, and keeps the one picked when the system changes', async () => {
+    useRequestedSection.setState({ section: 'atom63' })
+    await open(800)
+    const getTrigger = () => find('[data-slot="select-trigger"]')
+    const getOptions = async () => {
+      await press(getTrigger())
+      return [...document.querySelectorAll<HTMLElement>('[role="option"]')]
+    }
+    const pick = async (name: string) => {
+      await press((await getOptions()).find(({ textContent }) => textContent === name))
+    }
+    const setSystem = async (system: 'macos' | 'windows') => {
+      act(() => usePersonalizationStore.getState().setOSSystem(system))
+      await settle()
+    }
+    expect(getTrigger().textContent).toBe('Match system')
+    await pick('Terminal')
+    await setSystem('windows')
+    expect(getTrigger().textContent).toBe('Terminal')
+    expect((await getOptions()).map(({ textContent }) => textContent)).toEqual([
+      'Match system',
+      'Modern',
+      'Aqua',
+      'Retro',
+      'Terminal',
+    ])
+    await press(getTrigger())
+    await pick('Match system')
+    expect(usePersonalizationStore.getState().uiTheme).toBe('windows')
+    await setSystem('macos')
+    expect(usePersonalizationStore.getState().uiTheme).toBe('macos')
+  })
+
+  it('says how large the Dock is, and when it does not magnify', async () => {
+    useRequestedSection.setState({ section: 'dock' })
+    await open(800)
+    act(() => changeDockSettings({ magnification: DOCK_MAGNIFICATION_RANGE.min, size: 64 }))
+    await settle()
+    const values = [...document.querySelectorAll('input[type="range"]')].map(input =>
+      input.getAttribute('aria-valuetext')
+    )
+    expect(values).toEqual(['64 px', 'Off'])
   })
 
   it('brings back what a reset took', async () => {

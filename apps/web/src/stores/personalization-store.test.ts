@@ -161,7 +161,7 @@ describe('personalization OS themes', () => {
     }
 
     expect(migrated.osSystem).toBe('windows')
-    expect(migrated.uiTheme).toBe('modern')
+    expect(migrated.uiTheme).toBe('windows')
   })
 
   it('migrates stored b1–b6 / n1–n6 ids to color names', () => {
@@ -295,7 +295,6 @@ describe('personalization OS themes', () => {
       { radiusScale: 'round' },
       { surfaceTint: 20 },
       { typographyScale: 'large' },
-      { osSystem: 'windows' },
     ]) {
       expect(theme(changed)).toBe('modern')
     }
@@ -321,30 +320,35 @@ describe('personalization OS themes', () => {
     })
   })
 
-  it('draws the macOS look on the macOS system only, and leaves other themes alone', () => {
+  it("changes a system's own look with the system, and leaves every other theme alone", () => {
     const store = usePersonalizationStore.getState()
     store.reset()
     store.setOSSystem('windows')
-    expect(usePersonalizationStore.getState().uiTheme).toBe('modern')
+    expect(usePersonalizationStore.getState().uiTheme).toBe('windows')
     store.setOSSystem('macos')
     expect(usePersonalizationStore.getState().uiTheme).toBe('macos')
-    store.setUITheme('retro')
-    store.setOSSystem('windows')
-    expect(usePersonalizationStore.getState().uiTheme).toBe('retro')
+    for (const theme of ['modern', 'aqua', 'retro', 'terminal'] as const) {
+      store.setUITheme(theme)
+      store.setOSSystem('windows')
+      expect(usePersonalizationStore.getState().uiTheme).toBe(theme)
+      store.setOSSystem('macos')
+      expect(usePersonalizationStore.getState().uiTheme).toBe(theme)
+    }
   })
 
-  it('gives back the look someone chose on macOS after a visit to Windows', () => {
-    const store = usePersonalizationStore.getState()
-    store.reset()
-    store.setUITheme('modern')
-    store.setOSSystem('windows')
-    store.setOSSystem('macos')
-    expect(usePersonalizationStore.getState().uiTheme).toBe('modern')
-
-    const migrated = usePersonalizationStore.persist
-      .getOptions()
-      .migrate?.({ osSystem: 'macos', primary: 'red', uiTheme: 'modern' }, 10)
-    expect(migrated).toMatchObject({ macLook: 'modern', uiTheme: 'modern' })
+  it('moves an untouched Modern on Windows to the Windows look, and keeps a changed one', () => {
+    const migrate = usePersonalizationStore.persist.getOptions().migrate
+    const stored = { macLook: 'macos', osSystem: 'windows', uiTheme: 'modern' }
+    expect(migrate?.({ ...stored }, 13)).toEqual({ osSystem: 'windows', uiTheme: 'windows' })
+    expect(migrate?.({ ...stored, primary: 'red' }, 13)).toMatchObject({ uiTheme: 'modern' })
+    // The macOS look could be picked on the Windows system.
+    expect(migrate?.({ ...stored, primary: 'red', uiTheme: 'macos' }, 13)).toMatchObject({
+      primary: 'red',
+      uiTheme: 'windows',
+    })
+    expect(migrate?.({ ...stored, uiTheme: 'retro' }, 13)).toMatchObject({ uiTheme: 'retro' })
+    expect(migrate?.({ ...stored, osSystem: 'macos' }, 13)).toMatchObject({ uiTheme: 'modern' })
+    expect(migrate?.({ ...stored }, 14)).toMatchObject({ uiTheme: 'modern' })
   })
 
   it('forgets the debug outlines, which Settings can no longer turn off', () => {

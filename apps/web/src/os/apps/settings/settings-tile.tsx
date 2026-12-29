@@ -9,7 +9,7 @@ export function SettingsTile({ className, icon }: Pick<SettingsSectionInfo, 'cla
     <span
       aria-hidden
       className={cn(
-        'flex size-5 shrink-0 items-center justify-center rounded-sm text-(--a63-on-media-foreground)',
+        'flex size-5 shrink-0 items-center justify-center rounded-[min(var(--radius-sm),var(--a63-control-radius,var(--radius-sm)))] text-(--a63-on-media-foreground)',
         className
       )}
     >

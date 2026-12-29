@@ -6,9 +6,10 @@ import { useCallback, useState } from 'react'
 import { WidgetResizePlayground, WidgetSizes } from './widget-story-helpers'
 
 const SIZES = ['small', 'medium', 'large'] as const satisfies readonly WidgetSize[]
-const THEMES = ['macos', 'modern', 'aqua', 'retro', 'terminal'] as const
+const THEMES = ['macos', 'windows', 'modern', 'aqua', 'retro', 'terminal'] as const
 const THEME_TONES = {
   macos: 'clear-night',
+  windows: 'clear-night',
   modern: 'clear-night',
   aqua: 'partly-cloudy-day',
   retro: 'rain',

@@ -105,6 +105,7 @@ export const TOKEN_TYPES: Readonly<Record<string, TokenType>> = {
   '--a63-field-shadow': 'shadow',
   '--a63-focus-ring': 'color',
   '--a63-glass-backdrop': 'blur',
+  '--a63-glass-radius': 'radius',
   '--a63-media-scrim': 'color',
   '--a63-media-stage': 'color',
   '--a63-media-surface': 'color',

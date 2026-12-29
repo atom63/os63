@@ -35,7 +35,7 @@ export const ThemeMatrix: Story = {
   tags: ['!manifest'],
   render: () => (
     <div className="bg-background text-foreground grid min-h-screen grid-cols-1 gap-6 p-6">
-      {['macos', 'modern', 'aqua', 'retro', 'terminal'].map(theme => (
+      {['macos', 'windows', 'modern', 'aqua', 'retro', 'terminal'].map(theme => (
         <section
           className="border-border grid grid-cols-1 gap-4 rounded-xl border p-4 lg:grid-cols-[360px_1fr]"
           data-a63-theme={theme}

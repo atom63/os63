@@ -39,8 +39,6 @@ interface PersonalizationSettings {
   fontFamily: FontFamily
   /** Which set of drawings the apps have */
   iconStyle: IconStyle
-  /** The everyday look on the macOS system, kept while the Windows one is in use. */
-  macLook: UITheme
   osSystem: OSSystem
   primary: PrimaryPalette
   radiusScale: RadiusScale
@@ -48,6 +46,7 @@ interface PersonalizationSettings {
   /** 0–100% blend of primary into surface neutrals */
   surfaceTint: number
   typographyScale: TypographyScale
+  /** What the desktop is drawn in. A system's own look follows the system; every other theme stays. */
   uiTheme: UITheme
   wallpaper: WallpaperId
 }
@@ -95,7 +94,6 @@ const defaultSettings: PersonalizationSettings = {
   radiusScale: 'theme',
   wallpaper: WALLPAPER_CATALOG[0]?.id ?? 'none',
   uiTheme: 'macos',
-  macLook: 'macos',
   osSystem: 'macos',
   iconStyle: 'vivid',
 }
@@ -121,7 +119,8 @@ function pickSettings(state: PersonalizationState): PersonalizationSettings {
 }
 
 /** The everyday looks. They bring no font, radius or tint of their own, so a person's choices stay between them. */
-const isPlainTheme = (uiTheme: UITheme) => uiTheme === 'macos' || uiTheme === 'modern'
+const isPlainTheme = (uiTheme: UITheme) =>
+  uiTheme === 'macos' || uiTheme === 'windows' || uiTheme === 'modern'
 
 const LOOK_KEYS = [
   'fontFamily',
@@ -287,10 +286,8 @@ export const usePersonalizationStore = create<PersonalizationStore>()(
           setOSSystem: osSystem =>
             change(state => {
               state.osSystem = osSystem
-              // The macOS look belongs to the macOS system; an expressive theme stays with either.
-              if (isPlainTheme(state.uiTheme)) {
-                state.uiTheme = osSystem === 'macos' ? state.macLook : 'modern'
-              }
+              // The theme is a choice of its own: only a system's own look goes with the system.
+              if (isOsSystemId(state.uiTheme)) state.uiTheme = osSystem
             }),
           setIconStyle: iconStyle => change(state => void (state.iconStyle = iconStyle)),
           setWallpaper: wallpaper => change(state => void (state.wallpaper = wallpaper)),
@@ -298,7 +295,6 @@ export const usePersonalizationStore = create<PersonalizationStore>()(
             change(state => {
               applyThemeDefaults(state, uiTheme)
               state.uiTheme = uiTheme
-              if (state.osSystem === 'macos' && isPlainTheme(uiTheme)) state.macLook = uiTheme
             }),
           reset: () => change(state => void Object.assign(state, defaultSettings)),
 
@@ -317,7 +313,7 @@ export const usePersonalizationStore = create<PersonalizationStore>()(
     ),
     {
       name: 'personalization-settings',
-      version: 13,
+      version: 14,
       storage: createJSONStorage(() => ({
         getItem: name => globalThis.window.localStorage.getItem(name),
         removeItem: name => globalThis.window.localStorage.removeItem(name),
@@ -399,7 +395,6 @@ export const usePersonalizationStore = create<PersonalizationStore>()(
         // Modern looks keeps it, and so does the Windows system.
         if (version < 11 && state.uiTheme === 'modern' && state.osSystem === 'macos') {
           if (hasDefaultLook(state)) state.uiTheme = 'macos'
-          else state.macLook = 'modern'
         }
         // v12: Settings has no Debug page, so nobody is left with outlines they cannot turn off.
         delete state.debugMode
@@ -410,6 +405,15 @@ export const usePersonalizationStore = create<PersonalizationStore>()(
             state.iconStyle = 'graphite'
           }
           delete state.iconTheme
+        }
+        // v14: the Windows system has a look of its own too. Someone who changed how Modern looks
+        // there keeps it. The macOS look goes with its system, so it gives way.
+        if (version < 14) {
+          const isUntouchedModern = state.uiTheme === 'modern' && hasDefaultLook(state)
+          if (state.osSystem === 'windows' && (isUntouchedModern || state.uiTheme === 'macos')) {
+            state.uiTheme = 'windows'
+          }
+          delete state.macLook
         }
         return state
       },

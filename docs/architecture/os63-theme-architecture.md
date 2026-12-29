@@ -18,18 +18,23 @@ tint remain personalization settings owned by the host app.
 5. `apps/web/src/styles/index.css` exposes Tailwind v4 variants for small CSS
    differences.
 
+System and theme are two independent axes. The system says how the desktop works (Dock or taskbar, window
+buttons, menus, shortcuts); the theme says what it is drawn in, and every theme goes with either system.
+`macos` and `windows` are the systems' own looks: Settings offers them as one choice, Match system, and the
+store changes the one for the other with the system. Any other theme stays when the system changes.
+
 ## Document Attributes
 
 ### Design system (canonical)
 
-- `data-a63-theme`: `modern`, `aqua`, `retro`, or `terminal` — material skin.
+- `data-a63-theme`: `macos`, `windows`, `modern`, `aqua`, `retro`, or `terminal` — material skin.
 - `data-a63-os`: `macos` or `windows` — chrome structure (+ allowed chrome paint).
 - Full axis list: the design system's [attribute-runtime.md](https://github.com/atom63/atom63-design-system/blob/main/docs/design-system/attribute-runtime.md).
 
 ### OS63 app bridge (still live)
 
 - `data-os63-system`: `macos` or `windows` (parallel to `data-a63-os`).
-- `data-os63-ui-theme`: `modern`, `aqua`, `retro`, or `terminal` (app-local Tailwind variants + toast skins).
+- `data-os63-ui-theme`: `macos`, `windows`, `modern`, `aqua`, `retro`, or `terminal` (app-local Tailwind variants + toast skins).
 - `data-os63-color-scheme`: `light` or `dark`.
 - `data-os63-wallpaper`: `image` or `none`.
 

@@ -17,7 +17,7 @@ describe('OS system registry', () => {
   })
 
   it('keeps cosmetic theme ids in order', () => {
-    expect(OS_THEME_IDS).toEqual(['macos', 'modern', 'aqua', 'retro', 'terminal'])
+    expect(OS_THEME_IDS).toEqual(['macos', 'windows', 'modern', 'aqua', 'retro', 'terminal'])
   })
 
   it('falls back unknown system and theme ids to the default macOS system and theme', () => {

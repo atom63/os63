@@ -131,9 +131,9 @@ export function Taskbar({
       >
         <div
           className={cn(
-            'border-border/50 bg-card/60 shadow-elevation-2 duration-fast ease-overlay pointer-events-auto box-border flex min-h-0 w-full max-w-none min-w-0 items-center gap-2 rounded-none border-x-0 border-t border-b-0 p-2 backdrop-blur-2xl backdrop-saturate-150 transition-[background,border-color,box-shadow,filter] motion-reduce:transition-none',
+            'border-border/50 bg-popover/85 shadow-elevation-2 duration-fast ease-overlay pointer-events-auto box-border flex min-h-0 w-full max-w-none min-w-0 items-center gap-2 rounded-none border-x-0 border-t border-b-0 p-2 backdrop-blur-2xl backdrop-saturate-150 transition-[background,border-color,box-shadow,filter] motion-reduce:transition-none',
             LAUNCHER_SCROLL_CLASSES,
-            isOverviewOpen && 'border-primary/25 bg-card/75 saturate-90'
+            isOverviewOpen && 'border-primary/25 bg-popover/90 saturate-90'
           )}
           data-launcher-icon-presentation={behavior.iconPresentation}
           data-launcher-variant={behavior.variant}

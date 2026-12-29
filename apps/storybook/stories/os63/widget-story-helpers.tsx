@@ -282,6 +282,7 @@ const THEME_RADIUS_SCALE = {
   modern: 'default',
   retro: 'none',
   terminal: 'none',
+  windows: 'default',
 } as const
 
 export type WidgetStoryTheme = keyof typeof THEME_RADIUS_SCALE

@@ -37,7 +37,7 @@ type AuditState = 'default' | 'loading' | 'error' | 'empty' | 'long-content' | '
  * signal. The toolbar's System global still stamps the root if it is ever needed.
  */
 const auditModes = ['dark', 'light'] as const
-const auditThemes = ['macos', 'modern', 'aqua', 'retro', 'terminal'] as const
+const auditThemes = ['macos', 'windows', 'modern', 'aqua', 'retro', 'terminal'] as const
 
 type AuditMode = (typeof auditModes)[number]
 type AuditTheme = (typeof auditThemes)[number]

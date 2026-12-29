@@ -47,7 +47,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionInfo[] = [
     icon: 'palette',
     id: 'atom63',
     keywords:
-      'design system theme modern aqua retro terminal surface tint radius font system reset',
+      'design system theme macos windows modern aqua retro terminal surface tint radius font reset',
     label: 'Atom63',
   },
   {

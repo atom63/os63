@@ -1,5 +1,5 @@
 export type OsSystemId = 'macos' | 'windows'
-export type OsThemeId = 'macos' | 'modern' | 'aqua' | 'retro' | 'terminal'
+export type OsThemeId = 'macos' | 'windows' | 'modern' | 'aqua' | 'retro' | 'terminal'
 
 export interface OsLauncherBehavior {
   clickRunningApp: 'focus-or-minimize' | 'focus-window'
@@ -130,6 +130,16 @@ export const OS_THEME_REGISTRY = {
     id: 'macos',
     name: 'macOS',
     description: "Today's macOS: glass menus, soft window shadows and quiet grey controls.",
+    defaults: {
+      fontFamily: 'theme',
+      minSurfaceTint: 0,
+      radiusScale: 'theme',
+    },
+  },
+  windows: {
+    id: 'windows',
+    name: 'Windows 11',
+    description: "Today's Windows: Mica windows, acrylic menus and thin outlined controls.",
     defaults: {
       fontFamily: 'theme',
       minSurfaceTint: 0,

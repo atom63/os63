@@ -6,9 +6,11 @@ import { chromium } from 'playwright'
 const targetUrl = process.env.OS63_URL ?? 'http://localhost:6300/'
 const LOOKS = [
   { system: 'macos', theme: 'macos' },
+  { system: 'windows', theme: 'windows' },
   { system: 'windows', theme: 'modern' },
   { system: 'macos', theme: 'aqua' },
   { system: 'macos', theme: 'terminal' },
+  { system: 'windows', theme: 'terminal' },
   { system: 'windows', theme: 'retro' },
 ]
 const SIZES = {
@@ -21,10 +23,7 @@ const ROLES = {
   window: ['window', 'quick-look'],
 }
 /** What waits for the design system. An entry that no longer happens fails, so it can't outlive its fix. */
-const WAITING = new Set([
-  // The two trays take a fixed step where the Card takes the theme's surface corner.
-  'aqua: one settings group, several corners: card 8px, swatch-token-control 14px, visual-choice-control 14px',
-])
+const WAITING = new Set([])
 
 /** Runs in the page. */
 function measure(roles) {
@@ -141,7 +140,7 @@ async function check({ system, theme }, size) {
   await page.addInitScript(
     state => {
       localStorage.setItem('theme', 'light')
-      localStorage.setItem('personalization-settings', JSON.stringify({ state, version: 13 }))
+      localStorage.setItem('personalization-settings', JSON.stringify({ state, version: 14 }))
     },
     { osSystem: system, uiTheme: theme }
   )
@@ -180,6 +179,12 @@ async function check({ system, theme }, size) {
     await tile(name).click()
     await page.locator('[data-window-frame]').filter({ visible: true }).first().waitFor()
     await look()
+    // Settings opens on Appearance; the rest of the design system's options have a page of their own.
+    if (name === 'Settings') {
+      await page.locator('[data-section]').filter({ hasText: 'Atom63' }).first().click()
+      await page.getByRole('combobox', { name: 'Theme' }).waitFor()
+      await look()
+    }
     // Quick Look belongs to the Mac.
     if (name === 'Finder' && size === 'desktop' && system === 'macos') {
       await page.locator('[data-window-frame] [role=option]').first().click()
@@ -234,5 +239,5 @@ if (problems.length > 0) {
   console.error(`Corners that drift:\n${problems.map(line => `- ${line}`).join('\n')}`)
   process.exitCode = 1
 } else {
-  console.log(`Corners agree in ${LOOKS.length} themes, on a desktop and a phone.`)
+  console.log(`Corners agree in ${LOOKS.length} looks, on a desktop and a phone.`)
 }
