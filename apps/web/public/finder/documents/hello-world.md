@@ -1,23 +1,14 @@
-# Hello World
+# Welcome to OS63
 
-Welcome to the ATOM63 desktop environment!
+OS63 is a desktop that runs in your browser. Everything on it is built with the Atom63 design system.
 
-## About This File
+## Things to try
 
-This is a sample markdown document to demonstrate the Finder app's file browsing capabilities.
+- Press **Space** on a file in Finder to look at it without opening it.
+- Press **⌘K**, or **Ctrl+K** on Windows, to find an app, a file or a setting.
+- Drag a window by its title bar to an edge of the screen to fill half of it.
+- Open **Settings** to change the wallpaper, the accent color and the theme.
 
-## Features
+## Your files
 
-- **File Navigation**: Browse folders and files
-- **Image Preview**: Click images to open in Preview app
-- **PDF Support**: Open PDF documents in new tabs
-
-## Quick Tips
-
-1. Double-click folders to navigate into them
-2. Use the toolbar to switch between grid and list views
-3. Click the sidebar toggle to show/hide the sidebar
-
----
-
-*Created with ATOM63*
+What you make here stays in this browser. A file you delete waits in the Trash until you empty it.

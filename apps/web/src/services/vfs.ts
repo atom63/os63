@@ -84,6 +84,14 @@ const systemDocuments: VfsItem[] = [
     type: 'pdf',
     url: '/finder/documents/os63-short-tour.pdf',
   },
+  {
+    id: 'system-document-welcome',
+    modified: '2026-12-29',
+    name: 'Welcome.md',
+    path: '/Documents/Welcome.md',
+    type: 'markdown',
+    url: '/finder/documents/hello-world.md',
+  },
 ]
 
 const systemPictures: VfsItem[] = [

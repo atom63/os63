@@ -1,4 +1,5 @@
 import { FileIcon } from '@/os/files/file-icon'
+import { MarkdownText, useFileText } from '@/os/files/text-file'
 import { readVfsTextFile } from '@/services/vfs'
 import { cn } from '@atom63/os63/windowing'
 import { lazy, Suspense, useState } from 'react'
@@ -36,6 +37,9 @@ export function FilePicture({ className, item, onSize }: FilePictureProps) {
       </Suspense>
     )
   }
+  if (item.type === 'markdown' && item.url) {
+    return <MarkdownPicture className={className} key={item.url} name={item.name} url={item.url} />
+  }
   const text = readVfsTextFile(item.contentId)
   if (text !== null && item.type !== 'image') {
     return (
@@ -52,6 +56,34 @@ export function FilePicture({ className, item, onSize }: FilePictureProps) {
   return (
     <div aria-hidden className="size-28">
       <FileIcon item={item} />
+    </div>
+  )
+}
+
+interface MarkdownPictureProps {
+  className?: string
+  name: string
+  url: string
+}
+
+/** The text on a sheet of its own, which scrolls. */
+function MarkdownPicture({ className, name, url }: MarkdownPictureProps) {
+  const read = useFileText(url)
+  if (read === 'failed') {
+    return <p className="text-muted-foreground text-sm">This text can’t be shown.</p>
+  }
+  return (
+    <div
+      aria-label={name}
+      className={cn(
+        'bg-background p-group size-full overflow-auto rounded-sm focus-visible:outline-2',
+        className
+      )}
+      role="group"
+      // Someone without a mouse scrolls it too.
+      tabIndex={0}
+    >
+      {read && <MarkdownText text={read.text} />}
     </div>
   )
 }

@@ -317,6 +317,41 @@ describe('the Document Viewer, which Preview took over', () => {
     expect(loadWindowSession()?.windows).toMatchObject([{ appId: 'preview', props: pdf }])
   })
 
+  it('opens a Markdown window that was left open in Preview', () => {
+    const props = { markdownUrl: '/a.md', title: 'A' }
+    localStorage.setItem(
+      'os63-window-session-v1',
+      JSON.stringify({
+        desktop: { drawerScopes: [], focusedWindowId: null },
+        savedAt: '2026-12-01T00:00:00.000Z',
+        version: 1,
+        windows: [
+          {
+            appId: 'mdx-viewer',
+            id: 'markdown-1',
+            position: { x: 10, y: 40 },
+            props,
+            size: { height: 400, width: 500 },
+            state: 'normal',
+            title: 'A',
+            zIndex: 100,
+          },
+        ],
+      })
+    )
+    expect(loadWindowSession()?.windows).toMatchObject([{ appId: 'preview', props }])
+  })
+
+  it('keeps one window for a Markdown file, and lists it as one', () => {
+    resetWindowManager()
+    const { launchApp, registerApp } = useWindowManager.getState()
+    registerApp({ ...createFixedSizeApp('preview'), isSingleton: false })
+    const first = launchApp('preview', { markdownUrl: '/a.md', title: 'A' })
+    expect(launchApp('preview', { markdownUrl: '/a.md', title: 'A' })?.id).toBe(first?.id)
+    expect(launchApp('preview', { markdownUrl: '/b.md', title: 'B' })?.id).not.toBe(first?.id)
+    expect(useWindowManager.getState().recentDocuments[0]?.kind).toBe('markdown')
+  })
+
   it('lists a file and an app once when both names were saved', () => {
     const lastOpenedAt = '2026-12-01T00:00:00.000Z'
     clearRecents()

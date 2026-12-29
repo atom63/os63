@@ -67,7 +67,7 @@ content apps:
 
 - `/preview?src=/documents/manual.pdf&title=Manual`
 - `/preview?images=/wallpaper/a.webp&images=/wallpaper/b.webp&initialIndex=1`
-- `/mdx-viewer?markdownUrl=/finder/documents/hello-world.md&title=Hello%20World`
+- `/preview?markdownUrl=/finder/documents/hello-world.md&title=Hello%20World`
 
 Unknown params are ignored. Required content identifiers such as `src`,
 `images`, and `markdownUrl` must be present before the resolver returns a launch
@@ -75,10 +75,8 @@ request.
 
 Friendly content aliases share the same resolver:
 
-- `/docs/hello-world` launches `mdx-viewer` with
+- `/docs/hello-world` launches Preview with
   `/finder/documents/hello-world.md`
-- `/work/case-study` launches `mdx-viewer` with
-  `/content/work/case-study.mdx`
 
 Alias slugs are intentionally restricted to lowercase alphanumeric, `_`, and
 `-` so routes cannot smuggle arbitrary paths into app launch props.

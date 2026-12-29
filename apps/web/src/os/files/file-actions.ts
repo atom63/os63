@@ -124,7 +124,7 @@ export function openFile(item: VfsItem): void {
   else if (!url) return
   else if (type === 'pdf') open('preview', { src: url, title })
   else if (type === 'image') open('preview', { images: [url], initialIndex: 0, title })
-  else if (type === 'markdown') open('mdx-viewer', { markdownUrl: url, title })
+  else if (type === 'markdown') open('preview', { markdownUrl: url, title })
   else if (type === 'presentation') open('slides', { slug: url.replace('slides://', ''), title })
 }
 

@@ -56,7 +56,6 @@ export const APP_ICON_THEMES: Record<string, AppIconTheme> = {
   library: categoryPlate('orange'),
   notes: categoryPlate('yellow', 'amber'),
   slides: categoryPlate('red'),
-  'mdx-viewer': categoryPlate('indigo'),
   document: categoryPlate('sky'),
   gallery: categoryPlate('purple'),
   preview: categoryPlate('purple'),

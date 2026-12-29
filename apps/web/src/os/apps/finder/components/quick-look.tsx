@@ -1,4 +1,15 @@
-import { Button, Dialog, DialogContent, DialogTitle } from '@atom63/ui-react'
+import { Icons } from '@atom63/icons/icons'
+import {
+  Dialog,
+  DialogClose,
+  DialogPortal,
+  DialogPrimitive,
+  DialogViewport,
+  Toolbar,
+  ToolbarButton,
+  ToolbarGroup,
+} from '@atom63/ui-react'
+import { Window, WindowBody, WindowTitleBar } from '@atom63/ui-react/desktop'
 import { useRef } from 'react'
 import type { FileSystemItem } from '../file-system'
 import { FilePicture, getFileSummary } from './file-preview'
@@ -21,7 +32,10 @@ interface QuickLookProps {
   onStep: (step: number) => void
 }
 
-/** A look at a file without opening it. Space shows it and puts it away, and the arrows go on to the next. */
+/**
+ * A look at a file without opening it, in a window of its own as on a Mac. Space shows it and puts it away, and the arrows go
+ * on to the next.
+ */
 export function QuickLook({
   getFinalFocus,
   isOpen,
@@ -46,45 +60,66 @@ export function QuickLook({
       open={isOpen && item !== undefined}
     >
       {shown && (
-        <DialogContent
-          className="w-fit max-w-[min(90vw,--spacing(240))] min-w-80"
-          closeProps={{ 'aria-label': 'Close Quick Look' }}
-          finalFocus={() => getFinalFocus() ?? true}
-          initialFocus={panelRef}
-          mobilePlacement="center"
-          onKeyDown={event => {
-            const step = STEPS[event.key]
-            const isOnPanel = event.target === panelRef.current
-            if (step === undefined && !(event.key === ' ' && isOnPanel)) return
-            event.preventDefault()
-            event.stopPropagation()
-            if (step === undefined) onClose()
-            else onStep(step)
-          }}
-        >
-          <div
-            className="gap-group p-inset flex flex-col outline-none"
-            ref={panelRef}
-            // The panel takes the keys, and has nothing to press by itself.
-            tabIndex={-1}
-          >
-            <div className="gap-group flex items-center pe-10">
-              <div className="min-w-0 flex-1">
-                <DialogTitle>
-                  {/* The title has rounded corners, which would cut the first letter. */}
-                  <span className="block truncate">{shown.name}</span>
-                </DialogTitle>
-                <p className="text-muted-foreground text-xs">{getFileSummary(shown)}</p>
-              </div>
-              <Button onClick={() => onOpen(shown)} size="sm">
-                Open
-              </Button>
-            </div>
-            <div className="flex min-h-56 items-center justify-center">
-              <FilePicture className="max-h-112" item={shown} />
-            </div>
-          </div>
-        </DialogContent>
+        <DialogPortal>
+          <DialogViewport data-mobile-placement="center" data-modal="false">
+            <DialogPrimitive.Popup
+              // eslint-disable-next-line atom63/no-component-override -- the bare part has no look: the window is the look
+              className="duration-normal pointer-events-auto row-start-2 max-h-full w-fit max-w-[min(90vw,--spacing(240))] min-w-80 transition-[opacity,scale] outline-none data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none"
+              data-slot="quick-look"
+              finalFocus={() => getFinalFocus() ?? true}
+              initialFocus={panelRef}
+              onKeyDown={event => {
+                const step = STEPS[event.key]
+                const isOnPanel = event.target === panelRef.current
+                // With the focus on a long text, up and down scroll it.
+                const isInText =
+                  event.target instanceof Element && event.target.closest('[role="group"]')
+                if (isInText && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) return
+                if (step === undefined && !(event.key === ' ' && isOnPanel)) return
+                event.preventDefault()
+                event.stopPropagation()
+                if (step === undefined) onClose()
+                else onStep(step)
+              }}
+              ref={panelRef}
+              render={<Window />}
+            >
+              <WindowTitleBar
+                leading={
+                  <Toolbar aria-label="Quick Look">
+                    <ToolbarGroup>
+                      <DialogClose
+                        render={<ToolbarButton aria-label="Close Quick Look" size="icon" />}
+                      >
+                        <Icons.close aria-hidden />
+                      </DialogClose>
+                    </ToolbarGroup>
+                  </Toolbar>
+                }
+                title={
+                  <>
+                    <DialogPrimitive.Title render={<span className="block truncate" />}>
+                      {shown.name}
+                    </DialogPrimitive.Title>
+                    <span className="block truncate text-xs font-normal">
+                      {getFileSummary(shown)}
+                    </span>
+                  </>
+                }
+                variant="toolbar"
+              >
+                <Toolbar aria-label="File">
+                  <ToolbarGroup>
+                    <ToolbarButton onClick={() => onOpen(shown)}>Open</ToolbarButton>
+                  </ToolbarGroup>
+                </Toolbar>
+              </WindowTitleBar>
+              <WindowBody className="p-inset flex min-h-56 items-center justify-center">
+                <FilePicture className="max-h-112" item={shown} />
+              </WindowBody>
+            </DialogPrimitive.Popup>
+          </DialogViewport>
+        </DialogPortal>
       )}
     </Dialog>
   )
