@@ -91,7 +91,7 @@ function QuickSettings({ onClose }: { onClose: () => void }) {
   return (
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- Escape from any control inside
     <div className="outline-none" onKeyDown={closeOnEscape} ref={ref} tabIndex={-1}>
-      <div className="flex flex-col gap-6 p-6">
+      <div className="flex flex-col gap-4 p-6 pb-5">
         <div className={cn('grid grid-cols-2 gap-3', tiles.length > 2 && 'grid-cols-3')}>
           {tiles.map(tile => (
             <QuickToggle key={tile.label} {...tile} />
@@ -103,7 +103,7 @@ function QuickSettings({ onClose }: { onClose: () => void }) {
           <BrightnessSlider />
         </div>
       </div>
-      <div className="border-border/50 bg-muted/50 flex h-12 items-center justify-between border-t ps-6 pe-4">
+      <div className="border-border/50 bg-muted/50 flex h-12 items-center justify-between border-t ps-6 pe-3">
         <span className="gap-item flex items-center text-xs">
           {BatteryIcon && (
             <>
