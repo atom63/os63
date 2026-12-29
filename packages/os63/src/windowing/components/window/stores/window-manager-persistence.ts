@@ -4,7 +4,7 @@
  */
 
 import { createOs63Storage } from '../../../../core/storage'
-import { readWindowConstraintArea } from '../../../core/constants/layout'
+import { isMobileViewport, readWindowConstraintArea } from '../../../core/constants/layout'
 import type { Position, Size, Window, WindowState } from '../../../core/types'
 
 interface PersistedWindowState {
@@ -44,6 +44,9 @@ export function saveWindowState({ appId, metadata, position, size, state }: Wind
 export function loadWindowState(appId: string): PersistedWindowState | null {
   const state = storage.read()?.[appId]
   if (!state?.position) return null
+
+  // A phone keeps the place for the next larger screen, which fits it in.
+  if (isMobileViewport()) return state
 
   const { x, y } = state.position
   const { width, height } = readWindowConstraintArea()

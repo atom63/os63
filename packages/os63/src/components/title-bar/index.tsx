@@ -5,6 +5,8 @@ import { MenuBarMenus } from './menu-bar-row'
 import { MenuBarStatus } from './menu-bar-status'
 
 interface TitleBarProps {
+  /** An app fills the screen under it, as on a phone, so its text follows the app and not the wallpaper. */
+  isOverApp?: boolean
   isWidgetsOpen?: boolean
   isControlCenterOpen?: boolean
   onOpenSearch?: () => void
@@ -19,6 +21,7 @@ interface TitleBarProps {
  * and only a wallpaper too uneven for one text colour gets a background under it.
  */
 export function TitleBar({
+  isOverApp = false,
   isWidgetsOpen = false,
   isControlCenterOpen = false,
   onOpenSearch,
@@ -30,14 +33,14 @@ export function TitleBar({
   return (
     <header
       className="text-foreground sticky top-0 z-[var(--z-layer-header)] w-full"
-      data-a63-mode={wallpaperTone?.tone}
+      data-a63-mode={isOverApp ? undefined : wallpaperTone?.tone}
       data-slot="desktop-menu-bar"
     >
       <div
         className={cn(
-          'flex w-full items-center justify-between px-2',
+          'flex w-full items-center justify-between px-2 pt-[env(safe-area-inset-top)]',
           // A picture both bright and dark along its top has no text colour that reads on all of it.
-          wallpaperTone?.isEven === false && 'bg-background/60'
+          !isOverApp && wallpaperTone?.isEven === false && 'bg-background/60'
         )}
         data-slot="desktop-menu-bar-surface"
         style={{ height: 'var(--os-menu-bar-height, 30px)' }}

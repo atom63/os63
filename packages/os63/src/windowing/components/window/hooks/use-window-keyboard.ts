@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { isMobileViewport } from '../../../core/constants/layout'
 import { useWindowManager } from '../stores/window-manager'
 
 const SNAP_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'])
@@ -120,7 +121,8 @@ export function useWindowKeyboard() {
         return
       }
 
-      if (!SNAP_KEYS.has(e.key) || state.isOverviewOpen) return
+      // On a phone every window fills the screen, and a new place would only show on a larger one.
+      if (!SNAP_KEYS.has(e.key) || state.isOverviewOpen || isMobileViewport()) return
       if (isTextInput(document.activeElement)) return
 
       const { focusedWindowId } = state

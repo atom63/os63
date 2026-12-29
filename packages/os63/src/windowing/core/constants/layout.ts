@@ -52,11 +52,6 @@ export const WINDOWS_PADDING = 4
 const DESKTOP_WINDOW_STAGE_SELECTOR = '[data-slot="desktop-window-stage"]'
 const OS_LAUNCHER_CONTAINER_SELECTOR = '[data-slot="os-launcher-container"]'
 
-/**
- * Edge padding applied to normal windows on mobile viewports.
- */
-export const MOBILE_EDGE_PADDING = 16
-
 interface ViewportSize {
   height: number
   width: number
@@ -65,7 +60,6 @@ interface ViewportSize {
 export interface WindowBehaviorInsets {
   bottomInset: number
   dockHeight: number
-  safeAreaBottom: number
   taskbarHeight: number
   titleBarHeight: number
   topInset: number
@@ -86,8 +80,11 @@ export interface WindowConstraintArea {
   width: number
 }
 
-/** Mobile layout breakpoint (alias of Tailwind `md`). */
-export const MOBILE_BREAKPOINT = BREAKPOINTS.MD
+/** A phone on its side: wide, but too low for windows. */
+const PHONE_ON_ITS_SIDE_QUERY = '(max-width: 960px) and (max-height: 500px) and (pointer: coarse)'
+
+/** A screen on which apps fill the screen instead of standing in windows. */
+export const PHONE_QUERY = `(max-width: ${BREAKPOINTS.MD - 1}px), ${PHONE_ON_ITS_SIDE_QUERY}`
 
 /**
  * Viewport size used by OS behavior calculations.
@@ -99,10 +96,6 @@ const getViewportSize = (): ViewportSize => {
     height: globalThis.window.visualViewport?.height ?? globalThis.window.innerHeight,
   }
 }
-
-/** Space kept clear of the home indicator on a phone, in pixels. */
-const getSafeAreaBottomInset = (): number =>
-  globalThis.window.innerWidth < BREAKPOINTS.MD ? 20 : 0
 
 function getActiveOsSystem(): 'macos' | 'windows' {
   if (typeof document === 'undefined') {
@@ -203,7 +196,6 @@ export function viewportPointToStagePoint(point: Position): Position {
  * constants without changing drag/resize/window manager call sites.
  */
 export const getWindowBehaviorInsets = (): WindowBehaviorInsets => {
-  const safeAreaBottom = getSafeAreaBottomInset()
   const osSystem = getActiveOsSystem()
   const hasMenuBar = osSystem === 'macos'
   const titleBarHeight = hasMenuBar
@@ -220,9 +212,8 @@ export const getWindowBehaviorInsets = (): WindowBehaviorInsets => {
     titleBarHeight,
     dockHeight,
     taskbarHeight,
-    safeAreaBottom,
     topInset: titleBarHeight,
-    bottomInset: dockHeight + taskbarHeight + safeAreaBottom,
+    bottomInset: dockHeight + taskbarHeight,
   }
 }
 
@@ -254,7 +245,10 @@ export function isMobileViewport(): boolean {
     return false
   }
 
-  return globalThis.window.innerWidth < MOBILE_BREAKPOINT
+  return (
+    globalThis.window.innerWidth < BREAKPOINTS.MD ||
+    Boolean(globalThis.window.matchMedia?.(PHONE_ON_ITS_SIDE_QUERY).matches)
+  )
 }
 
 /**

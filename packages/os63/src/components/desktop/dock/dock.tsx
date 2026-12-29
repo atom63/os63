@@ -64,7 +64,10 @@ function MacDock({ openLauncherFlyout, toggleLauncherFlyout }: MacDockProps) {
   const minimizesIntoAppIcon = useDockSettings(state => state.minimizesIntoAppIcon)
   const isOverviewOpen = useWindowManager(state => state.isOverviewOpen)
   const pinnedAppIds = useLauncherAppIds('pinned')
-  const floatingAppIds = useLauncherAppIds('floating')
+  const apps = useWindowManager(state => state.apps)
+  const openAppIds = useLauncherAppIds('floating')
+  // A phone's Dock has no room for a panel of the system, which has a Close button there.
+  const floatingAppIds = isMobile ? openAppIds.filter(id => !apps.get(id)?.isHelper) : openAppIds
   const minimizedWindowIds = useMinimizedWindowIds()
 
   const magnifies = behavior.showMagnification && magnification > 0 && supportsHover && !isMobile
@@ -91,7 +94,7 @@ function MacDock({ openLauncherFlyout, toggleLauncherFlyout }: MacDockProps) {
   }, [isMenuOpen, mouseX])
 
   const trash = desktopFiles?.trash
-  const hasPlaces = !minimizesIntoAppIcon
+  const hasPlaces = !minimizesIntoAppIcon && !isMobile
   // The app behind the desktop comes first, and the others after the Apps button.
   const firstAppIds = pinnedAppIds.filter(id => id === desktopAppId)
   const otherAppIds = pinnedAppIds.filter(id => id !== desktopAppId)
@@ -107,7 +110,7 @@ function MacDock({ openLauncherFlyout, toggleLauncherFlyout }: MacDockProps) {
       <div
         className={cn(
           'pointer-events-none relative flex items-end justify-center px-2 pb-1.5',
-          isMobile && 'w-full min-w-0'
+          isMobile && 'w-full min-w-0 pb-[max(--spacing(1.5),env(safe-area-inset-bottom))]'
         )}
         data-dock-presence={themeBehavior.dockPresence}
         data-launcher-placement={behavior.placement}
@@ -125,7 +128,7 @@ function MacDock({ openLauncherFlyout, toggleLauncherFlyout }: MacDockProps) {
         <div
           className={cn(
             'border-foreground/10 bg-popover/35 shadow-elevation-2 pointer-events-auto flex min-h-0 rounded-3xl border p-1.5 [backdrop-filter:var(--a63-glass-backdrop)]',
-            isMobile && cn('box-border w-full', LAUNCHER_SCROLL_CLASSES)
+            isMobile && cn('box-border w-full', LAUNCHER_SCROLL_CLASSES, 'max-w-md')
           )}
           data-launcher-icon-presentation={behavior.iconPresentation}
           data-launcher-variant={behavior.variant}

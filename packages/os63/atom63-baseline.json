@@ -73,9 +73,6 @@
     "src/windowing/components/window/window-drawer.tsx": 1,
     "src/windowing/components/window/window-switcher.tsx": 2
   },
-  "no-reach-in-selector": {
-    "src/windowing/components/window/window-switcher.tsx": 1
-  },
   "raw-shadow": {
     "src/components/desktop/dock/items/dock-icon.tsx": 1,
     "src/components/desktop/items/icons/app-icon-plate.tsx": 1

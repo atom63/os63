@@ -11,6 +11,7 @@ export function WindowScrollArea({
   scrollFade = true,
   scrollbarGutter = true,
   showScrollbarOnHover = true,
+  viewportClassName,
   ...props
 }: WindowScrollAreaProps) {
   return (
@@ -20,6 +21,11 @@ export function WindowScrollArea({
       scrollFade={scrollFade}
       scrollbarGutter={scrollbarGutter}
       showScrollbarOnHover={showScrollbarOnHover}
+      viewportClassName={cn(
+        // On a phone the content runs on under the Dock, and its end comes out above it.
+        'in-data-window-phone:scroll-pb-(--os63-window-end) in-data-window-phone:pb-(--os63-window-end)!',
+        viewportClassName
+      )}
       {...props}
     />
   )

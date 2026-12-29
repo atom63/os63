@@ -45,9 +45,11 @@ const openMenu = (name: string) =>
 const launch = (appId: string) => act(() => void useWindowManager.getState().launchApp(appId, {}))
 
 describe('Dock', () => {
+  const screenListeners = new Set<() => void>()
   beforeEach(() => {
+    screenListeners.clear()
     vi.stubGlobal('matchMedia', () => ({
-      addEventListener() {},
+      addEventListener: (_: string, listener: () => void) => screenListeners.add(listener),
       matches: false,
       removeEventListener() {},
     }))
@@ -121,6 +123,23 @@ describe('Dock', () => {
     const [id = ''] = useWindowManager.getState().windows.keys()
     act(() => useWindowManager.getState().minimizeWindow(id))
     expect(screen.queryByRole('button', { name: /minimized window/ })).toBeNull()
+  })
+
+  it('goes back to the home screen from the icon of the app in front, on a phone only', async () => {
+    const front = () => useWindowManager.getState().focusedWindowId
+    launch('notes')
+    await userEvent.click(screen.getByRole('button', { name: 'Notes' }))
+    expect(front()).not.toBeNull()
+
+    act(() => {
+      vi.stubGlobal('innerWidth', 390)
+      for (const listener of screenListeners) listener()
+    })
+    launch('finder')
+    await userEvent.click(screen.getByRole('button', { name: 'Finder' }))
+    expect(front()).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Finder' }))
+    expect(front()).not.toBeNull()
   })
 })
 

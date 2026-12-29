@@ -15,8 +15,7 @@ function constraintAreasEqual(current: WindowConstraintArea, next: WindowConstra
     current.insets.bottomInset === next.insets.bottomInset &&
     current.insets.titleBarHeight === next.insets.titleBarHeight &&
     current.insets.dockHeight === next.insets.dockHeight &&
-    current.insets.taskbarHeight === next.insets.taskbarHeight &&
-    current.insets.safeAreaBottom === next.insets.safeAreaBottom
+    current.insets.taskbarHeight === next.insets.taskbarHeight
   )
 }
 

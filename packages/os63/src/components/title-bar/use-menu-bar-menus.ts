@@ -6,6 +6,7 @@ import {
   useAppWindowRows,
   useFocusedWindowId,
   useFocusedWindowMenus,
+  useIsMobile,
   useRecentApps,
   useRecentDocuments,
   useWindowManager,
@@ -53,6 +54,7 @@ export function useAppMenus() {
     })
   )
   const rows = useAppWindowRows(appId)
+  const isPhone = useIsMobile()
   const windowMenus = useFocusedWindowMenus()
   const desktopMenus = useDesktopMenus()
   const ownMenus = windowId === null ? desktopMenus : windowMenus
@@ -68,7 +70,7 @@ export function useAppMenus() {
         windowIds: rows.map(({ id }) => id),
       }),
       appName: app.name,
-      menus: [...ownMenus, getWindowMenu(windowInFront, rows)],
+      menus: [...ownMenus, getWindowMenu(windowInFront, rows, isPhone)],
     }
-  }, [app, desktopAppId, ownMenus, rows, visibility, windowInFront])
+  }, [app, desktopAppId, isPhone, ownMenus, rows, visibility, windowInFront])
 }

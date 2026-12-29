@@ -25,7 +25,6 @@ import {
 } from '../../../core/window-behavior'
 
 interface UseDragResizeProps {
-  isMobile: boolean
   onFocus: () => void
   onMaximize: () => void
   onMove: (position: Position) => void
@@ -43,7 +42,6 @@ export function useDragResize({
   onMaximize,
   onSnap,
   onFocus,
-  isMobile,
 }: UseDragResizeProps) {
   // --- Stable callbacks (never change, so effect deps stay fixed) ---
   const stableOnMove = useStableCallback(onMove)
@@ -252,11 +250,7 @@ export function useDragResize({
         if (isDragging) {
           const newX = clientX - dragStartRef.current.x
           const newY = clientY - dragStartRef.current.y
-          const finalPosition = clampWindowDragPosition(
-            { x: newX, y: newY },
-            windowSizeRef.current,
-            { isMobile }
-          )
+          const finalPosition = clampWindowDragPosition({ x: newX, y: newY })
 
           const offsetX = finalPosition.x - currentPositionRef.current.x
           const offsetY = finalPosition.y - currentPositionRef.current.y
@@ -387,7 +381,6 @@ export function useDragResize({
     win.isMaximizable,
     win.minSize,
     win.maxSize,
-    isMobile,
     windowRef,
   ])
 

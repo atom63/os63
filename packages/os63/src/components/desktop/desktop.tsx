@@ -11,6 +11,7 @@ import {
   inferOsSystemId,
   type LaunchOriginRect,
   useFocusedWindowId,
+  useIsMobile,
   useOverviewWindows,
   useRecentApps,
   useRecentDocuments,
@@ -41,12 +42,16 @@ import { MenuBarWidgetsPanel } from './dock/taskbar'
 import { QuickSettingsIconPreload } from './dock/taskbar/panels/quick-settings-controls'
 import { useDockItemSize } from './dock/use-dock-size'
 import { DesktopItemsLayer } from './items'
+import { PhoneHome } from './phone/phone-home'
 import { type WidgetEditing, WidgetEditingContext, WidgetGallery } from './widgets'
 import { type LauncherFlyoutId, toggleLauncherFlyout } from './launcher-flyout'
 import { Spotlight, useSpotlight } from './spotlight'
 import { DesktopNightShiftOverlay } from './desktop-night-shift-overlay'
 import { useDesktopMenus } from './use-desktop-menus'
 import { WidgetDndProvider } from './widgets'
+
+/** Taller than on a desktop, for a finger, and clear of the camera at the top of the screen. */
+const PHONE_MENU_BAR_HEIGHT = 'calc(40px + env(safe-area-inset-top))'
 
 const NO_MENUS: WindowMenus = []
 
@@ -61,6 +66,20 @@ export function Desktop() {
   const getAllApps = useWindowManager(state => state.getAllApps)
 
   const isMacShell = themeBehavior.launcher.variant === 'dock'
+  const isPhone = useIsMobile()
+  // Menus and dialogs open outside the desktop's own element, and take their sizes from the page.
+  useLayoutEffect(() => {
+    if (!isPhone) return
+    const page = document.documentElement
+    page.dataset.a63FormFactor = 'phone'
+    page.dataset.a63Input = 'touch'
+    page.style.setProperty('--os-menu-bar-height', PHONE_MENU_BAR_HEIGHT)
+    return () => {
+      delete page.dataset.a63FormFactor
+      delete page.dataset.a63Input
+      page.style.removeProperty('--os-menu-bar-height')
+    }
+  }, [isPhone])
   const isDesktopReady = useShellSession(selectIsDesktopReady)
 
   useWindowKeyboard()
@@ -184,16 +203,19 @@ export function Desktop() {
 
   useEffect(() => {
     void windowConstraintArea
+    // A phone shows everything its own way, and what it shows keeps its place for a larger screen.
+    if (isPhone) return
     const frame = requestAnimationFrame(() => {
       adjustWindowsToViewport()
       repositionOutOfBoundsItems()
     })
 
     return () => cancelAnimationFrame(frame)
-  }, [adjustWindowsToViewport, repositionOutOfBoundsItems, windowConstraintArea])
+  }, [adjustWindowsToViewport, isPhone, repositionOutOfBoundsItems, windowConstraintArea])
 
   // Resize handler
   useEffect(() => {
+    if (isPhone) return
     let resizeTimeout: number | null = null
     const handleResize = () => {
       if (resizeTimeout !== null) clearTimeout(resizeTimeout)
@@ -210,7 +232,7 @@ export function Desktop() {
       window.visualViewport?.removeEventListener('resize', adjustWindowsToViewport)
       if (resizeTimeout !== null) clearTimeout(resizeTimeout)
     }
-  }, [adjustWindowsToViewport, repositionOutOfBoundsItems])
+  }, [adjustWindowsToViewport, isPhone, repositionOutOfBoundsItems])
 
   const windows = useVisibleWindows()
   const overviewPlacements = useWindowOverviewLayout(useOverviewWindows(), isOverviewOpen)
@@ -254,7 +276,8 @@ export function Desktop() {
       data-slot="desktop-root"
       data-titlebar-density={themeBehavior.titleBarDensity}
       data-window-radius={themeBehavior.windowRadius}
-      input="pointer"
+      formFactor={isPhone ? 'phone' : undefined}
+      input={isPhone ? 'touch' : 'pointer'}
       os={osSystem}
       style={desktopChromeStyle}
     >
@@ -277,11 +300,12 @@ export function Desktop() {
               <motion.div
                 animate={{ opacity: isOverviewOpen ? 0 : 1 }}
                 className="relative size-full min-h-0 min-w-0"
-                inert={isOverviewOpen}
+                // On a phone an app in front covers all of it.
+                inert={isOverviewOpen || (isPhone && focusedWindowId !== null)}
                 initial={false}
                 transition={{ duration: reduceMotion ? 0 : 0.22 }}
               >
-                <DesktopItemsLayer />
+                {isPhone ? <PhoneHome /> : <DesktopItemsLayer />}
               </motion.div>
               <DesktopGridDebug />
             </div>
@@ -297,6 +321,8 @@ export function Desktop() {
                 }
                 exit={{ y: -40, transition: { duration: reduceMotion ? 0 : 0.2, ease: 'easeOut' } }}
                 initial={{ opacity: 1, y: -40, filter: 'blur(0px)' }}
+                // On a phone an app runs on under it.
+                className={isPhone ? 'relative z-[var(--z-layer-window-ceiling)]' : undefined}
                 inert={isOverviewOpen}
                 key="menu-bar"
                 transition={{
@@ -306,10 +332,15 @@ export function Desktop() {
                 }}
               >
                 <TitleBar
+                  isOverApp={isPhone && focusedWindowId !== null && !isOverviewOpen}
                   isWidgetsOpen={openLauncherFlyout === 'widgets'}
                   isControlCenterOpen={openLauncherFlyout === 'quick-settings'}
                   onOpenSearch={openSpotlight}
-                  onToggleWidgets={() => toggleLauncherFlyoutPanel('widgets')}
+                  onToggleWidgets={() => {
+                    // A phone has its widgets on the home screen.
+                    if (isPhone) focusDesktop()
+                    else toggleLauncherFlyoutPanel('widgets')
+                  }}
                   onToggleControlCenter={() => toggleLauncherFlyoutPanel('quick-settings')}
                 />
               </motion.div>

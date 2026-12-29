@@ -13,7 +13,6 @@ import {
   isValidGridPosition,
   pixelToGrid,
 } from '../../../core/constants/desktop-grid'
-import { useIsMobile } from '../../../core/hooks/use-mobile'
 import { useOs63 } from '../../../provider'
 import { useDesktopItemsStore } from '../../../stores/desktop-items-store'
 import { useWindowManager } from '../../../windowing'
@@ -74,7 +73,6 @@ export function DesktopItemsLayer() {
   const itemsMap = useDesktopItemsStore(state => state.items)
   const selectedItemId = useDesktopItemsStore(state => state.selectedItemId)
   const apps = useWindowManager(state => state.apps)
-  const isMobile = useIsMobile()
   const { insets } = useWindowConstraintArea()
 
   const { setHandlers, setOverlay } = useWidgetDnd()
@@ -83,7 +81,6 @@ export function DesktopItemsLayer() {
 
   const [dropPreview, setDropPreview] = useState<DropPreview | null>(null)
 
-  // Filter items: exclude hidden items and widgets on mobile (accessible via drawer)
   const items = useMemo(() => {
     const allItems = Array.from(itemsMap.values())
     return allItems.filter(item => {
@@ -92,11 +89,9 @@ export function DesktopItemsLayer() {
       if (item.type === 'file') return true
       // An icon of an app that is put away stays saved and shows again with the app
       if (item.type !== 'widget' && !apps.has(item.appId)) return false
-      // On mobile, exclude widgets (they're in the drawer)
-      if (isMobile && item.type === 'widget') return false
       return true
     })
-  }, [apps, itemsMap, isMobile])
+  }, [apps, itemsMap])
 
   // Translate an overlay rect (viewport coords) into a container-local grid cell.
   // Used for catalog drags, which carry no original grid position to offset from.
@@ -137,7 +132,7 @@ export function DesktopItemsLayer() {
           size: itemSize,
           isValid:
             isValidGridPosition(newGridPos.x, newGridPos.y) &&
-            !isPositionOccupied(newGridPos, itemSize, item.id, { excludeWidgets: isMobile }),
+            !isPositionOccupied(newGridPos, itemSize, item.id),
         })
         return
       }
@@ -158,7 +153,7 @@ export function DesktopItemsLayer() {
         })
       }
     },
-    [isPositionOccupied, isMobile, cellFromOverlayRect]
+    [isPositionOccupied, cellFromOverlayRect]
   )
 
   const handleDragEnd = useCallback(
@@ -174,7 +169,7 @@ export function DesktopItemsLayer() {
         const itemSize = getItemSize(item)
         if (
           isValidGridPosition(newGridPos.x, newGridPos.y) &&
-          !isPositionOccupied(newGridPos, itemSize, item.id, { excludeWidgets: isMobile })
+          !isPositionOccupied(newGridPos, itemSize, item.id)
         ) {
           updateItemPosition(item.id, newGridPos)
         }
@@ -190,7 +185,7 @@ export function DesktopItemsLayer() {
       }
       setDropPreview(null)
     },
-    [isPositionOccupied, isMobile, updateItemPosition, cellFromOverlayRect, addWidgetInstance]
+    [isPositionOccupied, updateItemPosition, cellFromOverlayRect, addWidgetInstance]
   )
 
   const handleDragCancel = useCallback(() => {

@@ -36,7 +36,6 @@ function Probe({
     onMaximize: vi.fn(),
     onSnap: vi.fn(),
     onFocus: vi.fn(),
-    isMobile: false,
   })
   useEffect(() => {
     onReady(handleMouseDownResize)

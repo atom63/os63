@@ -230,6 +230,24 @@ describe('Finder', () => {
     expect(isSelected('Documents')).toBe(true)
   })
 
+  // On a phone a tap only marked a folder, and nothing said that it takes two to open it.
+  it('opens a folder with one tap on a phone, and not with a held one', async () => {
+    vi.stubGlobal('innerWidth', 390)
+    await open(390)
+    await run('as-grid')
+    const tap = async (name: string, heldFor: number) => {
+      const down = new MouseEvent('pointerdown', { bubbles: true })
+      const click = new MouseEvent('click', { bubbles: true })
+      Object.defineProperty(click, 'timeStamp', { value: down.timeStamp + heldFor })
+      await send(file(name), down)
+      await send(file(name), click)
+    }
+    await tap('Pictures', 700)
+    expect(file('Pictures')).toBeDefined()
+    await tap('Pictures', 80)
+    expect(file('Pictures')).toBeUndefined()
+  })
+
   it('leaves the search when it goes back', async () => {
     await open(400)
     await mouse('Documents', 'dblclick')

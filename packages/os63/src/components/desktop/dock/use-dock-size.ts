@@ -11,6 +11,9 @@ import { DOCK_CONFIG } from './config'
 const EXTRA_ITEMS = 2
 const EXTRA_WIDTH = 120
 
+/** The edges of a phone's Dock, and the line before the Trash. */
+const PHONE_EXTRA_WIDTH = 44
+
 /** The size people chose, or a smaller one when the row would not fit on the screen. */
 export function useDockItemSize(): number {
   const isMobile = useIsMobile()
@@ -21,8 +24,12 @@ export function useDockItemSize(): number {
   const minimized = useMinimizedWindowIds().length
   const { width } = useWindowConstraintArea()
 
-  // A phone's row scrolls instead.
-  if (isMobile) return DOCK_CONFIG.phoneItemSize
+  // On a phone the usual row fits, and one with more apps in it scrolls.
+  if (isMobile) {
+    const fitting =
+      Math.floor((width - PHONE_EXTRA_WIDTH) / (EXTRA_ITEMS + pinned)) - DOCK_CONFIG.gap
+    return Math.min(DOCK_CONFIG.phoneItemSize, Math.max(40, fitting))
+  }
   const count = EXTRA_ITEMS + pinned + floating + (hasPlaces ? minimized : 0)
   const fitting = Math.floor((width - EXTRA_WIDTH) / count) - DOCK_CONFIG.gap
   return width > 0 ? Math.max(16, Math.min(chosen, fitting)) : chosen

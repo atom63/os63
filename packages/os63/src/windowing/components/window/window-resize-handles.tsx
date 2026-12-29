@@ -2,7 +2,6 @@ import { cn } from '../../../core/cn'
 import type { ResizeDirection } from '../../core/window-behavior'
 
 interface WindowResizeHandlesProps {
-  isMobile?: boolean
   onResizeStart: (e: React.MouseEvent, direction: ResizeDirection) => void
   onTouchStart?: (e: React.TouchEvent, direction: ResizeDirection) => void
 }
@@ -19,15 +18,11 @@ const HANDLES: Array<{ cursor: string; direction: ResizeDirection; position: str
   { direction: 'se', cursor: 'cursor-se-resize', position: '-right-1.5 -bottom-1.5 size-5' },
 ]
 
-export function WindowResizeHandles({
-  isMobile,
-  onResizeStart,
-  onTouchStart,
-}: WindowResizeHandlesProps) {
+export function WindowResizeHandles({ onResizeStart, onTouchStart }: WindowResizeHandlesProps) {
   return HANDLES.map(({ cursor, direction, position }) => (
     <div
       aria-hidden
-      className={cn('absolute', position, isMobile ? 'touch-none' : cursor)}
+      className={cn('absolute touch-none', position, cursor)}
       key={direction}
       onMouseDown={e => onResizeStart(e, direction)}
       onTouchStart={e => onTouchStart?.(e, direction)}
