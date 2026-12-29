@@ -3,6 +3,7 @@ import { chromium } from 'playwright'
 // Opens the shell's surfaces in every theme, on a desktop and on a phone, and measures the corners the
 // browser draws. Two valid tokens can still draw one role with two corners, or a part rounder than the box
 // around it, and neither shows in a stylesheet. Corners do not depend on light or dark, so it runs in light.
+// On a phone it also measures the margin at both sides of the window in front.
 const targetUrl = process.env.OS63_URL ?? 'http://localhost:6300/'
 const LOOKS = [
   { system: 'macos', theme: 'macos' },
@@ -118,6 +119,46 @@ function measure(roles) {
   return { drawn, found: [...found] }
 }
 
+/** On a phone everything in a window keeps to one margin at both sides. Runs in the page. */
+function measureMargins() {
+  const MARGIN = 16
+  // The icons come from the network, so the place of one is read from its button: 18px, in the middle. Its drawing
+  // starts 2 to 3px inside that, so the box may stand as far out.
+  const ICON = 18
+  const ICON_INSET = 3
+  const TOLERANCE = 1
+  const frame = [...document.querySelectorAll('[data-window-phone]')]
+    .filter(element => element.checkVisibility({ visibilityProperty: true }))
+    .at(-1)
+  if (!frame) return []
+  const found = []
+  const tools = [
+    ...frame.querySelectorAll('[data-slot="window-title-bar"] [data-slot="toolbar-group"] button'),
+  ].filter(button => button.checkVisibility())
+  const report = (name, tool, getDistance) => {
+    const icon = getDistance(tool) + (tool.offsetWidth - ICON) / 2
+    const plate = getDistance(tool.closest('[data-slot="toolbar-group"]'))
+    const isIconOn = icon >= MARGIN - ICON_INSET - TOLERANCE && icon <= MARGIN + TOLERANCE
+    if (isIconOn || Math.abs(plate - MARGIN) <= TOLERANCE) return
+    found.push(`the ${name} tool is off the margin of the phone (plate ${plate}px, icon ${icon}px)`)
+  }
+  const [first] = tools
+  const last = tools.at(-1)
+  if (first && first.getBoundingClientRect().left < innerWidth / 2)
+    report('first', first, element => element.getBoundingClientRect().left)
+  if (last && last.getBoundingClientRect().left > innerWidth / 2)
+    report('last', last, element => innerWidth - element.getBoundingClientRect().right)
+  for (const viewport of frame.querySelectorAll('[data-slot="scroll-area-viewport"]')) {
+    if (Number.parseFloat(getComputedStyle(viewport).paddingInlineEnd) > 0)
+      found.push('a page that scrolls is narrower than one that does not')
+  }
+  for (const sidebar of frame.querySelectorAll('[data-slot="window-sidebar"]')) {
+    if (sidebar.offsetWidth === 0 && getComputedStyle(sidebar).visibility !== 'hidden')
+      found.push('a closed sidebar still draws its shadow')
+  }
+  return found
+}
+
 // PW_CHROMIUM: a Chromium to use where Playwright's own is not installed.
 const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM, headless: true })
 const found = new Set()
@@ -151,6 +192,8 @@ async function check({ system, theme }, size) {
     await page.waitForTimeout(400)
     const measured = await page.evaluate(measure, ROLES)
     for (const line of measured.found) found.add(`${theme}: ${line}`)
+    if (size === 'phone')
+      for (const line of await page.evaluate(measureMargins)) found.add(`${theme}: ${line}`)
     for (const [role, parts] of Object.entries(measured.drawn))
       Object.assign((drawn[role] ??= {}), parts)
   }
@@ -237,8 +280,8 @@ for (const part of Object.values(ROLES).flat())
   if (!seen.has(part)) problems.push(`No "${part}" was drawn, so its corner was not checked.`)
 
 if (problems.length > 0) {
-  console.error(`Corners that drift:\n${problems.map(line => `- ${line}`).join('\n')}`)
+  console.error(`Corners and margins that drift:\n${problems.map(line => `- ${line}`).join('\n')}`)
   process.exitCode = 1
 } else {
-  console.log(`Corners agree in ${LOOKS.length} looks, on a desktop and a phone.`)
+  console.log(`Corners and margins agree in ${LOOKS.length} looks, on a desktop and a phone.`)
 }

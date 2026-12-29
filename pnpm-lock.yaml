@@ -57,8 +57,8 @@ importers:
   .:
     devDependencies:
       '@atom63/cli':
-        specifier: 0.1.0-beta.47
-        version: 0.1.0-beta.47
+        specifier: 0.1.0-beta.48
+        version: 0.1.0-beta.48
       husky:
         specifier: ^9.1.7
         version: 9.1.7
@@ -102,20 +102,20 @@ importers:
         specifier: workspace:*
         version: link:../../packages/icons
       '@atom63/mdx':
-        specifier: ^0.4.0-beta.63
-        version: 0.4.0-beta.63(@atom63/ui-react@0.2.0-beta.76(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react-hook-form@7.93.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.48.0)(yaml@2.9.1)))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@7.2.0)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.48.0)(yaml@2.9.1))
+        specifier: ^0.4.0-beta.64
+        version: 0.4.0-beta.64(@atom63/ui-react@0.2.0-beta.77(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react-hook-form@7.93.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.48.0)(yaml@2.9.1)))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@7.2.0)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.48.0)(yaml@2.9.1))
       '@atom63/os63':
         specifier: workspace:*
         version: link:../../packages/os63
       '@atom63/styles':
-        specifier: ^0.1.0-beta.59
-        version: 0.1.0-beta.59(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.48.0)(yaml@2.9.1))
+        specifier: ^0.1.0-beta.60
+        version: 0.1.0-beta.60(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.48.0)(yaml@2.9.1))
       '@atom63/ui-foundation':
-        specifier: ^0.2.0-beta.53
-        version: 0.2.0-beta.53
+        specifier: ^0.2.0-beta.54
+        version: 0.2.0-beta.54
       '@atom63/ui-react':
-        specifier: ^0.2.0-beta.76
-        version: 0.2.0-beta.76(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react-hook-form@7.93.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.48.0)(yaml@2.9.1))
+        specifier: ^0.2.0-beta.77
+        version: 0.2.0-beta.77(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react-hook-form@7.93.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.48.0)(yaml@2.9.1))
       '@os63/app':
         specifier: workspace:*
         version: link:../web
@@ -202,8 +202,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/icons
       '@atom63/mdx':
-        specifier: ^0.4.0-beta.63
-        version: 0.4.0-beta.63(@atom63/ui-react@0.2.0-beta.76(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react-hook-form@7.93.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.48.0)(yaml@2.9.1)))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@7.2.0)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.48.0)(yaml@2.9.1))
+        specifier: ^0.4.0-beta.64
+        version: 0.4.0-beta.64(@atom63/ui-react@0.2.0-beta.77(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react-hook-form@7.93.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.48.0)(yaml@2.9.1)))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@7.2.0)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.48.0)(yaml@2.9.1))
       '@atom63/os63':
         specifier: workspace:*
         version: link:../../packages/os63
@@ -211,11 +211,11 @@ importers:
         specifier: ^0.7.2
         version: 0.7.2(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(immer@11.2.14)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@7.2.0)(use-sync-external-store@1.6.0(react@19.3.1))(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.48.0)(yaml@2.9.1))
       '@atom63/styles':
-        specifier: ^0.1.0-beta.59
-        version: 0.1.0-beta.59(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.48.0)(yaml@2.9.1))
+        specifier: ^0.1.0-beta.60
+        version: 0.1.0-beta.60(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.48.0)(yaml@2.9.1))
       '@atom63/ui-react':
-        specifier: ^0.2.0-beta.76
-        version: 0.2.0-beta.76(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react-hook-form@7.93.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.48.0)(yaml@2.9.1))
+        specifier: ^0.2.0-beta.77
+        version: 0.2.0-beta.77(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react-hook-form@7.93.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.48.0)(yaml@2.9.1))
       '@mdx-js/react':
         specifier: ^3.1.1
         version: 3.1.1(@types/react@19.3.3)(react@19.3.1)
@@ -422,11 +422,11 @@ importers:
         specifier: ^0.3.0-beta.4
         version: 0.3.0-beta.4(@types/react@19.3.3)(immer@11.2.14)(react@19.3.1)(use-sync-external-store@1.6.0(react@19.3.1))
       '@atom63/mdx':
-        specifier: ^0.4.0-beta.63
-        version: 0.4.0-beta.63(@atom63/ui-react@0.2.0-beta.76(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react-hook-form@7.93.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.48.0)(yaml@2.9.1)))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@7.2.0)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.48.0)(yaml@2.9.1))
+        specifier: ^0.4.0-beta.64
+        version: 0.4.0-beta.64(@atom63/ui-react@0.2.0-beta.77(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react-hook-form@7.93.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.48.0)(yaml@2.9.1)))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@7.2.0)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.48.0)(yaml@2.9.1))
       '@atom63/ui-react':
-        specifier: ^0.2.0-beta.76
-        version: 0.2.0-beta.76(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react-hook-form@7.93.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.48.0)(yaml@2.9.1))
+        specifier: ^0.2.0-beta.77
+        version: 0.2.0-beta.77(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react-hook-form@7.93.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.48.0)(yaml@2.9.1))
       clsx:
         specifier: ^2.1.1
         version: 2.1.1
@@ -534,8 +534,8 @@ importers:
   packages/dev:
     dependencies:
       '@atom63/ui-react':
-        specifier: ^0.2.0-beta.76
-        version: 0.2.0-beta.76(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react-hook-form@7.93.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.48.0)(yaml@2.9.1))
+        specifier: ^0.2.0-beta.77
+        version: 0.2.0-beta.77(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react-hook-form@7.93.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.48.0)(yaml@2.9.1))
     devDependencies:
       '@atom63/eslint-config':
         specifier: workspace:*
@@ -662,11 +662,11 @@ importers:
         specifier: workspace:*
         version: link:../icons
       '@atom63/styles':
-        specifier: ^0.1.0-beta.59
-        version: 0.1.0-beta.59(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.48.0)(yaml@2.9.1))
+        specifier: ^0.1.0-beta.60
+        version: 0.1.0-beta.60(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.48.0)(yaml@2.9.1))
       '@atom63/ui-react':
-        specifier: ^0.2.0-beta.76
-        version: 0.2.0-beta.76(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react-hook-form@7.93.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.48.0)(yaml@2.9.1))
+        specifier: ^0.2.0-beta.77
+        version: 0.2.0-beta.77(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react-hook-form@7.93.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.48.0)(yaml@2.9.1))
       '@dnd-kit/core':
         specifier: ^6.3.1
         version: 6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -765,11 +765,11 @@ importers:
         specifier: workspace:*
         version: link:../icons
       '@atom63/styles':
-        specifier: 0.1.0-beta.59
-        version: 0.1.0-beta.59(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.48.0)(yaml@2.9.1))
+        specifier: 0.1.0-beta.60
+        version: 0.1.0-beta.60(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.48.0)(yaml@2.9.1))
       '@atom63/ui-react':
-        specifier: ^0.2.0-beta.76
-        version: 0.2.0-beta.76(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react-hook-form@7.93.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.48.0)(yaml@2.9.1))
+        specifier: ^0.2.0-beta.77
+        version: 0.2.0-beta.77(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react-hook-form@7.93.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.48.0)(yaml@2.9.1))
       clsx:
         specifier: ^2.1.1
         version: 2.1.1
@@ -848,8 +848,8 @@ packages:
       react:
         optional: true
 
-  '@atom63/cli@0.1.0-beta.47':
-    resolution: {integrity: sha512-gxDvt97T9lZ7EFoT1FiDLQqzJpCVCWHKOVvoswqjxskPqVtOK99LzgwfORr+fR9EMrq+yjda3xflBKcurkg5Nw==}
+  '@atom63/cli@0.1.0-beta.48':
+    resolution: {integrity: sha512-8pHAb1dSCGRzNfllV0J2HNqcz1/d5oHA+1BBfqmLofAstKhGPJjY9rdDCO3gNGncMqLGpST5l4vVdkMq0cv1Xg==}
     hasBin: true
 
   '@atom63/eslint-plugin@0.1.0-beta.30':
@@ -859,8 +859,8 @@ packages:
       eslint: '>=9'
       typescript: '>=5'
 
-  '@atom63/mdx@0.4.0-beta.63':
-    resolution: {integrity: sha512-o9I+zCVcJK1fCgVr2Mvy9jpQj5kg6QrGcJr1VB3+LPMiKYdvqQAcaaF9YyZarNzCVh/l0/LqKf7hab2ENCmivQ==}
+  '@atom63/mdx@0.4.0-beta.64':
+    resolution: {integrity: sha512-634hz1EYIF+Ykp62OIofix2GpJQdvLP/MZJFf8aNs640NTPK+Sd1Egzxh/OA3MLTcZ5mG1bb9T9dXX+UHa6j9Q==}
     peerDependencies:
       '@atom63/ui-react': ^0.2.0-beta.29
       react: ^19.2.0
@@ -876,19 +876,19 @@ packages:
       vite:
         optional: true
 
-  '@atom63/styles@0.1.0-beta.59':
-    resolution: {integrity: sha512-+QD59J1Tbs33T6kU/iKmBHUght4WTA7/0FnjsGt5mkf6iTHbWPyVC3M90gckqwqOQLz73lu1uFvZrCJku4RwKw==}
+  '@atom63/styles@0.1.0-beta.60':
+    resolution: {integrity: sha512-mFvYnnoh7NZRRTACgOjMwk9RePlh4FvzCV5b+uuz88ErnpnwGz5Eg0Or472kgU11TysyX1aY7yY8QmA8S9hRBg==}
     peerDependencies:
       vite: ^8.0.0
     peerDependenciesMeta:
       vite:
         optional: true
 
-  '@atom63/ui-foundation@0.2.0-beta.53':
-    resolution: {integrity: sha512-c1C0ib1/of5l+/IqE9vcDzVrVDSa+u+8Arno4HOh0HWc38MYMO3YPonWazMBX+MmeTunIhLvAd35f4WYi/EcbQ==}
+  '@atom63/ui-foundation@0.2.0-beta.54':
+    resolution: {integrity: sha512-humCIjQKg6RXh5IzIXa/w3EZdONRhKqyuI4ImqSjknVIBZTAC6x/P078dfoCQwU2CEp4Yo2gECoSjmWXNOthUQ==}
 
-  '@atom63/ui-react@0.2.0-beta.76':
-    resolution: {integrity: sha512-sAtg7DAtvKzES6J0S2XxSnmADnfGI1L5HdlbyllvI0tNIJfRlubp9zvWP8Yh2hSlnXi7rDvYonOS6gcs5zOwRQ==}
+  '@atom63/ui-react@0.2.0-beta.77':
+    resolution: {integrity: sha512-NgO/6JP5G83d5lDvqxNGv4eCAluNcduAbHNOjrRADmT+95sK8xQWsfjjulPpXwc+032wwITmQHX/lFEKVatU6w==}
     peerDependencies:
       react: ^19.2.0
       react-dom: ^19.2.0
@@ -7057,7 +7057,7 @@ snapshots:
       - immer
       - use-sync-external-store
 
-  '@atom63/cli@0.1.0-beta.47':
+  '@atom63/cli@0.1.0-beta.48':
     dependencies:
       '@modelcontextprotocol/server': 2.4.0
       zod: 4.6.7
@@ -7066,10 +7066,10 @@ snapshots:
     dependencies:
       typescript: 5.9.3
 
-  '@atom63/mdx@0.4.0-beta.63(@atom63/ui-react@0.2.0-beta.76(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react-hook-form@7.93.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.48.0)(yaml@2.9.1)))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@7.2.0)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.48.0)(yaml@2.9.1))':
+  '@atom63/mdx@0.4.0-beta.64(@atom63/ui-react@0.2.0-beta.77(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react-hook-form@7.93.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.48.0)(yaml@2.9.1)))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@7.2.0)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.48.0)(yaml@2.9.1))':
     dependencies:
-      '@atom63/styles': 0.1.0-beta.59(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.48.0)(yaml@2.9.1))
-      '@atom63/ui-react': 0.2.0-beta.76(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react-hook-form@7.93.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.48.0)(yaml@2.9.1))
+      '@atom63/styles': 0.1.0-beta.60(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.48.0)(yaml@2.9.1))
+      '@atom63/ui-react': 0.2.0-beta.77(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react-hook-form@7.93.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.48.0)(yaml@2.9.1))
       '@mdx-js/mdx': 3.1.1(supports-color@7.2.0)
       '@mdx-js/react': 3.1.1(@types/react@19.3.3)(react@19.3.1)
       beautiful-mermaid: 1.1.3
@@ -7121,7 +7121,7 @@ snapshots:
       - supports-color
       - use-sync-external-store
 
-  '@atom63/styles@0.1.0-beta.59(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.48.0)(yaml@2.9.1))':
+  '@atom63/styles@0.1.0-beta.60(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.48.0)(yaml@2.9.1))':
     dependencies:
       postcss: 8.5.34
       postcss-selector-parser: 7.2.1
@@ -7129,12 +7129,12 @@ snapshots:
     optionalDependencies:
       vite: 8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.48.0)(yaml@2.9.1)
 
-  '@atom63/ui-foundation@0.2.0-beta.53': {}
+  '@atom63/ui-foundation@0.2.0-beta.54': {}
 
-  '@atom63/ui-react@0.2.0-beta.76(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react-hook-form@7.93.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.48.0)(yaml@2.9.1))':
+  '@atom63/ui-react@0.2.0-beta.77(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react-hook-form@7.93.0(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.48.0)(yaml@2.9.1))':
     dependencies:
-      '@atom63/styles': 0.1.0-beta.59(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.48.0)(yaml@2.9.1))
-      '@atom63/ui-foundation': 0.2.0-beta.53
+      '@atom63/styles': 0.1.0-beta.60(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.48.0)(yaml@2.9.1))
+      '@atom63/ui-foundation': 0.2.0-beta.54
       '@base-ui/react': 1.6.0(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       clsx: 2.1.1
       embla-carousel-react: 8.6.0(react@19.3.1)

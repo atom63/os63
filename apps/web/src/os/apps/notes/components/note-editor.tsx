@@ -36,10 +36,12 @@ export function canEdit(doc: NoteDoc): boolean {
 export function UnknownNote({ note }: { note: Note }) {
   return (
     <WindowScrollArea>
-      <p className="text-muted-foreground px-6 pt-3 text-xs">
+      <p className="text-muted-foreground px-6 pt-3 text-xs in-data-window-phone:px-4">
         This note has formatting that can’t be shown here, so it can only be read.
       </p>
-      <p className="px-6 py-3 wrap-anywhere whitespace-pre-wrap">{getNoteText(note.doc)}</p>
+      <p className="px-6 py-3 wrap-anywhere whitespace-pre-wrap in-data-window-phone:px-4">
+        {getNoteText(note.doc)}
+      </p>
     </WindowScrollArea>
   )
 }
@@ -95,7 +97,7 @@ export function NoteEditor({
 
   return (
     <WindowScrollArea>
-      <div className="os63-note mx-auto flex min-h-full max-w-3xl flex-col px-6 pt-3 pb-6">
+      <div className="os63-note mx-auto flex min-h-full max-w-3xl flex-col px-6 pt-3 pb-6 in-data-window-phone:px-4">
         <p className="text-muted-foreground mb-2 text-center text-xs">
           {getLongDate(note.updatedAt)}
         </p>

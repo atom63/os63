@@ -58,7 +58,7 @@ export function FinderScopeBar({ children, folder, onScopeChange, scope }: Finde
   return (
     <div
       aria-label="Search in"
-      className="gap-tight flex shrink-0 flex-wrap items-center border-b [border-color:var(--a63-border-subtle)] px-3 py-1.5"
+      className="gap-tight flex shrink-0 flex-wrap items-center border-b [border-color:var(--a63-border-subtle)] px-3 py-1.5 in-data-window-phone:px-4"
       role="group"
     >
       {children}

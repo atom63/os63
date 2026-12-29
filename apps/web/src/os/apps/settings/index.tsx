@@ -10,7 +10,7 @@ import {
   WindowChrome,
   WindowScrollArea,
 } from '@atom63/os63/windowing/components'
-import { platformCommands, ToolbarButton, Toolbar } from '@atom63/ui-react'
+import { platformCommands, Toolbar, ToolbarButton, ToolbarGroup } from '@atom63/ui-react'
 import { useEffect, useRef, useState } from 'react'
 import { AboutSection } from './about-section'
 import { AppearanceSection } from './appearance/appearance-section'
@@ -118,18 +118,20 @@ export function SettingsApp({ windowId }: SettingsAppProps) {
         leading={
           isNarrow ? (
             <Toolbar aria-label="Navigation">
-              <ToolbarButton
-                aria-label="Back to all settings"
-                disabled={!isPageOpen}
-                ref={backRef}
-                onClick={() => {
-                  setCanSlide(true)
-                  setIsPageOpen(false)
-                }}
-                size="icon"
-              >
-                <Icons.chevronLeft aria-hidden />
-              </ToolbarButton>
+              <ToolbarGroup>
+                <ToolbarButton
+                  aria-label="Back to all settings"
+                  disabled={!isPageOpen}
+                  ref={backRef}
+                  onClick={() => {
+                    setCanSlide(true)
+                    setIsPageOpen(false)
+                  }}
+                  size="icon"
+                >
+                  <Icons.chevronLeft aria-hidden />
+                </ToolbarButton>
+              </ToolbarGroup>
             </Toolbar>
           ) : undefined
         }

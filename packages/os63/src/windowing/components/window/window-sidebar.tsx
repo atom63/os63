@@ -108,9 +108,12 @@ export function WindowSidebar({
 
       {/* Sidebar - stays mounted to preserve scroll position */}
       <motion.div
-        animate={{
-          width: isVisible ? effectiveWidth : 0,
-        }}
+        // Closed it is hidden too: at no width its shadow still draws a line, and its rows still take the focus.
+        animate={
+          isVisible
+            ? { visibility: 'visible', width: effectiveWidth }
+            : { width: 0, transitionEnd: { visibility: 'hidden' } }
+        }
         className={cn(
           // Pane fill must read as chrome, not glass-over-content: the old 30%
           // muted mix let Finder icons bleed through. Use muted→panel + surface
@@ -139,7 +142,7 @@ export function WindowSidebar({
         )}
         data-slot="window-sidebar"
         data-side={side}
-        initial={{ width: 0 }}
+        initial={{ visibility: 'hidden', width: 0 }}
         style={{
           pointerEvents: isVisible ? 'auto' : 'none',
         }}

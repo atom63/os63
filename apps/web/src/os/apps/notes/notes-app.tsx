@@ -334,7 +334,7 @@ export function NotesApp({ windowId }: NotesAppProps) {
         inert={isNarrow && isPageOpen}
         ref={listRef}
       >
-        <div className="p-2 pb-0">
+        <div className="p-2 pb-0 in-data-window-phone:px-4">
           <SearchField
             aria-label="Search notes"
             onValueChange={setQuery}

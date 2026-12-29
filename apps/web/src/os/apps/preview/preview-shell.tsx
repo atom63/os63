@@ -178,11 +178,12 @@ export function PreviewShell({
               </ToolbarButton>
               <ToolbarButton
                 aria-label={`${Math.round(zoom.scale * 100)}%, ${zoom.isFit ? 'show actual size' : 'fit in the window'}`}
-                className="min-w-12 px-1 tabular-nums"
+                className="min-w-12 px-1 tabular-nums in-data-window-phone:min-w-9 in-data-window-phone:px-0"
                 disabled={!size}
                 onClick={zoom.isFit ? zoom.showActualSize : zoom.showFit}
               >
-                {Math.round(zoom.scale * 100)}%
+                {/* As large as the title beside it on a phone, where a button's own text is larger. */}
+                <span className="text-sm">{Math.round(zoom.scale * 100)}%</span>
               </ToolbarButton>
               <ToolbarButton
                 aria-label="Zoom in"
