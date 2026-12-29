@@ -37,6 +37,8 @@ merge-deploys: yes. Vercel deploys `apps/web` to os.atom63.io on merge to `main`
 ## Checks and deploys
 
 - `pnpm check` runs what CI runs. The nightly also runs `pnpm test:window-perf` against a built app.
+- `pnpm test:corners` measures the corners the built shell draws, in every theme (`OS63_URL`, default port 6300). A pill
+  that must turn square with the theme takes `ROUND` from `packages/os63/src/core/round.ts`, not `rounded-full`.
 - A pull request from a branch of this repository gets Storybook screenshots. Vercel builds production only.
 - Look at a visible change before showing it, on a phone width too.
 - English for code, docs, commits and pull requests. Conventional Commit titles.

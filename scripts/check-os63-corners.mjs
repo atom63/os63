@@ -1,0 +1,238 @@
+import { chromium } from 'playwright'
+
+// Opens the shell's surfaces in every theme, on a desktop and on a phone, and measures the corners the
+// browser draws. Two valid tokens can still draw one role with two corners, or a part rounder than the box
+// around it, and neither shows in a stylesheet. Corners do not depend on light or dark, so it runs in light.
+const targetUrl = process.env.OS63_URL ?? 'http://localhost:6300/'
+const LOOKS = [
+  { system: 'macos', theme: 'macos' },
+  { system: 'windows', theme: 'modern' },
+  { system: 'macos', theme: 'aqua' },
+  { system: 'macos', theme: 'terminal' },
+  { system: 'windows', theme: 'retro' },
+]
+const SIZES = {
+  desktop: { viewport: { height: 900, width: 1440 } },
+  phone: { hasTouch: true, isMobile: true, viewport: { height: 844, width: 390 } },
+}
+/** Parts that play one role and take one corner in a theme. */
+const ROLES = {
+  'settings group': ['card', 'visual-choice-control', 'swatch-token-control'],
+  window: ['window', 'quick-look'],
+}
+/** What waits for the design system. An entry that no longer happens fails, so it can't outlive its fix. */
+const WAITING = new Set([
+  // The two trays take a fixed step where the Card takes the theme's surface corner.
+  'aqua: one settings group, several corners: card 8px, swatch-token-control 14px, visual-choice-control 14px',
+])
+
+/** Runs in the page. */
+function measure(roles) {
+  const NEAR = 24
+  const TOLERANCE = 0.6
+  const corners = [
+    ['top', 'left'],
+    ['top', 'right'],
+    ['bottom', 'right'],
+    ['bottom', 'left'],
+  ]
+  const known = new Map()
+  const isClear = color => color === 'transparent' || /[,/]\s*0(\.0+)?%?\)$/.test(color)
+  const read = element => {
+    if (known.has(element)) return known.get(element)
+    const style = getComputedStyle(element)
+    const box = element.getBoundingClientRect()
+    const width = element.offsetWidth || box.width
+    const height = element.offsetHeight || box.height
+    const short = Math.min(width, height)
+    const radii = corners.map(([y, x]) => {
+      const value = style.getPropertyValue(`border-${y}-${x}-radius`).split(' ')[0]
+      return (Number.parseFloat(value) || 0) * (value.endsWith('%') ? short / 100 : 1)
+    })
+    const hasEdge = ['top', 'right', 'bottom', 'left'].some(
+      side =>
+        Number.parseFloat(style.getPropertyValue(`border-${side}-width`)) > 0 &&
+        style.getPropertyValue(`border-${side}-style`) !== 'none' &&
+        !isClear(style.getPropertyValue(`border-${side}-color`))
+    )
+    const measured = {
+      box,
+      draws:
+        hasEdge ||
+        !isClear(style.backgroundColor) ||
+        style.backgroundImage !== 'none' ||
+        style.boxShadow !== 'none',
+      isLong: Math.max(width, height) > short * 1.2,
+      isPill: Math.max(...radii) >= short / 2 - TOLERANCE,
+      radii,
+      scale: box.width / (width || 1) || 1,
+    }
+    known.set(element, measured)
+    return measured
+  }
+  const nameOf = element =>
+    element.dataset.slot ??
+    [...element.classList].find(name => name.startsWith('a63-')) ??
+    `${element.localName} "${(element.getAttribute('aria-label') ?? element.textContent).trim().slice(0, 24)}"`
+
+  const found = new Set()
+  const drawn = {}
+  const frame = document.querySelector('[data-slot="window"]')
+  const isSquareTheme = frame !== null && Math.max(...read(frame).radii) === 0 && innerWidth > 768
+  for (const part of document.body.querySelectorAll('*')) {
+    if (
+      part.closest('svg') ||
+      !part.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+    )
+      continue
+    const inner = read(part)
+    if (!inner.draws || inner.box.width < 6 || inner.box.height < 6) continue
+    for (const [role, slots] of Object.entries(roles)) {
+      // One that fills the screen is square on purpose.
+      if (!slots.includes(part.dataset.slot) || inner.box.width >= innerWidth - 1) continue
+      if (role === 'settings group' && !part.closest('[data-window-frame]')) continue
+      drawn[role] ??= {}
+      drawn[role][part.dataset.slot] = Math.round(inner.radii[0] * 10) / 10
+    }
+    // A circle can be a picture (a clock, a face); a pill is a control that missed the theme.
+    if (isSquareTheme && inner.isPill && inner.isLong)
+      found.add(`${nameOf(part)} is a pill in a square theme`)
+    if (inner.isPill) continue
+    let around = part.parentElement
+    while (around && !read(around).draws) around = around.parentElement
+    if (!around) continue
+    const outer = read(around)
+    corners.forEach(([y, x], index) => {
+      const across =
+        (x === 'left' ? inner.box.left - outer.box.left : outer.box.right - inner.box.right) /
+        outer.scale
+      const down =
+        (y === 'top' ? inner.box.top - outer.box.top : outer.box.bottom - inner.box.bottom) /
+        outer.scale
+      const isNear = Math.min(across, down) > -TOLERANCE && Math.max(across, down) <= NEAR
+      if (isNear && outer.radii[index] >= 1 && inner.radii[index] > outer.radii[index] + TOLERANCE)
+        found.add(
+          `${nameOf(part)} ${inner.radii[index].toFixed(1)}px is rounder than ${nameOf(around)} ${outer.radii[index].toFixed(1)}px around it`
+        )
+    })
+  }
+  return { drawn, found: [...found] }
+}
+
+// PW_CHROMIUM: a Chromium to use where Playwright's own is not installed.
+const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM, headless: true })
+const found = new Set()
+const seen = new Set()
+
+async function check({ system, theme }, size) {
+  const context = await browser.newContext({
+    ...SIZES[size],
+    colorScheme: 'light',
+    reducedMotion: 'reduce',
+  })
+  const page = await context.newPage()
+  page.setDefaultTimeout(5000)
+  // Weather, fonts and remote icons change from one run to the next, so the page gets only its own files.
+  const { host } = new URL(targetUrl)
+  await page.route(
+    url => url.host !== host,
+    route => route.abort()
+  )
+  await page.addInitScript(
+    state => {
+      localStorage.setItem('theme', 'light')
+      localStorage.setItem('personalization-settings', JSON.stringify({ state, version: 13 }))
+    },
+    { osSystem: system, uiTheme: theme }
+  )
+  await page.goto(targetUrl)
+
+  const drawn = {}
+  const look = async () => {
+    await page.waitForTimeout(400)
+    const measured = await page.evaluate(measure, ROLES)
+    for (const line of measured.found) found.add(`${theme}: ${line}`)
+    for (const [role, parts] of Object.entries(measured.drawn))
+      Object.assign((drawn[role] ??= {}), parts)
+  }
+  const dismiss = async () => {
+    await page.keyboard.press('Escape')
+    await page.waitForTimeout(250)
+  }
+
+  const apps = page.getByRole('button', { name: /^Open (Apps|Start menu)$/ })
+  const tile = name =>
+    page
+      .locator('[data-slot="os-app-center-app"], [data-slot="os-launcher-item"]')
+      .filter({ has: page.getByText(name, { exact: true }) })
+      .first()
+
+  // The lock screen opens on a tap.
+  await page.waitForTimeout(1500)
+  await page.mouse.click(195, 400)
+  await apps.waitFor()
+  await look()
+
+  for (const name of ['Finder', 'Settings', 'Notes', 'Preview']) {
+    await apps.click()
+    await tile(name).waitFor()
+    if (name === 'Finder') await look()
+    await tile(name).click()
+    await page.locator('[data-window-frame]').filter({ visible: true }).first().waitFor()
+    await look()
+    // Quick Look belongs to the Mac.
+    if (name === 'Finder' && size === 'desktop' && system === 'macos') {
+      await page.locator('[data-window-frame] [role=option]').first().click()
+      await page.keyboard.press('Space')
+      await page.locator('[data-slot="quick-look"]').waitFor()
+      await look()
+      await dismiss()
+    }
+  }
+
+  await page.keyboard.press(system === 'macos' ? 'Meta+k' : 'Control+k')
+  await page.locator('[data-slot="command-dialog-popup"]').waitFor()
+  await look()
+  await dismiss()
+  await page
+    .getByRole('button', { name: /^(Control Center|Open quick settings)$/ })
+    .first()
+    .click()
+  await look()
+  await context.close()
+
+  for (const [role, parts] of Object.entries(drawn)) {
+    for (const part of Object.keys(parts)) seen.add(part)
+    if (new Set(Object.values(parts)).size > 1)
+      found.add(
+        `${theme}: one ${role}, several corners: ${Object.entries(parts)
+          .map(([part, radius]) => `${part} ${radius}px`)
+          .sort()
+          .join(', ')}`
+      )
+  }
+}
+
+try {
+  const runs = LOOKS.flatMap(look => Object.keys(SIZES).map(size => [look, size]))
+  const work = async () => {
+    for (let run = runs.shift(); run; run = runs.shift()) await check(...run)
+  }
+  await Promise.all([work(), work(), work()])
+} finally {
+  await browser.close()
+}
+
+const problems = [...found].filter(line => !WAITING.has(line)).sort()
+for (const line of WAITING)
+  if (!found.has(line)) problems.push(`Fixed, so remove it from WAITING: ${line}`)
+// A part that is renamed or leaves the shell would drop out of the check without a word.
+for (const part of Object.values(ROLES).flat())
+  if (!seen.has(part)) problems.push(`No "${part}" was drawn, so its corner was not checked.`)
+
+if (problems.length > 0) {
+  console.error(`Corners that drift:\n${problems.map(line => `- ${line}`).join('\n')}`)
+  process.exitCode = 1
+} else {
+  console.log(`Corners agree in ${LOOKS.length} themes, on a desktop and a phone.`)
+}

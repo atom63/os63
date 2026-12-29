@@ -2,6 +2,7 @@ import { Icons } from '@atom63/icons/icons'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@atom63/ui-react'
 import type { RefObject } from 'react'
 import { cn } from '../../../../core/cn'
+import { ROUND } from '../../../../core/round'
 
 interface StartMenuSearchProps {
   className?: string
@@ -20,7 +21,7 @@ export function StartMenuSearch({
 }: StartMenuSearchProps) {
   return (
     <InputGroup
-      className={cn('bg-background/60 min-w-0 rounded-full', className)}
+      className={cn('bg-background/60 min-w-0', ROUND, className)}
       data-slot="os-app-center-search"
       shadow={false}
     >

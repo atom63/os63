@@ -47,7 +47,7 @@ jobs:
         if: steps.activity.outputs.active == 'true'
         run: pnpm check
 
-      - name: Window performance
+      - name: Window performance and corners
         if: steps.activity.outputs.active == 'true'
         run: |
           pnpm exec playwright install --with-deps chromium
@@ -56,4 +56,4 @@ jobs:
           trap 'kill $server' EXIT
           curl -sf --retry 30 --retry-delay 1 --retry-all-errors -o /dev/null http://localhost:6300
           # test:window-perf:agent comes back here when Agent Chat is on the desktop again (putAwayAppIds).
-          pnpm test:window-perf && pnpm test:window-perf:mobile
+          pnpm test:window-perf && pnpm test:window-perf:mobile && pnpm test:corners

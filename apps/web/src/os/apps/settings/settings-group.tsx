@@ -13,7 +13,7 @@ export function SettingsGroup({ children, note, title }: SettingsGroupProps) {
   return (
     <section className="gap-item flex min-w-0 flex-col">
       {title && <h3 className="text-foreground px-3 text-sm font-semibold">{title}</h3>}
-      <Card nested padding="none">
+      <Card padding="none">
         <div className="divide-border flex flex-col divide-y">{children}</div>
       </Card>
       {note && <p className="text-muted-foreground px-3 text-xs">{note}</p>}

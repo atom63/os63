@@ -6,6 +6,7 @@ import { cn } from '../../../core/cn'
 import { useBattery } from '../../../core/hooks/use-battery'
 import { useIsOnline } from '../../../core/hooks/use-connection'
 import { useFullScreen } from '../../../core/hooks/use-full-screen'
+import { ROUND } from '../../../core/round'
 import { useOs63 } from '../../../provider'
 import {
   QUICK_SETTINGS_MIN_BRIGHTNESS,
@@ -32,7 +33,8 @@ function Badge({ icon, isOn }: { icon: IconName; isOn: boolean }) {
   return (
     <span
       className={cn(
-        'duration-fast flex size-9 shrink-0 items-center justify-center rounded-full transition-colors',
+        'duration-fast flex size-9 shrink-0 items-center justify-center transition-colors',
+        ROUND,
         isOn ? 'bg-primary text-primary-foreground' : 'bg-secondary text-secondary-foreground'
       )}
     >
@@ -49,7 +51,7 @@ interface TileProps {
   label: string
 }
 
-const TILE = 'gap-item flex h-17 min-w-0 items-center rounded-full ps-3 pe-4 text-start'
+const TILE = cn('gap-item flex h-17 min-w-0 items-center ps-3 pe-4 text-start', ROUND)
 
 function TileText({ detail, icon, isOn, label }: TileProps) {
   return (
@@ -102,7 +104,8 @@ function RoundToggle({ icon, isOn, label, onToggle }: RoundToggleProps) {
       className={cn(
         GLASS,
         PRESSABLE,
-        'flex aspect-square w-full items-center justify-center self-center rounded-full',
+        'flex aspect-square w-full items-center justify-center self-center',
+        ROUND,
         isOn && 'bg-primary text-primary-foreground'
       )}
       onClick={onToggle}

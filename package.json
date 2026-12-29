@@ -16,6 +16,7 @@
     "assets:icons": "node scripts/optimize-icons.mjs",
     "test": "turbo run test",
     "test:os63-apps": "node scripts/check-os63-common-apps.mjs",
+    "test:corners": "node scripts/check-os63-corners.mjs",
     "test:window-perf": "node scripts/check-os63-window-perf.mjs",
     "test:window-perf:agent": "OS63_PERF_APP='Agent Chat' OS63_PERF_WINDOWS=1 OS63_PERF_MAX_ELEMENTS=1400 OS63_PERF_MAX_LAUNCH_MS=4500 node scripts/check-os63-window-perf.mjs",
     "test:window-perf:mobile": "OS63_PERF_VIEWPORT_WIDTH=390 OS63_PERF_VIEWPORT_HEIGHT=844 OS63_PERF_WINDOWS=4 OS63_PERF_MAX_ELEMENTS=2000 OS63_PERF_MAX_LAUNCH_MS=4500 node scripts/check-os63-window-perf.mjs",
