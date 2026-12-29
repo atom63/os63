@@ -40,8 +40,8 @@ jobs:
       - name: Lint, typecheck, test, build
         run: pnpm turbo run lint typecheck test build --concurrency=2
 
-      # The corners the built shell draws, in every theme, on a desktop and a phone.
-      - name: Corners
+      # The corners the built shell draws and the optical pass, in every theme, on a desktop and a phone.
+      - name: Corners and optical pass
         run: |
           pnpm exec playwright install --with-deps chromium
           pnpm --filter @os63/app preview --port 6300 --strictPort &
