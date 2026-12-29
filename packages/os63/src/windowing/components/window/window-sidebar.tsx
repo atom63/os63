@@ -144,10 +144,7 @@ export function WindowSidebar({
         transition={isResizing ? { duration: 0 } : { type: 'spring', damping: 30, stiffness: 300 }}
       >
         {/* Content wrapper - fixed at target width so text doesn't reflow during the animated clip */}
-        <div
-          className="flex flex-1 flex-col overflow-hidden in-data-window-phone:pb-(--os63-window-end)"
-          style={{ minWidth: effectiveWidth }}
-        >
+        <div className="flex flex-1 flex-col overflow-hidden" style={{ minWidth: effectiveWidth }}>
           {children}
         </div>
 

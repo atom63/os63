@@ -51,7 +51,7 @@ export function FinderSidebar({ currentPath, onNavigate }: FinderSidebarProps) {
   return (
     <SidebarProvider className="h-full min-h-0!" keyboardShortcut={false}>
       <Sidebar aria-label="Places" className="w-full!" collapsible="none" role="navigation">
-        <SidebarContent>
+        <SidebarContent className="in-data-window-phone:pb-(--os63-window-end)">
           <SidebarGroup>
             <SidebarGroupLabel>Favorites</SidebarGroupLabel>
             <SidebarGroupContent>

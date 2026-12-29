@@ -27,7 +27,7 @@ export function NotesSidebar({ counts, folder, onSelect }: NotesSidebarProps) {
   return (
     <SidebarProvider className="h-full min-h-0!" keyboardShortcut={false}>
       <Sidebar aria-label="Folders" className="w-full!" collapsible="none" role="navigation">
-        <SidebarContent>
+        <SidebarContent className="in-data-window-phone:pb-(--os63-window-end)">
           <SidebarGroup>
             <SidebarGroupContent>
               <SidebarMenu>
