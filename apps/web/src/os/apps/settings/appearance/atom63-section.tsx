@@ -27,8 +27,10 @@ export function Atom63Section() {
         . These options change all of it at once.
       </p>
       {/* First, on a panel of its own: it changes the desktop around the page, and the theme with it. */}
-      <AppearancePanel controller={controller} sections={['os']} />
-      <AppearancePanel controller={controller} sections={SECTIONS} />
+      <div className="gap-group flex flex-col">
+        <AppearancePanel controller={controller} sections={['os']} />
+        <AppearancePanel controller={controller} sections={SECTIONS} />
+      </div>
       <SettingsGroup>
         <SettingsRow
           description="Colors, text, icons, wallpaper and the options here. Edit > Undo brings yours back."
