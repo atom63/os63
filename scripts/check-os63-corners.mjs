@@ -179,7 +179,7 @@ async function check({ system, theme }, size) {
     await tile(name).click()
     await page.locator('[data-window-frame]').filter({ visible: true }).first().waitFor()
     await look()
-    // Settings opens on the pictures you choose from; its lists are on a page of their own.
+    // Settings opens on Appearance; the rest of the design system's options have a page of their own.
     if (name === 'Settings') {
       await page.locator('[data-section]').filter({ hasText: 'Atom63' }).first().click()
       await page.getByRole('combobox', { name: 'Theme' }).waitFor()

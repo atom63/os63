@@ -1,12 +1,12 @@
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@atom63/ui-react'
 import {
   AppearancePanel,
   AppearanceSection as AppearanceGroup,
   BRAND_OPTIONS,
   SwatchTokenControl,
   TYPE_SCALE_OPTIONS,
-  type TypeScale,
-  VisualChoiceControl,
 } from '@atom63/ui-react/theme'
+import { SettingsGroup, SettingsRow } from '../settings-group'
 import { IconStyleSelector } from './icon-style-selector'
 import { usePersonalizationController } from './use-personalization-controller'
 
@@ -15,12 +15,7 @@ const getAccent = (id: string) =>
     ? 'linear-gradient(135deg, var(--a63-category-blue), var(--a63-category-pink), var(--a63-category-orange))'
     : `var(--a63-category-${id})`
 
-const TEXT_SIZE_PREVIEWS: Record<TypeScale, string> = {
-  comfortable: 'text-lg',
-  compact: 'text-sm',
-  large: 'text-xl',
-  normal: 'text-base',
-}
+const TEXT_SIZES = TYPE_SCALE_OPTIONS.map(({ id, name }) => ({ label: name, value: id }))
 
 /** What a Mac has on its Appearance page. The rest of the design system's options are under Atom63. */
 export function AppearanceSection() {
@@ -43,27 +38,30 @@ export function AppearanceSection() {
           value={brand}
         />
       </AppearanceGroup>
-      <AppearanceGroup
-        title="Text size"
-        value={TYPE_SCALE_OPTIONS.find(({ id }) => id === typeScale)?.name}
-      >
-        <VisualChoiceControl
-          columns={4}
-          hideLabels
-          label="Text size"
-          onChange={controller.setTypeScale}
-          options={TYPE_SCALE_OPTIONS.map(({ id, name }) => ({
-            id,
-            name,
-            renderVisual: () => (
-              <span aria-hidden className={TEXT_SIZE_PREVIEWS[id]}>
-                Aa
-              </span>
-            ),
-          }))}
-          value={typeScale}
-        />
-      </AppearanceGroup>
+      <SettingsGroup>
+        <SettingsRow label="Text size">
+          {({ controlId }) => (
+            <Select
+              items={TEXT_SIZES}
+              onValueChange={size => {
+                if (size) controller.setTypeScale(size)
+              }}
+              value={typeScale}
+            >
+              <SelectTrigger id={controlId} size="sm">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {TEXT_SIZES.map(({ label, value }) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        </SettingsRow>
+      </SettingsGroup>
       <IconStyleSelector />
     </>
   )
