@@ -18,7 +18,7 @@ export function AppsIcon({ appId, iconName, variant }: AppsIconProps) {
   if (variant === 'start-menu') {
     return (
       <span
-        className="flex size-7 shrink-0 items-center justify-center"
+        className="flex size-8 shrink-0 items-center justify-center"
         data-slot="os-app-center-app-icon"
       >
         {appId && APP_ICON_ASSETS[appId] ? (

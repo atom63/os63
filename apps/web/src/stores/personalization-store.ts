@@ -2,6 +2,7 @@ import { toDsPersonalizationState } from '@/os/apps/settings/appearance/to-ds-pe
 import {
   getWallpaperById,
   resolveWallpaperSrc,
+  resolveWallpaperThumbnail,
   WALLPAPER_CATALOG,
   type IconStyle,
 } from '@atom63/os63/theme-assets'
@@ -15,6 +16,7 @@ import {
 import {
   applyAutoColorRamp,
   AUTO_FALLBACK_COLOR,
+  AUTO_PRIMARY_ID,
   clearAutoColorRamp,
   extractDominantColor,
   isAutoPrimary,
@@ -40,6 +42,8 @@ interface PersonalizationSettings {
   /** Which set of drawings the apps have */
   iconStyle: IconStyle
   osSystem: OSSystem
+  /** The accent to go back to when it stops matching the wallpaper */
+  pickedAccent: PrimaryPalette
   primary: PrimaryPalette
   radiusScale: RadiusScale
   surface: SurfacePalette
@@ -71,6 +75,8 @@ interface PersonalizationActions {
   reset: () => void
   setFontFamily: (fontFamily: FontFamily) => void
   setIconStyle: (iconStyle: IconStyle) => void
+  /** Take the accent colour from the wallpaper, or stop. */
+  setMatchesWallpaper: (matches: boolean) => void
   setOSSystem: (osSystem: OSSystem) => void
   setPrimary: (primary: PrimaryPalette) => void
   setRadiusScale: (scale: RadiusScale) => void
@@ -86,7 +92,8 @@ interface PersonalizationActions {
 type PersonalizationStore = PersonalizationState & PersonalizationActions
 
 const defaultSettings: PersonalizationSettings = {
-  primary: 'blue',
+  pickedAccent: 'blue',
+  primary: AUTO_PRIMARY_ID,
   surface: 'gray',
   surfaceTint: 0,
   fontFamily: 'theme',
@@ -118,6 +125,11 @@ function pickSettings(state: PersonalizationState): PersonalizationSettings {
   ) as unknown as PersonalizationSettings
 }
 
+function setAccent(state: PersonalizationState, primary: PrimaryPalette) {
+  if (isAutoPrimary(primary) && !isAutoPrimary(state.primary)) state.pickedAccent = state.primary
+  state.primary = primary
+}
+
 /** The everyday looks. They bring no font, radius or tint of their own, so a person's choices stay between them. */
 const isPlainTheme = (uiTheme: UITheme) =>
   uiTheme === 'macos' || uiTheme === 'windows' || uiTheme === 'modern'
@@ -131,9 +143,11 @@ const LOOK_KEYS = [
   'typographyScale',
 ] as const satisfies ReadonlyArray<keyof PersonalizationSettings>
 
-/** Whether nobody changed the colours, the type or the corners of a stored look. */
-const hasDefaultLook = (stored: Record<string, unknown>) =>
-  LOOK_KEYS.every(key => (stored[key] ?? defaultSettings[key]) === defaultSettings[key])
+/** Whether nobody changed the colours, the type or the corners of a look stored before v15. */
+const hasDefaultLook = (stored: Record<string, unknown>) => {
+  const defaults = { ...defaultSettings, primary: 'blue' }
+  return LOOK_KEYS.every(key => (stored[key] ?? defaults[key]) === defaults[key])
+}
 
 /** Theme-specific defaults applied when switching UI themes.
  *  Extracted to keep setUITheme's cognitive complexity low. */
@@ -232,11 +246,18 @@ function resolveAutoPrimary() {
     clearAutoColorRamp(root)
     return
   }
-  applyAutoColorRamp(root, lastAutoColor)
-  const config = getWallpaperById(state.wallpaper)
-  if (!config) return
-  const src = resolveWallpaperSrc(config)
   const gen = ++autoExtractGeneration
+  const config = getWallpaperById(state.wallpaper)
+  // Without a picture there is no colour to take, and the last one is of a picture that is gone.
+  if (!config) {
+    lastAutoColor = AUTO_FALLBACK_COLOR
+    persistAutoColor(lastAutoColor)
+  }
+  applyAutoColorRamp(root, lastAutoColor)
+  if (!config) return
+  // The picture on screen: a wallpaper with a dark version has other colours in it.
+  const colorMode = root.classList.contains('dark') ? 'dark' : 'light'
+  const src = resolveWallpaperThumbnail(config, colorMode)
   // extractDominantColor swallows its own failures and resolves to null.
   void extractDominantColor(src).then(color => {
     if (gen !== autoExtractGeneration) return
@@ -277,7 +298,9 @@ export const usePersonalizationStore = create<PersonalizationStore>()(
         return {
           ...defaultState,
 
-          setPrimary: primary => change(state => void (state.primary = primary)),
+          setPrimary: primary => change(state => setAccent(state, primary)),
+          setMatchesWallpaper: matches =>
+            change(state => setAccent(state, matches ? AUTO_PRIMARY_ID : state.pickedAccent)),
           setSurface: surface => change(state => void (state.surface = surface)),
           setSurfaceTint: tint => change(state => void (state.surfaceTint = tint)),
           setFontFamily: fontFamily => change(state => void (state.fontFamily = fontFamily)),
@@ -307,13 +330,17 @@ export const usePersonalizationStore = create<PersonalizationStore>()(
           },
 
           toggleDebugMode: () => set({ debugMode: !get().debugMode }),
-          applyNow: () => updateCSSVariables(get()),
+          applyNow: () => {
+            updateCSSVariables(get())
+            // In the next frame the colour mode's class is on the page.
+            requestAnimationFrame(resolveAutoPrimary)
+          },
         }
       })
     ),
     {
       name: 'personalization-settings',
-      version: 14,
+      version: 15,
       storage: createJSONStorage(() => ({
         getItem: name => globalThis.window.localStorage.getItem(name),
         removeItem: name => globalThis.window.localStorage.removeItem(name),
@@ -372,15 +399,17 @@ export const usePersonalizationStore = create<PersonalizationStore>()(
             shuffle.mode === 'interval' &&
             shuffle.intervalMinutes === 0.5 &&
             !shuffle.filter
-          if (untouched && state.primary === 'auto') state.primary = defaultSettings.primary
+          if (untouched && state.primary === 'auto') state.primary = 'blue'
         }
-        // v10: the photos, the shuffle and the filters are gone. Someone on a photo gets the default.
+        // v10: the shuffle and the filters are gone. Someone on a picture that is
+        // gone too, or that the shuffle chose, gets the default.
         if (version < 10) {
           const { wallpaper } = state
+          const shuffle = state.wallpaperShuffle as Record<string, unknown> | undefined
           if (
             typeof wallpaper === 'string' &&
             wallpaper !== 'none' &&
-            !getWallpaperById(wallpaper)
+            (shuffle?.enabled === true || !getWallpaperById(wallpaper))
           ) {
             state.wallpaper = defaultSettings.wallpaper
           }
@@ -414,6 +443,15 @@ export const usePersonalizationStore = create<PersonalizationStore>()(
             state.uiTheme = 'windows'
           }
           delete state.macLook
+        }
+        // v15: the accent matches the wallpaper by default. Someone who changed how a system looks, or
+        // picked another theme, keeps the accent they have.
+        if (version < 15) {
+          if (isOsSystemId(state.uiTheme as string | undefined) && hasDefaultLook(state)) {
+            state.primary = defaultSettings.primary
+          } else {
+            state.primary ??= 'blue'
+          }
         }
         return state
       },

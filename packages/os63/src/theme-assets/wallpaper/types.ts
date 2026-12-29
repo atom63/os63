@@ -1,8 +1,14 @@
+export type WallpaperCategory =
+  'os63' | 'nature' | 'space' | 'abstract' | 'floral' | 'minimal' | 'texture'
+
 export interface WallpaperConfig {
   id: string
   name: string
-  /** File name, under `/wallpaper/abstract` of the app. */
+  category: WallpaperCategory
+  /** File name; `resolveWallpaperSrc` gives the full path. */
   src: string
-  /** The version for dark mode. */
-  darkSrc: string
+  /** The version for dark mode, when it has one. */
+  darkSrc?: string
+  /** Who took it, and its id on Unsplash. */
+  photo?: { by: string; id: string }
 }
