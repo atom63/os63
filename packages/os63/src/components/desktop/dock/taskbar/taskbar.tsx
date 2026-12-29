@@ -9,12 +9,11 @@ import {
   dockItemVariants,
   LAUNCHER_ITEM_SHELL_CLASS,
   LAUNCHER_MOTION,
-  LAUNCHER_SCROLL_CLASSES,
   TASKBAR_ITEM_SIZE,
 } from '../config'
 import { AppsTrigger, DockItem, TaskViewTrigger } from '../items'
 import { LauncherProvider } from '../launcher-context'
-import { TaskbarLayout } from './layout'
+import { TaskbarLayout, TaskbarPhoneLayout } from './layout'
 import { CalendarPanel } from './panels/calendar-panel'
 import { QuickSettingsPanel } from './panels/quick-settings-panel'
 import { TaskbarWidgetsPanel } from './panels/widgets-panel'
@@ -39,7 +38,12 @@ export function Taskbar({
   const behavior = themeBehavior.launcher
   const isOverviewOpen = useWindowManager(state => state.isOverviewOpen)
   const pinnedAppIds = useLauncherAppIds('pinned')
-  const floatingAppIds = useLauncherAppIds('floating')
+  const registeredApps = useWindowManager(state => state.apps)
+  const openAppIds = useLauncherAppIds('floating')
+  // A phone's taskbar has no room for a panel of the system, which has a Close button there.
+  const floatingAppIds = isMobile
+    ? openAppIds.filter(id => !registeredApps.get(id)?.isHelper)
+    : openAppIds
   const isStartMenuOpen = openLauncherFlyout === 'start-menu'
   const mouseX = useMotionValue(Number.POSITIVE_INFINITY)
   const launcher = useMemo(
@@ -53,22 +57,19 @@ export function Taskbar({
     [behavior, isMobile, mouseX]
   )
 
-  const center = (
+  const start = toggleLauncherFlyout && (
+    <div className={LAUNCHER_ITEM_SHELL_CLASS}>
+      <AppsTrigger isActive={isStartMenuOpen} onToggle={() => toggleLauncherFlyout('start-menu')} />
+    </div>
+  )
+  const search = behavior.showSearch && toggleLauncherFlyout && (
+    <TaskbarSearch
+      isAppsLauncherOpen={isStartMenuOpen}
+      onToggleAppsLauncher={() => toggleLauncherFlyout('start-menu')}
+    />
+  )
+  const apps = (
     <>
-      {toggleLauncherFlyout && (
-        <div className={LAUNCHER_ITEM_SHELL_CLASS}>
-          <AppsTrigger
-            isActive={isStartMenuOpen}
-            onToggle={() => toggleLauncherFlyout('start-menu')}
-          />
-        </div>
-      )}
-      {behavior.showSearch && toggleLauncherFlyout && (
-        <TaskbarSearch
-          isAppsLauncherOpen={isStartMenuOpen}
-          onToggleAppsLauncher={() => toggleLauncherFlyout('start-menu')}
-        />
-      )}
       <div className={LAUNCHER_ITEM_SHELL_CLASS}>
         <TaskViewTrigger />
       </div>
@@ -115,6 +116,7 @@ export function Taskbar({
   )
   const systemArea = behavior.showSystemTray && (
     <TaskbarSystemArea
+      hasClock={!isMobile}
       isCalendarOpen={openLauncherFlyout === 'calendar'}
       isQuickSettingsOpen={openLauncherFlyout === 'quick-settings'}
       onToggleCalendar={() => toggleLauncherFlyout?.('calendar')}
@@ -134,8 +136,7 @@ export function Taskbar({
       >
         <div
           className={cn(
-            'border-border/50 bg-popover/85 shadow-elevation-2 duration-fast ease-overlay pointer-events-auto box-border flex min-h-0 w-full max-w-none min-w-0 items-center gap-2 rounded-none border-x-0 border-t border-b-0 p-2 backdrop-blur-2xl backdrop-saturate-150 transition-[background,border-color,box-shadow,filter] motion-reduce:transition-none',
-            LAUNCHER_SCROLL_CLASSES,
+            'border-border/50 bg-popover/85 shadow-elevation-2 duration-fast ease-overlay pointer-events-auto box-border flex min-h-0 w-full max-w-none min-w-0 items-center gap-2 overflow-hidden rounded-none border-x-0 border-t border-b-0 p-2 backdrop-blur-2xl backdrop-saturate-150 transition-[background,border-color,box-shadow,filter] motion-reduce:transition-none',
             isOverviewOpen && 'border-primary/25 bg-popover/90 saturate-90'
           )}
           data-launcher-icon-presentation={behavior.iconPresentation}
@@ -143,29 +144,21 @@ export function Taskbar({
           data-slot="os-launcher"
           role="toolbar"
         >
-          <div
-            className={cn(
-              'flex h-full items-center gap-2',
-              isMobile ? 'w-max shrink-0' : 'w-full min-w-0'
-            )}
-            data-slot="os-launcher-track"
-          >
-            {isMobile ? (
-              <>
-                {widgetsEntry}
-                <div
-                  className="flex shrink-0 items-center gap-2"
-                  data-slot="os-launcher-center"
-                  data-taskbar-zone="center"
-                >
-                  {center}
-                </div>
-                {systemArea}
-              </>
-            ) : (
-              <TaskbarLayout center={center} left={widgetsEntry} right={systemArea} />
-            )}
-          </div>
+          {isMobile ? (
+            <TaskbarPhoneLayout apps={apps} start={start} tray={systemArea} />
+          ) : (
+            <TaskbarLayout
+              center={
+                <>
+                  {start}
+                  {search}
+                  {apps}
+                </>
+              }
+              left={widgetsEntry}
+              right={systemArea}
+            />
+          )}
         </div>
 
         <TaskbarWidgetsPanel

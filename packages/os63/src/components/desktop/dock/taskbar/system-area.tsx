@@ -42,6 +42,8 @@ function TrayButton({ children, className, isOpen, label, onToggle, slot }: Tray
 }
 
 interface TaskbarSystemAreaProps {
+  /** A phone shows the time itself, above everything. */
+  hasClock?: boolean
   isCalendarOpen: boolean
   isQuickSettingsOpen: boolean
   onToggleCalendar: () => void
@@ -50,6 +52,7 @@ interface TaskbarSystemAreaProps {
 
 /** The end of the taskbar: what the device reports, and the clock. Each opens its panel. */
 export function TaskbarSystemArea({
+  hasClock = true,
   isCalendarOpen,
   isQuickSettingsOpen,
   onToggleCalendar,
@@ -89,16 +92,18 @@ export function TaskbarSystemArea({
         <ConnectionIcon aria-hidden className="size-4" />
         {BatteryIcon && <BatteryIcon aria-hidden className="size-4" />}
       </TrayButton>
-      <TrayButton
-        className="min-w-14 flex-col items-end justify-center text-xs leading-4 tabular-nums"
-        isOpen={isCalendarOpen}
-        label={`Calendar, ${time}, ${date}`}
-        onToggle={onToggleCalendar}
-        slot="os-launcher-clock"
-      >
-        <span>{time}</span>
-        <span>{date}</span>
-      </TrayButton>
+      {hasClock && (
+        <TrayButton
+          className="min-w-14 flex-col items-end justify-center text-xs leading-4 tabular-nums"
+          isOpen={isCalendarOpen}
+          label={`Calendar, ${time}, ${date}`}
+          onToggle={onToggleCalendar}
+          slot="os-launcher-clock"
+        >
+          <span>{time}</span>
+          <span>{date}</span>
+        </TrayButton>
+      )}
     </div>
   )
 }
