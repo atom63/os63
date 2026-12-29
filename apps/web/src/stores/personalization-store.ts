@@ -50,6 +50,8 @@ interface PersonalizationSettings {
   typographyScale: TypographyScale
   uiTheme: UITheme
   wallpaper: WallpaperId
+  /** The everyday look on the Windows system, kept while the macOS one is in use. */
+  windowsLook: UITheme
 }
 
 interface PersonalizationState extends PersonalizationSettings {
@@ -96,6 +98,7 @@ const defaultSettings: PersonalizationSettings = {
   wallpaper: WALLPAPER_CATALOG[0]?.id ?? 'none',
   uiTheme: 'macos',
   macLook: 'macos',
+  windowsLook: 'windows',
   osSystem: 'macos',
   iconStyle: 'vivid',
 }
@@ -121,7 +124,14 @@ function pickSettings(state: PersonalizationState): PersonalizationSettings {
 }
 
 /** The everyday looks. They bring no font, radius or tint of their own, so a person's choices stay between them. */
-const isPlainTheme = (uiTheme: UITheme) => uiTheme === 'macos' || uiTheme === 'modern'
+const isPlainTheme = (uiTheme: UITheme) =>
+  uiTheme === 'macos' || uiTheme === 'windows' || uiTheme === 'modern'
+
+/** Where each system keeps the everyday look someone chose for it. */
+const LOOK_OF = { macos: 'macLook', windows: 'windowsLook' } as const satisfies Record<
+  OSSystem,
+  keyof PersonalizationSettings
+>
 
 const LOOK_KEYS = [
   'fontFamily',
@@ -287,10 +297,8 @@ export const usePersonalizationStore = create<PersonalizationStore>()(
           setOSSystem: osSystem =>
             change(state => {
               state.osSystem = osSystem
-              // The macOS look belongs to the macOS system; an expressive theme stays with either.
-              if (isPlainTheme(state.uiTheme)) {
-                state.uiTheme = osSystem === 'macos' ? state.macLook : 'modern'
-              }
+              // Each system has an everyday look of its own; an expressive theme stays with either.
+              if (isPlainTheme(state.uiTheme)) state.uiTheme = state[LOOK_OF[osSystem]]
             }),
           setIconStyle: iconStyle => change(state => void (state.iconStyle = iconStyle)),
           setWallpaper: wallpaper => change(state => void (state.wallpaper = wallpaper)),
@@ -298,7 +306,10 @@ export const usePersonalizationStore = create<PersonalizationStore>()(
             change(state => {
               applyThemeDefaults(state, uiTheme)
               state.uiTheme = uiTheme
-              if (state.osSystem === 'macos' && isPlainTheme(uiTheme)) state.macLook = uiTheme
+              // The other system's look can be tried on, but is not what this system comes back to.
+              if (uiTheme === state.osSystem || uiTheme === 'modern') {
+                state[LOOK_OF[state.osSystem]] = uiTheme
+              }
             }),
           reset: () => change(state => void Object.assign(state, defaultSettings)),
 
@@ -317,7 +328,7 @@ export const usePersonalizationStore = create<PersonalizationStore>()(
     ),
     {
       name: 'personalization-settings',
-      version: 13,
+      version: 14,
       storage: createJSONStorage(() => ({
         getItem: name => globalThis.window.localStorage.getItem(name),
         removeItem: name => globalThis.window.localStorage.removeItem(name),
@@ -410,6 +421,12 @@ export const usePersonalizationStore = create<PersonalizationStore>()(
             state.iconStyle = 'graphite'
           }
           delete state.iconTheme
+        }
+        // v14: the Windows system has a look of its own too. Someone who changed how Modern looks
+        // there keeps it.
+        if (version < 14 && state.uiTheme === 'modern' && state.osSystem === 'windows') {
+          if (hasDefaultLook(state)) state.uiTheme = 'windows'
+          else state.windowsLook = 'modern'
         }
         return state
       },

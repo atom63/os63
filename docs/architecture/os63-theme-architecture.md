@@ -18,18 +18,21 @@ tint remain personalization settings owned by the host app.
 5. `apps/web/src/styles/index.css` exposes Tailwind v4 variants for small CSS
    differences.
 
+Each system opens on a look of its own (`macos` or `windows`), and the store keeps the everyday look someone chose
+for each (`macLook`, `windowsLook`). The other themes stay with either system.
+
 ## Document Attributes
 
 ### Design system (canonical)
 
-- `data-a63-theme`: `modern`, `aqua`, `retro`, or `terminal` — material skin.
+- `data-a63-theme`: `macos`, `windows`, `modern`, `aqua`, `retro`, or `terminal` — material skin.
 - `data-a63-os`: `macos` or `windows` — chrome structure (+ allowed chrome paint).
 - Full axis list: the design system's [attribute-runtime.md](https://github.com/atom63/atom63-design-system/blob/main/docs/design-system/attribute-runtime.md).
 
 ### OS63 app bridge (still live)
 
 - `data-os63-system`: `macos` or `windows` (parallel to `data-a63-os`).
-- `data-os63-ui-theme`: `modern`, `aqua`, `retro`, or `terminal` (app-local Tailwind variants + toast skins).
+- `data-os63-ui-theme`: `macos`, `windows`, `modern`, `aqua`, `retro`, or `terminal` (app-local Tailwind variants + toast skins).
 - `data-os63-color-scheme`: `light` or `dark`.
 - `data-os63-wallpaper`: `image` or `none`.
 

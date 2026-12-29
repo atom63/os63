@@ -6,6 +6,7 @@ import { chromium } from 'playwright'
 const targetUrl = process.env.OS63_URL ?? 'http://localhost:6300/'
 const LOOKS = [
   { system: 'macos', theme: 'macos' },
+  { system: 'windows', theme: 'windows' },
   { system: 'windows', theme: 'modern' },
   { system: 'macos', theme: 'aqua' },
   { system: 'macos', theme: 'terminal' },
@@ -21,10 +22,7 @@ const ROLES = {
   window: ['window', 'quick-look'],
 }
 /** What waits for the design system. An entry that no longer happens fails, so it can't outlive its fix. */
-const WAITING = new Set([
-  // The two trays take a fixed step where the Card takes the theme's surface corner.
-  'aqua: one settings group, several corners: card 8px, swatch-token-control 14px, visual-choice-control 14px',
-])
+const WAITING = new Set([])
 
 /** Runs in the page. */
 function measure(roles) {
@@ -141,7 +139,7 @@ async function check({ system, theme }, size) {
   await page.addInitScript(
     state => {
       localStorage.setItem('theme', 'light')
-      localStorage.setItem('personalization-settings', JSON.stringify({ state, version: 13 }))
+      localStorage.setItem('personalization-settings', JSON.stringify({ state, version: 14 }))
     },
     { osSystem: system, uiTheme: theme }
   )

@@ -121,7 +121,10 @@ function RoundToggle({ icon, isOn, label, onToggle }: RoundToggleProps) {
 function SliderTile({ children, label }: { children: ReactNode; label: string }) {
   return (
     <motion.div
-      className={cn(GLASS, 'gap-item col-span-4 flex flex-col rounded-3xl px-4 py-3')}
+      className={cn(
+        GLASS,
+        'gap-item col-span-4 flex flex-col rounded-[var(--a63-glass-radius)] px-4 py-3'
+      )}
       variants={FADE}
     >
       <span className="text-sm font-semibold">{label}</span>

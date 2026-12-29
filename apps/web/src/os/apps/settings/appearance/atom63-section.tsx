@@ -16,9 +16,6 @@ const SECTIONS: readonly AppearanceSectionId[] = [
 export function Atom63Section() {
   const controller = usePersonalizationController()
   const reset = usePersonalizationStore(state => state.reset)
-  // The Windows look is not ready to be offered. Someone who has it can go back.
-  const sections: readonly AppearanceSectionId[] =
-    controller.state.os === 'windows' ? ['os', ...SECTIONS] : SECTIONS
 
   return (
     <>
@@ -29,7 +26,9 @@ export function Atom63Section() {
         </DestinationLink>
         . These options change all of it at once.
       </p>
-      <AppearancePanel controller={controller} sections={sections} />
+      {/* First, on a panel of its own: it changes the desktop around the page, and the theme with it. */}
+      <AppearancePanel controller={controller} sections={['os']} />
+      <AppearancePanel controller={controller} sections={SECTIONS} />
       <SettingsGroup>
         <SettingsRow
           description="Colors, text, icons, wallpaper and the options here. Edit > Undo brings yours back."

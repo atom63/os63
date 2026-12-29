@@ -183,6 +183,29 @@ describe('Settings', () => {
     expect(getText()).not.toContain('Magnification')
   })
 
+  it('switches the desktop to Windows and back from the Atom63 page', async () => {
+    usePersonalizationStore.getState().reset()
+    useRequestedSection.setState({ section: 'atom63' })
+    await open(800)
+    const pick = async (name: string) => {
+      const option = [...document.querySelectorAll<HTMLElement>('[role="radio"], button')].find(
+        element => element.textContent.trim() === name
+      )
+      act(() => option?.click())
+      await settle()
+    }
+    await pick('Windows')
+    expect(usePersonalizationStore.getState()).toMatchObject({
+      osSystem: 'windows',
+      uiTheme: 'windows',
+    })
+    await pick('macOS')
+    expect(usePersonalizationStore.getState()).toMatchObject({
+      osSystem: 'macos',
+      uiTheme: 'macos',
+    })
+  })
+
   it('brings back what a reset took', async () => {
     await open(700)
     act(() => usePersonalizationStore.getState().setRadiusScale('round'))
