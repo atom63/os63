@@ -1,10 +1,8 @@
-import { type IconName, Icons } from '@atom63/icons/icons'
+import { Icons } from '@atom63/icons/icons'
 import { Button } from '@atom63/ui-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { useEffect, useLayoutEffect, useRef } from 'react'
-import { AppIconRealistic } from '../../../components/desktop/items/icons/app-icon-realistic'
+import { Fragment, useEffect, useLayoutEffect, useRef } from 'react'
 import { useOs63 } from '../../../provider'
-import { APP_ICON_ASSETS } from '../../../theme-assets'
 import { cn } from '../../core/cn'
 import { useIsMobile } from '../../core/hooks/use-mobile'
 import { useSupportsHoverMagnify } from '../../../core/hooks/use-supports-hover-magnify'
@@ -17,14 +15,7 @@ import { WINDOW_TRANSITION } from '../../core/window-transitions'
 import { useWindowOverviewLayout } from './hooks/use-window-overview-layout'
 import { useWindowManager } from './stores/window-manager'
 import { useOverviewWindows } from './stores/window-manager-selectors'
-
-/** The icon the app has in the Dock, or the plain one of an app without a picture. */
-function OverviewIcon({ appId, icon }: { appId: string; icon: AppPreviewMetadata['icon'] }) {
-  if (APP_ICON_ASSETS[appId]) return <AppIconRealistic appId={appId} />
-  if (icon && typeof icon !== 'string') return icon
-  const Icon = typeof icon === 'string' && icon in Icons ? Icons[icon as IconName] : Icons.appWindow
-  return <Icon className="size-5" />
-}
+import { WindowAppIcon } from './window-app-icon'
 
 function getFocusedTargetId(): string | undefined {
   const focused = document.activeElement
@@ -83,7 +74,7 @@ function OverviewTarget({
         data-slot="window-overview-name"
       >
         <span className="flex size-5 shrink-0 items-center justify-center">
-          <OverviewIcon appId={appId} icon={preview.icon} />
+          <WindowAppIcon appId={appId} className="size-5" icon={preview.icon} />
         </span>
         <span className="truncate">{preview.title}</span>
       </span>
@@ -95,6 +86,7 @@ function OverviewTarget({
 export function WindowOverview() {
   const isOpen = useWindowManager(state => state.isOverviewOpen)
   const appId = useWindowManager(state => state.overviewAppId)
+  const closeWindow = useWindowManager(state => state.closeWindow)
   const closeOverview = useWindowManager(state => state.closeOverview)
   const selectOverviewWindow = useWindowManager(state => state.selectOverviewWindow)
   const apps = useWindowManager(state => state.apps)
@@ -207,16 +199,36 @@ export function WindowOverview() {
               const window = windowsById.get(id)
               return (
                 window && (
-                  <OverviewTarget
-                    appId={window.appId}
-                    isMac={isMac}
-                    key={id}
-                    onSelect={() => selectOverviewWindow(id)}
-                    place={place}
-                    preview={resolveWindowPreview(apps.get(window.appId), window)}
-                    showsName={!isMac || isMobile || !supportsHover}
-                    windowId={id}
-                  />
+                  <Fragment key={id}>
+                    <OverviewTarget
+                      appId={window.appId}
+                      isMac={isMac}
+                      onSelect={() => selectOverviewWindow(id)}
+                      place={place}
+                      preview={resolveWindowPreview(apps.get(window.appId), window)}
+                      showsName={!isMac || isMobile || !supportsHover}
+                      windowId={id}
+                    />
+                    {/* A phone's windows have no title bar buttons to close them with. */}
+                    {isMobile && (
+                      <div
+                        className="absolute -translate-x-1/2 -translate-y-1/2"
+                        // eslint-disable-next-line atom63/no-inline-style -- on the corner of the window, clear of its toolbar
+                        style={{ left: place.x + place.width, top: place.y }}
+                      >
+                        <Button
+                          aria-label={`Close ${resolveWindowPreview(apps.get(window.appId), window).title}`}
+                          className="pointer-events-auto"
+                          onClick={() => closeWindow(id)}
+                          shape="round"
+                          size="icon-xs"
+                          variant="raised"
+                        >
+                          <Icons.close aria-hidden />
+                        </Button>
+                      </div>
+                    )}
+                  </Fragment>
                 )
               )
             })}

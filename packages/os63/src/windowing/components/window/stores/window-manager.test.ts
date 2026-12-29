@@ -8,6 +8,7 @@ import {
   loadRecents,
   savePinnedAppIds,
 } from './window-manager-recents'
+import { clearWindowStates } from './window-manager-persistence'
 import { clearWindowSession, loadWindowSession } from './window-session-persistence'
 
 function resetWindowManager() {
@@ -411,5 +412,48 @@ describe('a size saved before the limits of its app changed', () => {
     const window = useWindowManager.getState().launchApp('about-system')
     expect(window?.position).toEqual(saved.position)
     expect(window?.size).toEqual(about.maxSize)
+  })
+})
+
+describe('a window opened on a phone', () => {
+  const setWidth = (width: number) => vi.stubGlobal('innerWidth', width)
+  const app: AppDefinition = { ...createFixedSizeApp('notes'), isResizable: true }
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    clearWindowStates()
+  })
+
+  it('goes back to the place it had on a larger screen', () => {
+    resetWindowManager()
+    const manager = useWindowManager.getState()
+    manager.registerApp(app)
+    setWidth(1440)
+    const before = manager.launchApp('notes')?.id ?? ''
+    manager.moveWindow(before, { x: 500, y: 60 })
+    manager.closeWindow(before)
+
+    setWidth(390)
+    const id = manager.launchApp('notes')?.id ?? ''
+    manager.hideApp('notes')
+    manager.focusWindow(id)
+    setWidth(1440)
+    manager.adjustWindowsToViewport()
+    expect(useWindowManager.getState().windows.get(id)?.position).toEqual({ x: 500, y: 60 })
+  })
+
+  it('stands in the middle of the larger screen, not where the middle of the phone was', () => {
+    resetWindowManager()
+    const manager = useWindowManager.getState()
+    setWidth(390)
+    const { id } = manager.openWindow({
+      appId: 'about',
+      position: 'center',
+      size: { height: 300, width: 400 },
+      title: 'About',
+    })
+    setWidth(1440)
+    manager.adjustWindowsToViewport()
+    expect(useWindowManager.getState().windows.get(id)?.position.x).toBe(520)
   })
 })

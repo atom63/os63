@@ -11,8 +11,6 @@ import {
 const originalInnerHeight = window.innerHeight
 const originalInnerWidth = window.innerWidth
 
-const PHONE_SAFE_AREA = 20
-
 function setViewport(width: number, height: number) {
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: width })
   Object.defineProperty(window, 'innerHeight', { configurable: true, value: height })
@@ -46,7 +44,7 @@ describe('window layout metrics', () => {
 
     expect(getWindowBehaviorInsets()).toMatchObject({
       topInset: TITLE_BAR_HEIGHT,
-      bottomInset: DOCK_HEIGHT + PHONE_SAFE_AREA,
+      bottomInset: DOCK_HEIGHT,
       dockHeight: DOCK_HEIGHT,
       taskbarHeight: 0,
     })
@@ -62,7 +60,7 @@ describe('window layout metrics', () => {
 
     expect(getWindowBehaviorInsets()).toMatchObject({
       topInset: 0,
-      bottomInset: TASKBAR_HEIGHT + PHONE_SAFE_AREA,
+      bottomInset: TASKBAR_HEIGHT,
       dockHeight: 0,
       taskbarHeight: TASKBAR_HEIGHT,
     })

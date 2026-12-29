@@ -3,11 +3,7 @@
  * Default sizes, cascade/center positioning, mobile viewport helpers
  */
 
-import {
-  isMobileViewport,
-  MOBILE_EDGE_PADDING,
-  readWindowConstraintArea,
-} from '../../../core/constants/layout'
+import { isMobileViewport, readWindowConstraintArea } from '../../../core/constants/layout'
 import type { Position, Size } from '../../../core/types'
 
 // Default window sizes
@@ -38,21 +34,3 @@ export const getCenterPosition = (size: Size): Position => {
 }
 
 export { isMobileViewport }
-
-// Get mobile-friendly window size
-export const getMobileWindowSize = (size: Size, minSize: Size): Size => {
-  const { width: viewportWidth, height: viewportHeight } = readWindowConstraintArea()
-
-  const mobileInset = MOBILE_EDGE_PADDING * 2
-  const maxMobileWidth = viewportWidth - mobileInset
-  const maxMobileHeight = viewportHeight - mobileInset
-
-  return {
-    width: Math.min(
-      size.width,
-      maxMobileWidth,
-      minSize.width < maxMobileWidth ? size.width : maxMobileWidth
-    ),
-    height: Math.min(size.height, maxMobileHeight),
-  }
-}

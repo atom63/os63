@@ -69,6 +69,18 @@ describe('MenuBarMenus', () => {
     expect(await screen.findByRole('menuitem', { name: 'View' })).toBeTruthy()
   })
 
+  it('leaves out what a full-screen app cannot do, and keys nobody can press, on a phone', async () => {
+    setViewportWidth(390)
+    renderMenuBar()
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Finder' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Window' }))
+    expect(await screen.findByRole('menuitemcheckbox', { name: 'Finder' })).toBeTruthy()
+    for (const name of ['Minimize', 'Zoom', 'Center']) {
+      expect(screen.queryByRole('menuitem', { name })).toBeNull()
+    }
+    expect(document.querySelector('[data-slot$=shortcut]')).toBeNull()
+  })
+
   it("shows the desktop app's own menus while no window is in front", async () => {
     setViewportWidth(1280)
     useWindowManager.setState({ focusedWindowId: null, windows: new Map() })

@@ -44,7 +44,7 @@ export function Spotlight({ isOpen, onClose, ...props }: SpotlightProps) {
       }}
       open={isOpen}
     >
-      <CommandDialogPopup className="sm:mt-16" onKeyDown={keepShortcuts} title="Spotlight">
+      <CommandDialogPopup className="mt-6 sm:mt-16" onKeyDown={keepShortcuts} title="Spotlight">
         <SpotlightSearch {...props} onClose={onClose} />
       </CommandDialogPopup>
     </CommandDialog>

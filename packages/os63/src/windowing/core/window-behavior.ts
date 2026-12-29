@@ -26,35 +26,15 @@ export interface ResizeGeometryInput {
   start: ResizeStartGeometry
 }
 
-export interface WindowDragPolicyOptions {
-  area?: WindowConstraintArea
-  isMobile: boolean
-}
-
 const SNAP_EDGE_THRESHOLD = 20
 
 function resolveConstraintArea(area?: WindowConstraintArea): WindowConstraintArea {
   return area ?? readWindowConstraintArea()
 }
 
-export function clampWindowDragPosition(
-  position: Position,
-  size: Size,
-  options: WindowDragPolicyOptions
-): Position {
-  const { width, height } = resolveConstraintArea(options.area)
-
-  if (options.isMobile) {
-    return {
-      x: Math.max(0, Math.min(position.x, width - size.width)),
-      y: Math.max(0, Math.min(position.y, height - size.height)),
-    }
-  }
-
-  return {
-    x: position.x,
-    y: Math.max(0, position.y),
-  }
+/** A window may leave the stage on any side but the top, where its title bar would be out of reach. */
+export function clampWindowDragPosition(position: Position): Position {
+  return { x: position.x, y: Math.max(0, position.y) }
 }
 
 export function getSnapDirectionForPoint(

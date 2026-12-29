@@ -145,7 +145,8 @@ type WindowInFront = Pick<Window, 'id' | 'isMaximizable' | 'isMinimizable' | 'st
 /** The menu every app has last: where its window goes, then all of its windows. */
 export function getWindowMenu(
   window: WindowInFront | null,
-  rows: readonly AppWindowRow[]
+  rows: readonly AppWindowRow[],
+  isPhone = false
 ): WindowMenus[number] {
   const run = (act: (windowId: string) => void) => (window ? () => act(window.id) : undefined)
   const cannotResize = !window?.isMaximizable
@@ -162,53 +163,58 @@ export function getWindowMenu(
     run: run(id => manager().snapWindow(id, direction)),
   })
 
+  // On a phone every window fills the screen, so there is nowhere to put one.
+  const places: AppMenuItem[][] = [
+    [
+      {
+        disabled: !window?.isMinimizable,
+        id: 'minimize',
+        label: 'Minimize',
+        run: run(id => manager().minimizeWindow(id)),
+      },
+      {
+        disabled: cannotResize,
+        id: 'zoom',
+        label: 'Zoom',
+        run: run(id => manager().toggleMaximize(id)),
+      },
+      {
+        disabled: window?.state !== 'normal',
+        id: 'center',
+        label: 'Center',
+        run: run(id => manager().centerWindow(id)),
+      },
+    ],
+    [
+      {
+        id: 'move-resize',
+        items: [
+          tile('left', 'Left', 'Mod+ArrowLeft'),
+          tile('right', 'Right', 'Mod+ArrowRight'),
+          tile('top', 'Top'),
+          tile('bottom', 'Bottom'),
+          'separator',
+          tile('top-left', 'Top Left'),
+          tile('top-right', 'Top Right'),
+          tile('bottom-left', 'Bottom Left'),
+          tile('bottom-right', 'Bottom Right'),
+          'separator',
+          {
+            disabled: !isTiled,
+            id: 'previous-size',
+            label: 'Return to Previous Size',
+            run: run(id => manager().restoreWindow(id)),
+          },
+        ],
+        label: 'Move & Resize',
+      },
+    ],
+  ]
+
   return {
     id: 'window',
     items: joinGroups([
-      [
-        {
-          disabled: !window?.isMinimizable,
-          id: 'minimize',
-          label: 'Minimize',
-          run: run(id => manager().minimizeWindow(id)),
-        },
-        {
-          disabled: cannotResize,
-          id: 'zoom',
-          label: 'Zoom',
-          run: run(id => manager().toggleMaximize(id)),
-        },
-        {
-          disabled: window?.state !== 'normal',
-          id: 'center',
-          label: 'Center',
-          run: run(id => manager().centerWindow(id)),
-        },
-      ],
-      [
-        {
-          id: 'move-resize',
-          items: [
-            tile('left', 'Left', 'Mod+ArrowLeft'),
-            tile('right', 'Right', 'Mod+ArrowRight'),
-            tile('top', 'Top'),
-            tile('bottom', 'Bottom'),
-            'separator',
-            tile('top-left', 'Top Left'),
-            tile('top-right', 'Top Right'),
-            tile('bottom-left', 'Bottom Left'),
-            tile('bottom-right', 'Bottom Right'),
-            'separator',
-            {
-              disabled: !isTiled,
-              id: 'previous-size',
-              label: 'Return to Previous Size',
-              run: run(id => manager().restoreWindow(id)),
-            },
-          ],
-          label: 'Move & Resize',
-        },
-      ],
+      ...(isPhone ? [] : places),
       [
         {
           disabled: !window,

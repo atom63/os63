@@ -48,6 +48,21 @@ describe('WindowOverview', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 
+  // A phone has no traffic lights, so this is where an app is closed.
+  it('closes a window from its card on a phone, and only there', async () => {
+    act(() => manager().toggleOverview())
+    expect(screen.queryByRole('button', { name: 'Close Notes' })).toBeNull()
+
+    act(() => {
+      vi.stubGlobal('innerWidth', 390)
+      window.dispatchEvent(new Event('resize'))
+      manager().toggleOverview()
+    })
+    act(() => manager().toggleOverview())
+    await userEvent.click(await screen.findByRole('button', { name: 'Close Notes' }))
+    expect([...manager().windows.values()].map(({ appId }) => appId)).toEqual(['finder'])
+  })
+
   it('gives way to a window that opens or comes to the front', () => {
     act(() => manager().openOverview('finder'))
     act(() => void manager().launchApp('notes', {}))

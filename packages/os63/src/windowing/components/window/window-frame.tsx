@@ -1,12 +1,15 @@
+import { Icons } from '@atom63/icons/icons'
+import { Toolbar, ToolbarButton, ToolbarGroup } from '@atom63/ui-react'
 import { Window as DesktopWindow, WindowMenubar } from '@atom63/ui-react/desktop'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { memo, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useOs63 } from '../../../provider'
 import { cn } from '../../core/cn'
 import { BREAKPOINTS } from '../../core/constants/layout'
-import { useIsMobile } from '../../core/hooks/use-mobile'
+import { useWindowConstraintArea } from '../../core/hooks/use-window-constraint-area'
 import { getDockFlight } from '../../core/dock-flight'
 import { getAppLaunchOrigin } from '../../core/launch-origin'
+import type { PhoneStand } from '../../core/phone-window'
 import type { Position, Size, Window } from '../../core/types'
 import { getOverviewTransform, type OverviewPlacement } from '../../core/window-overview-layout'
 import { WINDOW_TRANSITION } from '../../core/window-transitions'
@@ -44,6 +47,8 @@ interface WindowFrameProps {
   /** The overview is open without this window. */
   isSetAside: boolean
   overviewPlacement: OverviewPlacement | null
+  /** Where it stands on a phone, or null on a larger screen. */
+  phoneStand: PhoneStand | null
   window: Window
 }
 
@@ -53,6 +58,25 @@ const getWindowSizeBreakpoint = (width: number): string => {
   if (width < BREAKPOINTS.LG) return 'md'
   if (width < BREAKPOINTS.XL) return 'lg'
   return 'xl'
+}
+
+const getFrameTransition = (phoneStand: PhoneStand | null, isReduced: boolean | null) => {
+  if (isReduced || phoneStand === 'uncovered') return { duration: 0 }
+  if (phoneStand === 'covered') {
+    // It stays until the window that comes in front covers it, so the wallpaper never shows between.
+    return { delay: WINDOW_TRANSITION.dock.duration, duration: 0 }
+  }
+  if (phoneStand === null) return { type: 'tween' as const, ...WINDOW_TRANSITION.overview }
+  const { duration } = WINDOW_TRANSITION.dock
+  return {
+    type: 'tween' as const,
+    ...WINDOW_TRANSITION.dock,
+    // Solid until it lies over its icon, and as soon as it leaves it.
+    opacity:
+      phoneStand === 'home'
+        ? { delay: duration * 0.7, duration: duration * 0.3 }
+        : { duration: duration * 0.3 },
+  }
 }
 
 const getLaunchOrigin = (win: Window, useTaskbarOrigin: boolean) => {
@@ -98,14 +122,15 @@ const WindowFrameComponent = ({
   onSnap,
   isSetAside,
   overviewPlacement,
+  phoneStand,
 }: WindowFrameProps) => {
   const windowRef = useRef<HTMLDivElement>(null)
   const hasMountedRef = useRef(false)
   // Ref mutation during render is intentional (usePrevious pattern) — safe per React's ref contract.
   const prevStateRef = useRef(win.state)
-  const isMobile = useIsMobile()
+  const isPhone = phoneStand !== null
   const { themeBehavior } = useOs63()
-  const useTaskbarOrigin = themeBehavior.launcher.variant === 'taskbar'
+  const useTaskbarOrigin = themeBehavior.launcher.variant === 'taskbar' && !isPhone
   const prefersReducedMotion = useReducedMotion()
   const [hasEntered, setHasEntered] = useState(prefersReducedMotion)
   const [launchTransformOrigin, setLaunchTransformOrigin] = useState(() =>
@@ -143,13 +168,43 @@ const WindowFrameComponent = ({
   const flight = exit === null && !isAway ? arrival : departure
   const appComponent = useWindowManager(state => state.apps.get(win.appId)?.component)
   const isInOverview = overviewPlacement !== null
+  const { insets } = useWindowConstraintArea()
+  const isHelper = useWindowManager(state => Boolean(state.apps.get(win.appId)?.isHelper))
   const overviewTransform = overviewPlacement
     ? getOverviewTransform(win, overviewPlacement)
     : { scale: 1, x: 0, y: 0 }
+  // On a phone, an app goes back into its icon in the Dock when the home screen comes up.
+  const isAtHome = phoneStand === 'home' && !isInOverview
+  const isBehind = (isAtHome || phoneStand === 'covered') && !isInOverview
+  // Coming out of the overview it grows from its own middle, or it would jump towards the Dock.
+  const pose = isInOverview ? 'overview' : phoneStand
+  const [poses, setPoses] = useState({ before: pose, now: pose })
+  if (poses.now !== pose) setPoses({ before: poses.now, now: pose })
+  const growsFromMiddle = pose === 'overview' || poses.before === 'overview'
+  const homeFlight =
+    phoneStand === 'home' || phoneStand === 'front'
+      ? getDockFlight({ ...win, launchOrigin: getAppLaunchOrigin(win.appId, ['dock']) })
+      : null
   const { setLeading, setSidebar, setSidebarTool, setTools, shape, slots } = useWindowChromeSlots()
+  // A phone has no traffic lights. What was opened from somewhere else, such as a file, leads back there.
+  const hasPhoneClose = isPhone && (isHelper || Object.keys(win.metadata.appProps ?? {}).length > 0)
   const leading = useMemo(
-    () => (shape?.hasLeading ? <div className="contents" ref={setLeading} /> : undefined),
-    [setLeading, shape?.hasLeading]
+    () =>
+      shape?.hasLeading || hasPhoneClose ? (
+        <>
+          {hasPhoneClose && (
+            <Toolbar aria-label="Window">
+              <ToolbarGroup>
+                <ToolbarButton aria-label="Close" onClick={onClose} size="icon">
+                  <Icons.close aria-hidden />
+                </ToolbarButton>
+              </ToolbarGroup>
+            </Toolbar>
+          )}
+          {shape?.hasLeading && <div className="contents" ref={setLeading} />}
+        </>
+      ) : undefined,
+    [hasPhoneClose, onClose, setLeading, shape?.hasLeading]
   )
   const sidebarTool = useMemo(
     () => (shape?.hasSidebarTool ? <div className="contents" ref={setSidebarTool} /> : undefined),
@@ -195,7 +250,6 @@ const WindowFrameComponent = ({
     onMaximize,
     onSnap,
     onFocus,
-    isMobile,
   })
 
   useLayoutEffect(() => {
@@ -267,7 +321,10 @@ const WindowFrameComponent = ({
       <motion.div
         animate={{
           ...overviewTransform,
-          opacity: isSetAside ? 0 : 1,
+          ...(isAtHome && { scale: homeFlight?.scale ?? 0.92 }),
+          opacity: isSetAside || isBehind ? 0 : 1,
+          // Also on a larger screen, where a window that was behind on a phone shows again.
+          ...(isBehind ? { transitionEnd: { visibility: 'hidden' } } : { visibility: 'visible' }),
         }}
         className={cn(
           // The frame only ever takes focus from a press or a script; the title bar shows it.
@@ -278,7 +335,9 @@ const WindowFrameComponent = ({
         data-overview-open={isInOverview ? '' : undefined}
         data-window-frame=""
         data-window-id={win.id}
+        data-window-phone={isPhone ? '' : undefined}
         data-window-size={getWindowSizeBreakpoint(win.size.width)}
+        initial={false}
         onClick={isInOverview ? undefined : handleFrameClick}
         ref={windowRef}
         style={{
@@ -287,15 +346,17 @@ const WindowFrameComponent = ({
           width: win.size.width,
           height: win.size.height,
           zIndex: win.zIndex,
+          ...(isPhone && {
+            '--os63-window-end': `${insets.bottomInset}px`,
+            '--os63-window-start': `${insets.topInset}px`,
+          }),
           contain: isInOverview || isDragging || isResizing ? 'layout style paint' : undefined,
           display: isHidden ? 'none' : undefined,
-          pointerEvents: isAway || exit || isSetAside ? 'none' : undefined,
-          transformOrigin: 'center center',
+          pointerEvents: isAway || exit || isSetAside || isBehind ? 'none' : undefined,
+          transformOrigin: (!growsFromMiddle && homeFlight?.transformOrigin) || 'center center',
         }}
         tabIndex={isInOverview ? undefined : -1}
-        transition={
-          prefersReducedMotion ? { duration: 0 } : { type: 'tween', ...WINDOW_TRANSITION.overview }
-        }
+        transition={getFrameTransition(isInOverview ? null : phoneStand, prefersReducedMotion)}
       >
         <motion.div
           animate={
@@ -342,9 +403,13 @@ const WindowFrameComponent = ({
           <DesktopWindow
             active={isInOverview || isFocused}
             // Lifted to the theme's drag elevation while it moves.
-            className={cn('h-full w-full', isDragging && '[box-shadow:var(--a63-elevation-4)]!')}
+            className={cn(
+              'h-full w-full',
+              isPhone && 'pt-(--os63-window-start)',
+              isDragging && '[box-shadow:var(--a63-elevation-4)]!'
+            )}
             // The overview shows the window as it is, for looking at only.
-            inert={isInOverview || isSetAside}
+            inert={isInOverview || isSetAside || isBehind}
             maximized={isMaximized && !isInOverview}
           >
             <WindowTitleBar
@@ -394,7 +459,6 @@ const WindowFrameComponent = ({
 
         {win.isResizable && !isMaximized && !isInOverview && (
           <WindowResizeHandles
-            isMobile={isMobile}
             onResizeStart={handleMouseDownResize}
             onTouchStart={handleTouchStartResize}
           />
@@ -417,6 +481,7 @@ export const WindowFrame = memo(WindowFrameComponent, (prevProps, nextProps) => 
     prevProps.window.menus === nextProps.window.menus &&
     prevProps.window.metadata === nextProps.window.metadata &&
     prevProps.isSetAside === nextProps.isSetAside &&
+    prevProps.phoneStand === nextProps.phoneStand &&
     prevProps.overviewPlacement === nextProps.overviewPlacement &&
     prevProps.isFocused === nextProps.isFocused
   )

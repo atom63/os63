@@ -14,7 +14,6 @@ import type {
 } from '../core/desktop-item-types'
 import { getWidgetGridSize } from '../core/desktop-item-types'
 import { getWidgetById } from '../widgets/registry'
-import { isMobileViewport } from '../windowing/core/constants/layout'
 import {
   findFileSlot,
   findNearestAvailablePosition,
@@ -47,8 +46,7 @@ interface DesktopItemsStore {
   isPositionOccupied: (
     position: DesktopItemPosition,
     size?: DesktopItemSize,
-    excludeId?: string,
-    options?: { excludeWidgets?: boolean }
+    excludeId?: string
   ) => boolean
   /** Moves a file to the free cell nearest to a position */
   placeFile: (fileId: string, near: DesktopItemPosition) => void
@@ -73,13 +71,9 @@ export const getFileItemId = (fileId: string) => `desktop-file-${fileId}`
 
 /** A free cell for a file, near a place or where new files go. Null when the desktop is full. */
 function findFilePlace(items: Map<string, DesktopItem>, near?: DesktopItemPosition | null) {
-  // On a phone the widgets are in their drawer, so the cells they are saved on are free.
-  const drawn = isMobileViewport()
-    ? new Map([...items].filter(([, item]) => item.type !== 'widget'))
-    : items
   return near
-    ? findNearestAvailablePosition(drawn, near, { width: 1, height: 1 })
-    : findFileSlot(drawn)
+    ? findNearestAvailablePosition(items, near, { width: 1, height: 1 })
+    : findFileSlot(items)
 }
 
 /** Brings back files that had no room, as far as there is room now. True when any came back. */
@@ -226,8 +220,8 @@ export const useDesktopItemsStore = create<DesktopItemsStore>()((set, get) => {
 
     getAllItems: () => Array.from(get().items.values()),
 
-    isPositionOccupied: (position, size, excludeId, options) =>
-      isPositionOccupied(get().items, position, size, excludeId, options),
+    isPositionOccupied: (position, size, excludeId) =>
+      isPositionOccupied(get().items, position, size, excludeId),
 
     selectItem: itemId => set({ selectedItemId: itemId }),
     clearSelection: () => set({ selectedItemId: null }),

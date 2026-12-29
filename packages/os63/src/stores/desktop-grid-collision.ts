@@ -60,13 +60,9 @@ export function isPositionOccupied(
   items: Map<string, DesktopItem>,
   position: DesktopItemPosition,
   size: DesktopItemSize = ICON_SIZE,
-  excludeId?: string,
-  options?: { excludeWidgets?: boolean }
+  excludeId?: string
 ): boolean {
-  // On mobile, widgets are in the drawer and don't block grid positions
-  return getBlockingItems(items, position, size, excludeId).some(
-    item => !(options?.excludeWidgets && item.type === 'widget')
-  )
+  return getBlockingItems(items, position, size, excludeId).length > 0
 }
 
 /** Find the next available position by scanning the grid column by column */

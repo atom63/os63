@@ -1,18 +1,13 @@
-import * as React from 'react'
-import { isMobileViewport, MOBILE_BREAKPOINT } from '../constants/layout'
+import { useSyncExternalStore } from 'react'
+import { isMobileViewport, PHONE_QUERY } from '../constants/layout'
 
-export function useIsMobile() {
-  const [isMobile, setIsMobile] = React.useState(isMobileViewport)
+const subscribe = (onChange: () => void) => {
+  const query = globalThis.window.matchMedia(PHONE_QUERY)
+  query.addEventListener('change', onChange)
+  return () => query.removeEventListener('change', onChange)
+}
 
-  React.useEffect(() => {
-    const mql = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`)
-    const onChange = () => {
-      setIsMobile(isMobileViewport())
-    }
-    mql.addEventListener('change', onChange)
-    setIsMobile(isMobileViewport())
-    return () => mql.removeEventListener('change', onChange)
-  }, [])
-
-  return isMobile
+/** Whether apps fill the screen, as on a phone, instead of standing in windows. */
+export function useIsMobile(): boolean {
+  return useSyncExternalStore(subscribe, isMobileViewport, () => false)
 }

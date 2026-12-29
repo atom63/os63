@@ -32,7 +32,8 @@ function bounce(icon: Element, height: number): void {
 
 function DockItemComponent({ appId }: { appId: string }) {
   const appState = useLauncherAppState(appId)
-  const { behavior, itemSize } = useLauncher()
+  const { behavior, isMobile, itemSize } = useLauncher()
+  const isOverviewOpen = useWindowManager(state => state.isOverviewOpen)
   const prefersReducedMotion = useReducedMotion()
   const animatesOpening = useDockSettings(state => state.animatesOpening)
   const showsIndicators = useDockSettings(state => state.showsIndicators)
@@ -51,6 +52,11 @@ function DockItemComponent({ appId }: { appId: string }) {
   const handleClick = useOverviewLauncherAction((event: React.MouseEvent<HTMLButtonElement>) => {
     event.stopPropagation()
     const state = useWindowManager.getState()
+    // On a phone, the icon of the app in front leads back to the home screen.
+    if (isMobile && appState?.isFocused && !isOverviewOpen) {
+      state.focusDesktop()
+      return
+    }
     const [windowId, window] = getTopAppWindowEntry([...state.windows], appId) ?? []
     const action = getDockRunningAppClickAction({
       clickRunningApp: behavior.clickRunningApp,

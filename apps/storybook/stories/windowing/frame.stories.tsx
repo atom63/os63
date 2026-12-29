@@ -76,6 +76,7 @@ function InteractiveFrameDemo() {
             onSnap={handleSnap}
             isSetAside={false}
             overviewPlacement={null}
+            phoneStand={null}
             window={win}
           />
         </WindowsContainer>

@@ -50,7 +50,9 @@ export function SettingsSidebar({ isPage = false, onSelect, section }: SettingsS
             variant="filled"
           />
         </SidebarHeader>
-        <SidebarContent>
+        <SidebarContent
+          className={isPage ? 'in-data-window-phone:pb-(--os63-window-end)' : undefined}
+        >
           <SidebarGroup>
             <SidebarGroupContent>
               <SidebarMenu>

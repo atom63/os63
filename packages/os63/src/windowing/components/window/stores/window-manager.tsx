@@ -42,7 +42,6 @@ import {
   DEFAULT_WINDOW_SIZE,
   getCascadePosition,
   getCenterPosition,
-  getMobileWindowSize,
   isMobileViewport,
 } from './window-manager-layout'
 import { loadWindowState, saveWindowState } from './window-manager-persistence'
@@ -364,6 +363,12 @@ function recordRecentDocument(
 
 /** Keeps a window on the stage: one that fills a region fills it again, another one is moved and shrunk. */
 function fitWindowToStage(window: Draft<Window>): void {
+  // A phone draws every window edge to edge. Its own place is for a larger screen.
+  if (isMobileViewport()) return
+  if (window.metadata.isToBeCentered) {
+    window.metadata.isToBeCentered = undefined
+    if (window.state === 'normal') window.position = getCenterPosition(window.size)
+  }
   const { width: desktopWidth, height: desktopHeight } = readWindowConstraintArea()
   if (window.state === 'maximized') {
     // Update maximized windows to fit new viewport
@@ -384,10 +389,7 @@ function fitWindowToStage(window: Draft<Window>): void {
       window.size = { width: maxWidth, height: maxHeight }
     }
 
-    // Position constraints differ by viewport type
-    const clampedPosition = clampWindowDragPosition(window.position, window.size, {
-      isMobile: isMobileViewport(),
-    })
+    const clampedPosition = clampWindowDragPosition(window.position)
 
     if (window.position.x !== clampedPosition.x || window.position.y !== clampedPosition.y) {
       window.position = clampedPosition
@@ -475,24 +477,16 @@ export const useWindowManager: UseBoundStore<StoreApi<WindowManagerStore>> =
         // Determine size (persisted > config > app default > default)
         const minSize = config.minSize || app?.minSize || DEFAULT_MIN_SIZE
         const maxSize = config.maxSize || app?.maxSize || DEFAULT_MAX_SIZE
-        let size = persistedState
+        const size = persistedState
           ? fitSavedSize(persistedState, minSize, maxSize)
           : config.size || app?.defaultSize || DEFAULT_WINDOW_SIZE
 
-        // On mobile, adjust window size to fit viewport
-        const isMobile = isMobileViewport()
-        if (isMobile) {
-          size = getMobileWindowSize(size, minSize)
-        }
-
         // Determine position (persisted > config > cascade/center)
         let position: Position
-        if (persistedState?.position && !isMobile) {
-          // Don't use persisted position on mobile
+        if (persistedState?.position) {
           position = persistedState.position
         } else if (!config.position || config.position === 'cascade') {
-          // On mobile, always center instead of cascade
-          position = isMobile ? getCenterPosition(size) : getCascadePosition()
+          position = getCascadePosition()
         } else if (config.position === 'center') {
           position = getCenterPosition(size)
         } else {
@@ -523,7 +517,13 @@ export const useWindowManager: UseBoundStore<StoreApi<WindowManagerStore>> =
           isMaximizable: config.isMaximizable ?? true,
           launchOrigin: config.launchOrigin,
           content: config.content,
-          metadata: { ...config.metadata, ...persistedState?.metadata },
+          metadata: {
+            ...config.metadata,
+            ...persistedState?.metadata,
+            // The middle of a phone is not the middle of the screen it may show on next.
+            isToBeCentered:
+              (!persistedState && config.position === 'center' && isMobileViewport()) || undefined,
+          },
           menus: config.menus || [],
           mountPolicy: config.mountPolicy ?? app?.mountPolicy ?? 'unmount-minimized',
         }
@@ -797,9 +797,7 @@ export const useWindowManager: UseBoundStore<StoreApi<WindowManagerStore>> =
             return
           }
 
-          window.position = clampWindowDragPosition(position, window.size, {
-            isMobile: isMobileViewport(),
-          })
+          window.position = clampWindowDragPosition(position)
           if (window.state === 'snapped') {
             window.state = 'normal'
             window.metadata.snapDirection = undefined
@@ -922,7 +920,6 @@ export const useWindowManager: UseBoundStore<StoreApi<WindowManagerStore>> =
         }
 
         const restoredWindows: Window[] = []
-        const isMobile = isMobileViewport()
 
         for (const snapshot of session.windows) {
           const app = currentState.apps.get(snapshot.appId)
@@ -932,12 +929,8 @@ export const useWindowManager: UseBoundStore<StoreApi<WindowManagerStore>> =
 
           const minSize = app.minSize || DEFAULT_MIN_SIZE
           const maxSize = app.maxSize || DEFAULT_MAX_SIZE
-          const size = isMobile
-            ? getMobileWindowSize(snapshot.size, minSize)
-            : fitSavedSize(snapshot, minSize, maxSize)
-          const position = isMobile
-            ? getCenterPosition(size)
-            : clampWindowDragPosition(snapshot.position, size, { isMobile })
+          const size = fitSavedSize(snapshot, minSize, maxSize)
+          const position = clampWindowDragPosition(snapshot.position)
           const preview = resolveAppPreview(app, snapshot.props)
 
           restoredWindows.push({

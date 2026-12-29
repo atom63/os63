@@ -52,9 +52,12 @@ export function useZoom({ contentRef, fit, id, size, viewportRef }: ZoomOptions)
     const element = viewportRef.current
     if (!element || !hasSize) return
     const measure = () => {
-      const { clientHeight: height, clientWidth: width } = element
+      const { clientHeight, clientWidth: width } = element
+      // On a phone the Dock lies over the end of the view, which is padding.
+      const height =
+        clientHeight - (Number.parseFloat(getComputedStyle(element).paddingBottom) || 0)
       // A minimized window has no size, and keeps the one it had.
-      if (height && width) setViewport({ height, width })
+      if (clientHeight && width) setViewport({ height, width })
     }
     measure()
     const observer = new ResizeObserver(measure)

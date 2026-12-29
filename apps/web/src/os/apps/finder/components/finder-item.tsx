@@ -1,7 +1,7 @@
 import { endFileDrag, isFileDraggable, useFileDrop } from '@/os/files/file-drag'
 import { FileIcon, FileRowIcon } from '@/os/files/file-icon'
 import { FileNameField } from '@atom63/os63'
-import { cn } from '@atom63/os63/windowing'
+import { cn, useIsMobile, useShortPress } from '@atom63/os63/windowing'
 import type { ListSelection } from '@atom63/ui-react/desktop'
 import { usePersonalizationStore } from '@/stores/personalization-store'
 import { useWindowHasKeyboard } from '@atom63/os63/windowing/components'
@@ -22,28 +22,51 @@ function useSelectionLook(isQuiet = false): 'accent' | 'quiet' | 'tint' {
 
 type OptionProps = ReturnType<ListSelection['getItemProps']>
 
-/** Two taps open a file: a phone does not report them as a double click everywhere. */
-function useOpening(option: OptionProps, onOpen: () => void) {
+/**
+ * One tap opens a file on a phone. Elsewhere two do, which a touch screen does not report as a double
+ * click everywhere.
+ */
+function useOpening(option: OptionProps, onOpen: () => void, isRenaming: boolean) {
+  const isPhone = useIsMobile()
+  const shortPress = useShortPress(() => {
+    showOpening()
+    onOpen()
+  })
   const lastTap = useRef(0)
   const [isOpening, setIsOpening] = useState(false)
   const showOpening = () => {
     setIsOpening(true)
     setTimeout(() => setIsOpening(false), 300)
   }
+  if (isPhone) {
+    return {
+      isOpening,
+      openingProps: {
+        onClick: (event: React.MouseEvent) => {
+          option.onClick(event)
+          if (!isRenaming) shortPress.onClick(event)
+        },
+        onDoubleClick: undefined,
+        onPointerDown: shortPress.onPointerDown,
+      },
+    }
+  }
   return {
     isOpening,
-    onDoubleClick: (event: React.MouseEvent) => {
-      showOpening()
-      option.onDoubleClick(event)
-    },
-    onTouchEnd: (event: React.TouchEvent) => {
-      const isSecondTap = event.timeStamp - lastTap.current < 500
-      lastTap.current = isSecondTap ? 0 : event.timeStamp
-      if (!isSecondTap) return
-      // The clicks of this tap would open it again.
-      event.preventDefault()
-      showOpening()
-      onOpen()
+    openingProps: {
+      onDoubleClick: (event: React.MouseEvent) => {
+        showOpening()
+        option.onDoubleClick(event)
+      },
+      onTouchEnd: (event: React.TouchEvent) => {
+        const isSecondTap = event.timeStamp - lastTap.current < 500
+        lastTap.current = isSecondTap ? 0 : event.timeStamp
+        if (!isSecondTap) return
+        // The clicks of this tap would open it again.
+        event.preventDefault()
+        showOpening()
+        onOpen()
+      },
     },
   }
 }
@@ -71,7 +94,7 @@ export function GridItem({
   option,
 }: GridItemProps) {
   const look = useSelectionLook()
-  const { isOpening, onDoubleClick, onTouchEnd } = useOpening(option, onOpen)
+  const { isOpening, openingProps } = useOpening(option, onOpen, isRenaming)
   const { dropProps, isDropTarget } = useFileDrop(getDropFolderId(item))
   const nameField = (
     <FileNameField isFolder={item.type === 'folder'} name={item.name} onDone={onRenamed} />
@@ -86,8 +109,7 @@ export function GridItem({
       draggable={!isRenaming && isFileDraggable(item.id)}
       onDragEnd={endFileDrag}
       onDragStart={onDragStart}
-      onDoubleClick={onDoubleClick}
-      onTouchEnd={onTouchEnd}
+      {...openingProps}
     >
       {/* Icon Container with macOS-style backplate */}
       <div
@@ -159,7 +181,7 @@ export function ListItem({
   option,
 }: ListItemProps) {
   const look = useSelectionLook(isQuiet)
-  const { isOpening, onDoubleClick, onTouchEnd } = useOpening(option, onOpen)
+  const { isOpening, openingProps } = useOpening(option, onOpen, isRenaming)
   const { dropProps, isDropTarget } = useFileDrop(getDropFolderId(item))
   const nameField = (
     <FileNameField isFolder={item.type === 'folder'} name={item.name} onDone={onRenamed} />
@@ -188,8 +210,7 @@ export function ListItem({
       draggable={!isRenaming && isFileDraggable(item.id)}
       onDragEnd={endFileDrag}
       onDragStart={onDragStart}
-      onDoubleClick={onDoubleClick}
-      onTouchEnd={onTouchEnd}
+      {...openingProps}
     >
       {/* Icon - Compact file icon */}
       <div className="relative flex size-5 shrink-0 items-center justify-center">

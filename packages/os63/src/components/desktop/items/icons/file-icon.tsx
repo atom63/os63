@@ -4,9 +4,10 @@
  */
 
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@atom63/ui-react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { DesktopFile, DesktopFilesConfig } from '../../../../core/desktop-files'
 import { useDesktopItemsStore } from '../../../../stores/desktop-items-store'
+import { useShortPress } from '../../../../windowing/core/hooks/use-short-press'
 import { AppContextMenuItems } from '../../../files/app-context-menu-items'
 import { FileNameField } from '../../../files/file-name-field'
 import { desktopFileActions } from '../../use-desktop-menus'
@@ -19,6 +20,8 @@ interface FileIconProps {
   onDragEnd: () => void
   onDragStart: (event: React.DragEvent) => void
   onSelect: () => void
+  /** One press opens it, as on a phone. A press on the desktop selects it first. */
+  opensOnPress?: boolean
 }
 
 export function FileIcon({
@@ -28,6 +31,7 @@ export function FileIcon({
   onDragEnd,
   onDragStart,
   onSelect,
+  opensOnPress = false,
 }: FileIconProps) {
   const isRenaming = useDesktopItemsStore(state => state.renamingFileId === file.id)
   const setRenamingFile = useDesktopItemsStore(state => state.setRenamingFile)
@@ -35,6 +39,12 @@ export function FileIcon({
   const [isDropTarget, setIsDropTarget] = useState(false)
   const lastTap = useRef(0)
   const ref = useRef<HTMLDivElement>(null)
+  const shortPress = useShortPress(() => config.onOpen(file.id))
+
+  // The home screen of a phone scrolls, and a new file comes last on it.
+  useEffect(() => {
+    if (opensOnPress && isRenaming) ref.current?.scrollIntoView({ block: 'nearest' })
+  }, [isRenaming, opensOnPress])
 
   const handleDragOver = (event: React.DragEvent) => {
     if (!file.isFolder) return
@@ -57,12 +67,13 @@ export function FileIcon({
           aria-label={file.name}
           aria-selected={isSelected}
           className="focus-visible:outline-ring block cursor-default rounded-lg focus-visible:outline-2"
-          draggable={!isRenaming}
+          draggable={!isRenaming && !opensOnPress}
           onClick={event => {
             event.stopPropagation()
             onSelect()
+            if (opensOnPress && !isRenaming) shortPress.onClick(event)
           }}
-          onDoubleClick={() => config.onOpen(file.id)}
+          onDoubleClick={opensOnPress ? undefined : () => config.onOpen(file.id)}
           onDragEnd={() => {
             setIsDragging(false)
             config.onDragEnd()
@@ -86,13 +97,15 @@ export function FileIcon({
             if (event.target === event.currentTarget) onSelect()
           }}
           onTouchEnd={event => {
-            // A phone does not report two taps as a double click everywhere.
+            if (opensOnPress) return
+            // A touch screen does not report two taps as a double click everywhere.
             const isSecondTap = event.timeStamp - lastTap.current < 500
             lastTap.current = isSecondTap ? 0 : event.timeStamp
             if (!isSecondTap) return
             event.preventDefault()
             config.onOpen(file.id)
           }}
+          onPointerDown={shortPress.onPointerDown}
           ref={ref}
           role="option"
           tabIndex={0}

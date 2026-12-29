@@ -1,16 +1,11 @@
-import { type IconName, Icons } from '@atom63/icons/icons'
 import { ScrollArea } from '@atom63/ui-react'
 import { AnimatePresence, motion } from 'motion/react'
-import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { cn } from '../../core/cn'
-import type {
-  AppDefinition,
-  AppPreviewMetadata,
-  Window as OsWindow,
-  RecentAppEntry,
-} from '../../core/types'
+import type { AppDefinition, Window as OsWindow, RecentAppEntry } from '../../core/types'
 import { resolveWindowPreview } from '../../core/window-preview'
 import { useWindowManager } from './stores/window-manager'
+import { WindowAppIcon } from './window-app-icon'
 
 interface RunningApp {
   app: AppDefinition
@@ -23,23 +18,6 @@ function isTextInput(el: Element | null): boolean {
   if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) return true
   if (el instanceof HTMLElement && el.isContentEditable) return true
   return false
-}
-
-function isIconName(value: unknown): value is IconName {
-  return typeof value === 'string' && value in Icons
-}
-
-function renderPreviewIcon(preview: AppPreviewMetadata): ReactNode {
-  if (isIconName(preview.icon)) {
-    const Icon = Icons[preview.icon]
-    return <Icon className="size-12" />
-  }
-
-  if (preview.icon && typeof preview.icon !== 'string') {
-    return preview.icon
-  }
-
-  return <Icons.appWindow className="size-12" />
 }
 
 function getRunningApps(
@@ -235,8 +213,12 @@ export function WindowSwitcher() {
                         onMouseEnter={() => setSelectedAppId(entry.app.id)}
                         type="button"
                       >
-                        <span className="flex size-16 items-center justify-center [&_svg]:size-12">
-                          {renderPreviewIcon(preview)}
+                        <span className="flex size-16 items-center justify-center">
+                          <WindowAppIcon
+                            appId={entry.app.id}
+                            className="size-12"
+                            icon={preview.icon}
+                          />
                         </span>
                       </button>
                     )

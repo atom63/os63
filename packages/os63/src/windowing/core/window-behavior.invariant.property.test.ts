@@ -14,7 +14,6 @@ const AREA = {
     titleBarHeight: 40,
     dockHeight: 72,
     taskbarHeight: 0,
-    safeAreaBottom: 0,
     topInset: 40,
     bottomInset: 72,
   },

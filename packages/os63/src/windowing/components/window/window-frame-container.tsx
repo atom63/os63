@@ -5,7 +5,10 @@
  */
 
 import { useIsPresent } from 'motion/react'
-import { memo, useCallback, useRef } from 'react'
+import { memo, useCallback, useRef, useState } from 'react'
+import { useIsMobile } from '../../core/hooks/use-mobile'
+import { useWindowConstraintArea } from '../../core/hooks/use-window-constraint-area'
+import { type PhoneStand, toPhoneWindow } from '../../core/phone-window'
 import type { Position, Size, Window } from '../../core/types'
 import { isWindowHidden, type SnapDirection } from '../../core/window-behavior'
 import type { OverviewPlacement } from '../../core/window-overview-layout'
@@ -19,6 +22,17 @@ interface WindowFrameContainerProps {
   windowId: string
 }
 
+function usePhoneStand(windowId: string, focusedWindowId: string | null): PhoneStand {
+  const [focus, setFocus] = useState({ before: '', id: focusedWindowId })
+  if (focus.id !== focusedWindowId) setFocus({ before: focus.id ?? '', id: focusedWindowId })
+  const wasClosed = useWindowManager(
+    state => focus.before !== '' && !state.windows.has(focus.before)
+  )
+  if (focusedWindowId === null) return 'home'
+  if (windowId !== focusedWindowId) return 'covered'
+  return wasClosed ? 'uncovered' : 'front'
+}
+
 const WindowFrameContainerComponent = ({
   windowId,
   focusedWindowId,
@@ -28,6 +42,9 @@ const WindowFrameContainerComponent = ({
   const isPresent = useIsPresent()
   // Subscribe to this specific window's data
   const window = useWindowManager(state => state.windows.get(windowId))
+  const isPhone = useIsMobile()
+  const area = useWindowConstraintArea()
+  const phoneStand = usePhoneStand(windowId, focusedWindowId)
   const lastVisibleWindowRef = useRef<Window | null>(null)
 
   if (window && window.state !== 'minimized') {
@@ -110,7 +127,9 @@ const WindowFrameContainerComponent = ({
       onResize={handleResize}
       onSnap={handleSnap}
       overviewPlacement={overviewPlacement}
-      window={frameWindow}
+      // One on its way out stays in front until it is gone.
+      phoneStand={isPhone ? (isPresent ? phoneStand : 'front') : null}
+      window={isPhone ? toPhoneWindow(frameWindow, area) : frameWindow}
     />
   )
 }

@@ -3,6 +3,7 @@ export { cn } from './core/cn'
 export * from './core/constants'
 
 export { useIsMobile } from './core/hooks/use-mobile'
+export { useShortPress } from './core/hooks/use-short-press'
 
 export { useWindowConstraintArea } from './core/hooks/use-window-constraint-area'
 export { getElementLaunchOrigin } from './core/launch-origin'
