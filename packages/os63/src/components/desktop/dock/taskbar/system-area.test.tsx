@@ -14,7 +14,12 @@ describe('TaskbarSystemArea', () => {
 
   it('shows the current time and date, and keeps them current', () => {
     const { container } = render(
-      <TaskbarSystemArea isQuickSettingsOpen={false} onToggleQuickSettings={vi.fn()} />
+      <TaskbarSystemArea
+        isCalendarOpen={false}
+        isQuickSettingsOpen={false}
+        onToggleCalendar={vi.fn()}
+        onToggleQuickSettings={vi.fn()}
+      />
     )
 
     const clock = container.querySelector('[data-slot=os-launcher-clock]')
