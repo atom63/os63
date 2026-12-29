@@ -5,7 +5,6 @@ import { cn } from '../../../../core/cn'
 import { ROUND } from '../../../../core/round'
 
 interface StartMenuSearchProps {
-  className?: string
   inputRef: RefObject<HTMLInputElement | null>
   onQueryChange: (query: string) => void
   onSubmit: () => void
@@ -13,18 +12,13 @@ interface StartMenuSearchProps {
 }
 
 export function StartMenuSearch({
-  className,
   inputRef,
   onQueryChange,
   onSubmit,
   query,
 }: StartMenuSearchProps) {
   return (
-    <InputGroup
-      className={cn('bg-background/60 min-w-0', ROUND, className)}
-      data-slot="os-app-center-search"
-      shadow={false}
-    >
+    <InputGroup className={cn('min-w-0', ROUND)} data-slot="os-app-center-search">
       <InputGroupAddon>
         <Icons.search aria-hidden />
       </InputGroupAddon>
