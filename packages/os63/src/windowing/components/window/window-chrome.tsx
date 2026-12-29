@@ -11,6 +11,7 @@ import { createPortal } from 'react-dom'
 
 /** What an app put in its window's title bar and beside its body. */
 interface WindowChromeShape {
+  hasBars: boolean
   hasLeading: boolean
   /** False for the app's first shape: a column that opens with its window does not slide in. */
   isChange?: boolean
@@ -23,6 +24,7 @@ interface WindowChromeShape {
 type Slot = HTMLElement | null
 
 interface WindowChromeSlots {
+  bars: Slot
   leading: Slot
   setShape: (shape: WindowChromeShape | null) => void
   sidebar: Slot
@@ -40,18 +42,24 @@ export function useWindowChromeSlots() {
   const setShape = useCallback<WindowChromeSlots['setShape']>(next => {
     storeShape(previous => next && { ...next, isChange: previous !== null })
   }, [])
+  const [bars, setBars] = useState<Slot>(null)
   const [leading, setLeading] = useState<Slot>(null)
   const [tools, setTools] = useState<Slot>(null)
   const [sidebar, setSidebar] = useState<Slot>(null)
   const [sidebarTool, setSidebarTool] = useState<Slot>(null)
   const slots = useMemo(
-    () => ({ leading, setShape, sidebar, sidebarTool, tools }),
-    [leading, setShape, sidebar, sidebarTool, tools]
+    () => ({ bars, leading, setShape, sidebar, sidebarTool, tools }),
+    [bars, leading, setShape, sidebar, sidebarTool, tools]
   )
-  return { setLeading, setSidebar, setSidebarTool, setTools, shape, slots }
+  return { setBars, setLeading, setSidebar, setSidebarTool, setTools, shape, slots }
 }
 
 interface WindowChromeProps {
+  /**
+   * Rows of tools under the title bar, across the window. They stand in for the menus a window has there
+   * on Windows; the commands keep their shortcuts.
+   */
+  bars?: ReactNode
   /** Whether the places show. Keep `sidebar` as it is while they are closed, so they slide away whole. */
   isSidebarOpen?: boolean
   /** Keeps the title for assistive technology only, as a small Mac window does. */
@@ -73,6 +81,7 @@ interface WindowChromeProps {
  * the app: the parts keep the app's state and context, and go when it unmounts.
  */
 export function WindowChrome({
+  bars,
   isSidebarOpen = true,
   isTitleHidden = false,
   leading,
@@ -83,6 +92,7 @@ export function WindowChrome({
 }: WindowChromeProps) {
   const slots = useContext(WindowChromeContext)
   const setShape = slots?.setShape
+  const hasBars = Boolean(bars)
   const hasLeading = Boolean(leading)
   const hasSidebar = Boolean(sidebar) && isSidebarOpen
   const hasSidebarTool = Boolean(sidebarTool)
@@ -91,8 +101,8 @@ export function WindowChrome({
   // Before the first paint, so the window never shows its plain bar first.
   useLayoutEffect(() => {
     const shownTitle = isTitleHidden ? <span className="sr-only">{title}</span> : title
-    setShape?.({ hasLeading, hasSidebar, hasSidebarTool, hasTools, title: shownTitle })
-  }, [hasLeading, hasSidebar, hasSidebarTool, hasTools, isTitleHidden, setShape, title])
+    setShape?.({ hasBars, hasLeading, hasSidebar, hasSidebarTool, hasTools, title: shownTitle })
+  }, [hasBars, hasLeading, hasSidebar, hasSidebarTool, hasTools, isTitleHidden, setShape, title])
   const clear = useCallback(() => setShape?.(null), [setShape])
   useLayoutEffect(() => clear, [clear])
 
@@ -100,6 +110,7 @@ export function WindowChrome({
   return (
     <>
       {slots.sidebarTool && createPortal(sidebarTool, slots.sidebarTool)}
+      {slots.bars && createPortal(bars, slots.bars)}
       {slots.leading && createPortal(leading, slots.leading)}
       {slots.tools && createPortal(tools, slots.tools)}
       {slots.sidebar && createPortal(sidebar, slots.sidebar)}

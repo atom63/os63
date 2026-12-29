@@ -13,7 +13,9 @@ import {
   SidebarMenuItem,
   SidebarProvider,
 } from '@atom63/ui-react'
+import { useFileWords } from '@/os/files/file-words'
 import { VFS_TRASH_ID } from '@/services/vfs'
+import { usePersonalizationStore } from '@/stores/personalization-store'
 import { type FileSystemItem, getSidebarFolders } from '../file-system'
 import { getVirtualFolderByPath } from '../virtual-folder-registry'
 
@@ -37,6 +39,7 @@ interface FinderSidebarProps {
 /** Finder's places: the folders a person keeps things in, then where everything is. */
 export function FinderSidebar({ currentPath, onNavigate }: FinderSidebarProps) {
   const folders = getSidebarFolders()
+  const isMac = usePersonalizationStore(state => state.osSystem === 'macos')
   const isTrash = (folder: FileSystemItem) => folder.id === VFS_TRASH_ID
   const isInside = (path: string) => currentPath === path || currentPath.startsWith(`${path}/`)
   const renderPlace = (folder: FileSystemItem) => (
@@ -48,35 +51,50 @@ export function FinderSidebar({ currentPath, onNavigate }: FinderSidebarProps) {
     />
   )
 
+  const home = (
+    <SidebarMenuItem>
+      <SidebarMenuButton isActive={currentPath === '/'} onClick={() => onNavigate('/')}>
+        <Icons.home aria-hidden />
+        <span>Home</span>
+      </SidebarMenuButton>
+    </SidebarMenuItem>
+  )
+  const trash = folders.filter(isTrash).map(renderPlace)
+  const kept = folders.filter(folder => !isTrash(folder)).map(renderPlace)
+
   return (
     <SidebarProvider className="h-full min-h-0!" keyboardShortcut={false}>
       <Sidebar aria-label="Places" className="w-full!" collapsible="none" role="navigation">
         <SidebarContent className="in-data-window-phone:pb-(--os63-window-end)">
-          <SidebarGroup>
-            <SidebarGroupLabel>Favorites</SidebarGroupLabel>
-            <SidebarGroupContent>
-              <SidebarMenu>
-                {folders.filter(folder => !isTrash(folder)).map(renderPlace)}
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-          <SidebarGroup>
-            <SidebarGroupLabel>Locations</SidebarGroupLabel>
-            <SidebarGroupContent>
-              <SidebarMenu>
-                <SidebarMenuItem>
-                  <SidebarMenuButton isActive={currentPath === '/'} onClick={() => onNavigate('/')}>
-                    <Icons.home aria-hidden />
-                    <span>Home</span>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-                {folders.filter(isTrash).map(renderPlace)}
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
+          {isMac ? (
+            <>
+              <PlaceGroup label="Favorites">{kept}</PlaceGroup>
+              <PlaceGroup label="Locations">
+                {home}
+                {trash}
+              </PlaceGroup>
+            </>
+          ) : (
+            <>
+              <PlaceGroup>{home}</PlaceGroup>
+              <PlaceGroup label="Quick access">{kept}</PlaceGroup>
+              <PlaceGroup>{trash}</PlaceGroup>
+            </>
+          )}
         </SidebarContent>
       </Sidebar>
     </SidebarProvider>
+  )
+}
+
+function PlaceGroup({ children, label }: { children: React.ReactNode; label?: string }) {
+  return (
+    <SidebarGroup>
+      {label && <SidebarGroupLabel>{label}</SidebarGroupLabel>}
+      <SidebarGroupContent>
+        <SidebarMenu>{children}</SidebarMenu>
+      </SidebarGroupContent>
+    </SidebarGroup>
   )
 }
 
@@ -89,6 +107,7 @@ interface FolderPlaceProps {
 /** A folder in the sidebar takes the files that are dropped on it. */
 function FolderPlace({ folder, isActive, onClick }: FolderPlaceProps) {
   const { dropProps, isDropTarget } = useFileDrop(folder.appId ? null : folder.id)
+  const words = useFileWords()
   const Icon = Icons[getPlaceIcon(folder)]
   return (
     <SidebarMenuItem>
@@ -101,7 +120,7 @@ function FolderPlace({ folder, isActive, onClick }: FolderPlaceProps) {
       >
         <SidebarMenuButton isActive={isActive} onClick={onClick}>
           <Icon aria-hidden />
-          <span>{folder.name}</span>
+          <span>{folder.id === VFS_TRASH_ID ? words.trash : folder.name}</span>
         </SidebarMenuButton>
       </div>
     </SidebarMenuItem>

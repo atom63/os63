@@ -1,4 +1,3 @@
-import { usePersonalizationStore } from '@/stores/personalization-store'
 import { Icons } from '@atom63/icons/icons'
 import {
   DropdownMenu,
@@ -15,26 +14,20 @@ import type { ViewMode } from './types'
 interface FinderNavigationProps {
   canGoBack: boolean
   canGoForward: boolean
-  canGoUp: boolean
   /** A narrow window keeps Forward in the Go menu, so the folder's name has room. */
   isNarrow: boolean
   onGoBack: () => void
   onGoForward: () => void
-  onNavigateUp: () => void
 }
 
 /** The tools before the folder's name. */
 export function FinderNavigation({
   canGoBack,
   canGoForward,
-  canGoUp,
   isNarrow,
   onGoBack,
   onGoForward,
-  onNavigateUp,
 }: FinderNavigationProps) {
-  // Windows keeps a button for the folder above; a Mac has it in the Go menu.
-  const hasUpButton = usePersonalizationStore(state => state.osSystem === 'windows')
   return (
     <Toolbar aria-label="Navigation">
       <ToolbarGroup aria-label="History">
@@ -51,22 +44,12 @@ export function FinderNavigation({
             <Icons.chevronRight aria-hidden />
           </ToolbarButton>
         )}
-        {hasUpButton && (
-          <ToolbarButton
-            aria-label="Go up one level"
-            disabled={!canGoUp}
-            onClick={onNavigateUp}
-            size="icon"
-          >
-            <Icons.arrowUp aria-hidden />
-          </ToolbarButton>
-        )}
       </ToolbarGroup>
     </Toolbar>
   )
 }
 
-const VIEWS = [
+export const VIEWS = [
   { Icon: Icons.layoutGrid, label: 'Icons', mode: 'grid' },
   { Icon: Icons.layoutList, label: 'List', mode: 'list' },
   { Icon: Icons.columns3, label: 'Columns', mode: 'columns' },

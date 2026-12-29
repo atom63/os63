@@ -1,5 +1,7 @@
-import { appMetadata, isAppPutAway } from '@/config/apps.metadata'
+import { appMetadata, getAppName, isAppPutAway } from '@/config/apps.metadata'
 import { getAllSlideDecks } from '@/os/apps/slides/slides-content'
+import { usePersonalizationStore } from '@/stores/personalization-store'
+import type { OsSystemId } from '@atom63/os63/windowing'
 import {
   getSystemFiles,
   getVfsFolderByPath,
@@ -52,9 +54,10 @@ if (!isAppPutAway('slides')) {
 }
 
 /** The apps of the system. They are not files, so they are never saved, moved or renamed. */
-const getApplications = (): FileSystemItem[] =>
+const getApplications = (system: OsSystemId): FileSystemItem[] =>
   appMetadata
     .filter(app => !isAppPutAway(app.id) && !('isHelper' in app && app.isHelper))
+    .map(app => ({ id: app.id, name: getAppName(app, system) }))
     .map(({ id, name }) => ({
       appId: id,
       id: `app-${id}`,
@@ -64,7 +67,10 @@ const getApplications = (): FileSystemItem[] =>
     }))
 
 function withSystemFiles(item: FileSystemItem): FileSystemItem {
-  const systemFiles = item.path === '/Applications' ? getApplications() : getSystemFiles(item.path)
+  const systemFiles =
+    item.path === '/Applications'
+      ? getApplications(usePersonalizationStore.getState().osSystem)
+      : getSystemFiles(item.path)
   if (systemFiles.length === 0) return item
   return { ...item, children: [...(item.children ?? []), ...systemFiles] }
 }

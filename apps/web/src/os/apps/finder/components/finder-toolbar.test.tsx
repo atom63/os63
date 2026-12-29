@@ -9,11 +9,9 @@ function renderBar(isNarrow: boolean, isPreviewVisible = false) {
       <FinderNavigation
         canGoBack
         canGoForward
-        canGoUp
         isNarrow={isNarrow}
         onGoBack={vi.fn()}
         onGoForward={vi.fn()}
-        onNavigateUp={vi.fn()}
       />
       <FinderViewTools
         isNarrow={isNarrow}

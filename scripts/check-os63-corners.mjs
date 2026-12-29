@@ -172,10 +172,11 @@ async function check({ system, theme }, size) {
   await apps.waitFor()
   await look()
 
-  for (const name of ['Finder', 'Settings', 'Notes', 'Preview']) {
+  const files = system === 'windows' ? 'File Explorer' : 'Finder'
+  for (const name of [files, 'Settings', 'Notes', 'Preview']) {
     await apps.click()
     await tile(name).waitFor()
-    if (name === 'Finder') await look()
+    if (name === files) await look()
     await tile(name).click()
     await page.locator('[data-window-frame]').filter({ visible: true }).first().waitFor()
     await look()
@@ -186,7 +187,7 @@ async function check({ system, theme }, size) {
       await look()
     }
     // Quick Look belongs to the Mac.
-    if (name === 'Finder' && size === 'desktop' && system === 'macos') {
+    if (name === files && size === 'desktop' && system === 'macos') {
       await page.locator('[data-window-frame] [role=option]').first().click()
       await page.keyboard.press('Space')
       await page.locator('[data-slot="quick-look"]').waitFor()

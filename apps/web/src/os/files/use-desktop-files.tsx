@@ -16,6 +16,7 @@ import {
 } from './file-actions'
 import { dropFiles, endFileDrag, getFileDropEffect, startFileDrag } from './file-drag'
 import { FileIcon } from './file-icon'
+import { useFileWords } from './file-words'
 
 const goToFolder = (path: string) => void useWindowManager.getState().launchApp('finder', { path })
 
@@ -29,6 +30,7 @@ const goTo = (id: string, label: string, path: string, keys?: string): AppComman
 /** The files in Finder's Desktop folder, as the desktop shows them, with Finder's commands. */
 export function useDesktopFiles(): DesktopFilesConfig {
   const snapshot = useVfs()
+  const words = useFileWords()
   const copiedIds = useFileActions(state => state.copiedIds)
   const items = useMemo(
     () => snapshot.root.children?.find(({ id }) => id === VFS_DESKTOP_ID)?.children ?? [],
@@ -70,7 +72,7 @@ export function useDesktopFiles(): DesktopFilesConfig {
           {
             id: 'file',
             items: [
-              goTo('new-window', 'New Finder Window', '/', 'Mod+N'),
+              goTo('new-window', words.newWindow, '/', 'Mod+N'),
               commands.newFolder,
               commands.open,
               'separator',
@@ -89,7 +91,7 @@ export function useDesktopFiles(): DesktopFilesConfig {
               goTo('home', 'Home', '/', 'Shift+Mod+H'),
               goTo('desktop', 'Desktop', '/Desktop', 'Shift+Mod+D'),
               goTo('documents', 'Documents', '/Documents', 'Shift+Mod+O'),
-              goTo('trash', 'Trash', '/Trash'),
+              goTo('trash', words.trash, '/Trash'),
             ],
             label: 'Go',
           },
@@ -119,9 +121,9 @@ export function useDesktopFiles(): DesktopFilesConfig {
           ),
         id: VFS_TRASH_ID,
         isEmpty: !snapshot.root.children?.find(({ id }) => id === VFS_TRASH_ID)?.children?.length,
-        name: 'Trash',
+        name: words.trash,
         onOpen: () => goToFolder('/Trash'),
       },
     }
-  }, [copiedIds, files, items, snapshot])
+  }, [copiedIds, files, items, snapshot, words])
 }

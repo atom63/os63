@@ -1,3 +1,4 @@
+import { useFileWords } from '@/os/files/file-words'
 import { FileIcon } from '@/os/files/file-icon'
 import { MarkdownText, useFileText } from '@/os/files/text-file'
 import { readVfsTextFile } from '@/services/vfs'
@@ -117,6 +118,7 @@ export const getFileSummary = (item: FileSystemItem) =>
 
 /** The selected files at the side of the window: how one looks, and what is known about it. */
 export function FilePreviewPane({ items }: { items: readonly FileSystemItem[] }) {
+  const words = useFileWords()
   const [dimensions, setDimensions] = useState<{ id: string; size: string } | null>(null)
   const item = items.at(0)
   if (!item || items.length > 1) {
@@ -127,7 +129,7 @@ export function FilePreviewPane({ items }: { items: readonly FileSystemItem[] })
     )
   }
 
-  const where = getParentPath(item.path)
+  const where = getParentPath(item.path).replace(/^\/Trash(?=\/|$)/, `/${words.trash}`)
   const rows = [
     ['Where', where === '/' ? 'Home' : where.slice(1).replaceAll('/', ' › ')],
     ['Modified', formatFileDate(item.modified)],

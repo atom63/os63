@@ -1,6 +1,6 @@
 import { ShellOrchestrator } from '@/components/shell-orchestrator'
 import { type AppRouteLaunchRequest, openRouteLaunch } from '@/config/app-route-launch'
-import { apps } from '@/config/apps'
+import { getApps } from '@/config/apps'
 import { defaultDesktopItems } from '@/config/desktop-defaults'
 import { widgets } from '@/config/widgets'
 import { useTheme } from '@/contexts/theme-context'
@@ -22,7 +22,7 @@ import {
   WALLPAPER_CATALOG,
   WALLPAPER_CATEGORIES,
 } from '@atom63/os63/theme-assets'
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 
 interface Os63DesktopShellProps {
   routeLaunch?: AppRouteLaunchRequest | null
@@ -74,6 +74,7 @@ export function Os63DesktopShell({ routeLaunch }: Os63DesktopShellProps) {
   const getCurrentWallpaperSrc = usePersonalizationStore(state => state.getCurrentWallpaperSrc)
   const iconStyle = usePersonalizationStore(state => state.iconStyle)
   const osSystem = usePersonalizationStore(state => state.osSystem)
+  const apps = useMemo(() => getApps(osSystem), [osSystem])
   const setOSSystem = usePersonalizationStore(state => state.setOSSystem)
   const uiTheme = usePersonalizationStore(state => state.uiTheme)
   const colorScheme = isDark ? 'dark' : 'light'

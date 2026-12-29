@@ -1,4 +1,5 @@
 import type { IconName } from '@atom63/icons/icons'
+import type { OsSystemId } from '@atom63/os63/windowing'
 import type { AppDefinition, SerializableLaunchProps } from '@atom63/os63/windowing/types'
 
 export type AppMetadata = Omit<AppDefinition, 'component'>
@@ -263,6 +264,12 @@ const putAwayAppIds: ReadonlySet<AppId> = new Set<AppId>([
 export function isAppPutAway(appId: AppId): boolean {
   return putAwayAppIds.has(appId)
 }
+
+/** The apps that a system knows by another name. */
+const windowsAppNames: Partial<Record<AppId, string>> = { finder: 'File Explorer' }
+
+export const getAppName = ({ id, name }: { id: AppId; name: string }, system: OsSystemId): string =>
+  (system === 'windows' && windowsAppNames[id]) || name
 
 export const appIds = appMetadata.map(app => app.id)
 

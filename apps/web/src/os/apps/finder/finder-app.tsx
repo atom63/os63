@@ -18,17 +18,21 @@ import {
   renameFile,
   useFileActions,
 } from '@/os/files/file-actions'
+import { type FileWords, useFileWords } from '@/os/files/file-words'
 import { startFileDrag, useFileDrop } from '@/os/files/file-drag'
 import { useVfs } from '@/services/use-vfs'
 import { getVfsFolderByPath, getVfsItemById, VFS_TRASH_ID } from '@/services/vfs'
 import { cn } from '@atom63/os63/windowing'
 import { SIDEBAR_OVERLAY_BREAKPOINT } from '@atom63/os63/windowing/constants'
 import type { WindowMenus } from '@atom63/os63/windowing/types'
-import { platformCommands } from '@atom63/ui-react'
+import { platformCommands, Toolbar, ToolbarButton } from '@atom63/ui-react'
+import { Icons } from '@atom63/icons/icons'
 import type { AppCommand, AppMenu } from '@atom63/ui-react/desktop'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { closeWindowCommand } from '@/os/apps/common'
 import {
+  ExplorerAddressRow,
+  ExplorerCommandBar,
   type FileColumn,
   FileColumnsView,
   FileGridView,
@@ -45,13 +49,14 @@ import {
   QuickLook,
   type SearchScope,
   type ViewMode,
+  VIEWS,
 } from './components'
 import {
   type FileSort,
   getNextSort,
+  getSortLabels,
   searchFiles,
   SORT_KEYS,
-  SORT_LABELS,
   sortFiles,
   type SortKey,
 } from './file-query'
@@ -83,8 +88,11 @@ function getFolderPaths(root: string, path: string): string[] {
   return paths
 }
 
-const getFolderName = (path: string) =>
-  path === '/' ? 'Home' : (getFolderByPath(path)?.name ?? '')
+function getFolderName(path: string, words: FileWords): string {
+  if (path === '/') return 'Home'
+  const folder = getFolderByPath(path)
+  return folder?.id === VFS_TRASH_ID ? words.trash : (folder?.name ?? '')
+}
 
 interface FinderAppProps {
   appId: string
@@ -111,6 +119,7 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
 
   // Get window manager for launching apps
   const { launchApp } = useWindowManager()
+  const words = useFileWords()
   const isMac = usePersonalizationStore(state => state.osSystem === 'macos')
   const [sort, setSort] = useState<FileSort | null>(null)
   const [query, setQuery] = useState('')
@@ -139,11 +148,13 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
   const currentItems = useMemo(() => {
     // Reading the files again when they change is what `files` is for.
     void files
+    // So do the names of the apps, which each system has its own for.
+    void isMac
     const found = isSearching
       ? searchFiles(query, scope === 'home' ? '/' : currentPath)
       : (getFolderByPath(currentPath)?.children ?? [])
     return sortFiles(found, sort)
-  }, [currentPath, files, isSearching, query, scope, sort])
+  }, [currentPath, files, isMac, isSearching, query, scope, sort])
   const selectedItems = currentItems.filter(item => selectedIds.has(item.id))
 
   // Navigation with history tracking
@@ -352,7 +363,7 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
         folderId: getVfsFolderByPath(path)?.id ?? null,
         isActive,
         items,
-        name: getFolderName(path),
+        name: getFolderName(path, words),
         path,
         selectedIds: isActive ? selectedIds : new Set(next ? [next.id] : []),
       }
@@ -378,7 +389,7 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
 
   const infoCommand: AppCommand = {
     id: 'get-info',
-    label: 'Get Info',
+    label: words.getInfo,
     keys: platformCommands.properties,
     disabled: !selectedItem,
     run: () => {
@@ -387,7 +398,7 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
   }
   const copyNameCommand: AppCommand = {
     id: 'copy-name',
-    label: 'Copy Name',
+    label: words.copyName,
     disabled: !selectedItem,
     run: () => {
       if (selectedItem) handleCopyName(selectedItem)
@@ -402,7 +413,7 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
   }
   const showInFolderCommand: AppCommand = {
     id: 'show-in-folder',
-    label: 'Show in Enclosing Folder',
+    label: words.showInFolder,
     disabled: !selectedItem,
     run: () => {
       if (selectedItem) showInFolder(selectedItem)
@@ -419,19 +430,19 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
   const viewCommands: AppCommand[] = [
     {
       id: 'as-icons',
-      label: 'as Icons',
+      label: words.asIcons,
       checked: viewMode === 'grid',
       run: () => setViewMode('grid'),
     },
     {
       id: 'as-list',
-      label: 'as List',
+      label: words.asList,
       checked: viewMode === 'list',
       run: () => setViewMode('list'),
     },
     {
       id: 'as-columns',
-      label: 'as Columns',
+      label: words.asColumns,
       checked: viewMode === 'columns',
       run: () => setViewMode('columns'),
     },
@@ -439,17 +450,59 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
 
   const sortMenu: AppMenu = {
     id: 'sort-by',
-    label: 'Sort By',
+    label: words.sortBy,
     items: [
       { id: 'sort-none', label: 'None', checked: sort === null, run: () => setSort(null) },
       'separator',
       ...SORT_KEYS.map(key => ({
         id: `sort-${key}`,
-        label: SORT_LABELS[key],
+        label: getSortLabels(words)[key],
         checked: sort?.key === key,
         run: () => handleSort(key),
       })),
     ],
+  }
+
+  const backCommand: AppCommand = {
+    id: 'back',
+    label: 'Back',
+    keys: platformCommands.back,
+    disabled: !canGoBack,
+    run: handleGoBack,
+  }
+  const forwardCommand: AppCommand = {
+    id: 'forward',
+    label: 'Forward',
+    keys: platformCommands.forward,
+    disabled: !canGoForward,
+    run: handleGoForward,
+  }
+  const upCommand: AppCommand = {
+    id: 'enclosing-folder',
+    label: isMac ? 'Enclosing Folder' : 'Up one level',
+    keys: platformCommands.parentFolder,
+    disabled: currentPath === '/',
+    run: handleNavigateUp,
+  }
+  const sidebarCommand: AppCommand = {
+    id: 'show-sidebar',
+    label: isMac ? 'Show Sidebar' : 'Navigation pane',
+    keys: 'Mod+S',
+    checked: isSidebarVisible,
+    run: handleToggleSidebar,
+  }
+  const previewCommand: AppCommand = {
+    id: 'show-preview',
+    label: isMac ? 'Show Preview' : 'Details pane',
+    keys: 'Shift+Mod+P',
+    checked: isPreviewVisible,
+    run: handleTogglePreview,
+  }
+  const selectAllCommand: AppCommand = {
+    id: 'select-all',
+    label: isMac ? 'Select All' : 'Select all',
+    keys: platformCommands.selectAll,
+    run: () => setSelectedIds(new Set(currentItems.map(item => item.id))),
   }
 
   // Finder's commands: the menus, the shortcuts and Spotlight all come from here.
@@ -483,12 +536,7 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
       label: 'Edit',
       items: [
         ...getEditMenuItems(commands),
-        {
-          id: 'select-all',
-          label: 'Select All',
-          keys: platformCommands.selectAll,
-          run: () => setSelectedIds(new Set(currentItems.map(item => item.id))),
-        },
+        selectAllCommand,
         'separator',
         { id: 'find', label: 'Find', keys: platformCommands.find, run: handleFind },
       ],
@@ -496,52 +544,15 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
     {
       id: 'view',
       label: 'View',
-      items: [
-        ...viewCommands,
-        'separator',
-        sortMenu,
-        'separator',
-        {
-          id: 'show-sidebar',
-          label: 'Show Sidebar',
-          keys: 'Mod+S',
-          checked: isSidebarVisible,
-          run: handleToggleSidebar,
-        },
-        {
-          id: 'show-preview',
-          label: 'Show Preview',
-          keys: 'Shift+Mod+P',
-          checked: isPreviewVisible,
-          run: handleTogglePreview,
-        },
-      ],
+      items: [...viewCommands, 'separator', sortMenu, 'separator', sidebarCommand, previewCommand],
     },
     {
       id: 'go',
       label: 'Go',
       items: [
-        {
-          id: 'back',
-          label: 'Back',
-          keys: platformCommands.back,
-          disabled: !canGoBack,
-          run: handleGoBack,
-        },
-        {
-          id: 'forward',
-          label: 'Forward',
-          keys: platformCommands.forward,
-          disabled: !canGoForward,
-          run: handleGoForward,
-        },
-        {
-          id: 'enclosing-folder',
-          label: 'Enclosing Folder',
-          keys: platformCommands.parentFolder,
-          disabled: currentPath === '/',
-          run: handleNavigateUp,
-        },
+        backCommand,
+        forwardCommand,
+        upCommand,
         'separator',
         { id: 'home', label: 'Home', keys: 'Shift+Mod+H', run: () => goToPlace('/') },
         { id: 'desktop', label: 'Desktop', keys: 'Shift+Mod+D', run: () => goToPlace('/Desktop') },
@@ -565,6 +576,7 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
       onChange={handleSearch}
       onLeave={closeSearch}
       query={query}
+      variant={isMac ? 'filled' : 'default'}
     />
   )
   const viewProps = {
@@ -580,39 +592,108 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
     onSelectedIdsChange: setSelectedIds,
     selectedIds,
   }
+  const { Icon: ViewIcon } = VIEWS.find(({ mode }) => mode === viewMode) ?? VIEWS[0]
+  const isTrash = getVfsFolderByPath(currentPath)?.id === VFS_TRASH_ID
+  const title = isSearching ? 'Searching' : getFolderName(currentPath, words)
+  const sidebarButton = (
+    <ToolbarSidebarButton isVisible={isSidebarVisible} onToggle={handleToggleSidebar} />
+  )
+  const places = {
+    isSidebarOpen: isSidebarVisible && !isOverlay,
+    sidebar: <FinderSidebar currentPath={currentPath} onNavigate={goToPlace} />,
+  }
   return (
     <div className="relative flex h-full overflow-hidden" ref={containerRef}>
-      <WindowChrome
-        leading={
-          <FinderNavigation
-            canGoBack={canGoBack}
-            canGoForward={canGoForward}
-            canGoUp={currentPath !== '/'}
-            isNarrow={isOverlay}
-            onGoBack={handleGoBack}
-            onGoForward={handleGoForward}
-            onNavigateUp={handleNavigateUp}
-          />
-        }
-        isSidebarOpen={isSidebarVisible && !isOverlay}
-        sidebar={<FinderSidebar currentPath={currentPath} onNavigate={goToPlace} />}
-        sidebarTool={
-          <ToolbarSidebarButton isVisible={isSidebarVisible} onToggle={handleToggleSidebar} />
-        }
-        title={isSearching ? 'Searching' : getFolderName(currentPath)}
-        tools={
-          <FinderViewTools
-            isNarrow={isOverlay}
-            isPreviewVisible={isPreviewVisible}
-            isSearching={isSearchBarVisible}
-            onTogglePreview={handleTogglePreview}
-            onToggleSearch={() => (isSearchBarVisible ? closeSearch() : handleFind())}
-            onViewModeChange={setViewMode}
-            searchField={renderSearchField('w-44')}
-            viewMode={viewMode}
-          />
-        }
-      />
+      {isMac ? (
+        <WindowChrome
+          leading={
+            <FinderNavigation
+              canGoBack={canGoBack}
+              canGoForward={canGoForward}
+              isNarrow={isOverlay}
+              onGoBack={handleGoBack}
+              onGoForward={handleGoForward}
+            />
+          }
+          {...places}
+          sidebarTool={sidebarButton}
+          title={title}
+          tools={
+            <FinderViewTools
+              isNarrow={isOverlay}
+              isPreviewVisible={isPreviewVisible}
+              isSearching={isSearchBarVisible}
+              onTogglePreview={handleTogglePreview}
+              onToggleSearch={() => (isSearchBarVisible ? closeSearch() : handleFind())}
+              onViewModeChange={setViewMode}
+              searchField={renderSearchField('w-44')}
+              viewMode={viewMode}
+            />
+          }
+        />
+      ) : (
+        <WindowChrome
+          {...places}
+          bars={
+            <>
+              <ExplorerAddressRow
+                back={backCommand}
+                forward={forwardCommand}
+                isNarrow={isOverlay}
+                onNavigate={path => navigateTo(path)}
+                places={getFolderPaths('/', currentPath).map(path => ({
+                  name: getFolderName(path, words),
+                  path,
+                }))}
+                search={
+                  isOverlay ? (
+                    <Toolbar aria-label="Search">
+                      <ToolbarButton
+                        aria-label={isSearchBarVisible ? 'Close search' : 'Search'}
+                        onClick={() => (isSearchBarVisible ? closeSearch() : handleFind())}
+                        size="icon"
+                      >
+                        {isSearchBarVisible ? (
+                          <Icons.close aria-hidden />
+                        ) : (
+                          <Icons.search aria-hidden />
+                        )}
+                      </ToolbarButton>
+                    </Toolbar>
+                  ) : (
+                    renderSearchField('w-52')
+                  )
+                }
+                sidebarTool={isOverlay && sidebarButton}
+                up={upCommand}
+              />
+              <ExplorerCommandBar
+                commands={commands}
+                details={{ ...previewCommand, label: 'Details' }}
+                isNarrow={isOverlay}
+                isTrash={isTrash}
+                more={[
+                  commands.undo,
+                  commands.redo,
+                  'separator',
+                  commands.open,
+                  commands.duplicate,
+                  commands.moveHere,
+                  ...(isTrash ? [commands.deleteForever] : []),
+                  'separator',
+                  selectAllCommand,
+                  copyNameCommand,
+                  infoCommand,
+                ]}
+                sort={sortMenu}
+                view={[...viewCommands, 'separator', sidebarCommand, previewCommand]}
+                viewIcon={<ViewIcon aria-hidden />}
+              />
+            </>
+          }
+          title={title}
+        />
+      )}
 
       {/* A narrow window has no room for a column, so the places slide over the files. */}
       {isOverlay && (

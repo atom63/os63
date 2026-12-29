@@ -4,6 +4,7 @@ import { AppIconRealistic } from '@atom63/os63'
 import { cn } from '@atom63/os63/windowing'
 import { APP_ICON_ASSETS } from '@atom63/os63/theme-assets'
 import type { VfsFileType, VfsItem } from '@/services/vfs'
+import { usePersonalizationStore } from '@/stores/personalization-store'
 import { useId } from 'react'
 
 /**
@@ -38,6 +39,12 @@ const PLACE_ICONS: Partial<Record<string, IconName>> = {
 /** Our own folder: a deeper back with a tab, and a lighter front that catches the light at its top edge. */
 function FolderIcon({ className, placeId }: FileIconProps & { placeId?: string }) {
   const id = useId()
+  // Folders are blue on a Mac and yellow on Windows.
+  const isMac = usePersonalizationStore(state => state.osSystem === 'macos')
+  const front = isMac ? 'text-(--a63-category-sky)' : 'text-(--a63-category-yellow)'
+  const back = isMac
+    ? 'text-[color-mix(in_oklch,var(--a63-category-sky)_45%,var(--a63-category-blue))]'
+    : 'text-(--a63-category-amber)'
   const markName = placeId ? PLACE_ICONS[placeId] : undefined
   const Mark = markName && Icons[markName]
   return (
@@ -54,11 +61,11 @@ function FolderIcon({ className, placeId }: FileIconProps & { placeId?: string }
           </linearGradient>
         </defs>
         <path
-          className="text-[color-mix(in_oklch,var(--a63-category-sky)_45%,var(--a63-category-blue))]"
+          className={back}
           d="M9 2h15.5c1.8 0 3.5.6 4.9 1.7l3 2.4A8 8 0 0 0 37.300 8H63a7 7 0 0 1 7 7v30H2V9a7 7 0 0 1 7-7Z"
           fill="currentColor"
         />
-        <g className="text-(--a63-category-sky)">
+        <g className={front}>
           <rect fill="currentColor" height="44" rx="7" width="68" x="2" y="14" />
         </g>
         <rect fill={`url(#${id})`} height="44" rx="7" width="68" x="2" y="14" />
@@ -72,7 +79,10 @@ function FolderIcon({ className, placeId }: FileIconProps & { placeId?: string }
       {Mark && (
         <Mark
           aria-hidden
-          className="absolute top-2/5 size-1/3! text-[color-mix(in_oklch,var(--a63-category-sky)_45%,var(--a63-category-blue))] opacity-80"
+          className={cn(
+            'absolute top-2/5 size-1/3!',
+            isMac ? `${back} opacity-80` : 'text-(--a63-category-orange)'
+          )}
         />
       )}
     </div>

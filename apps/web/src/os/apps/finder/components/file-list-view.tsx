@@ -1,3 +1,4 @@
+import { useFileWords } from '@/os/files/file-words'
 import { cn } from '@atom63/os63/windowing'
 import { Icons } from '@atom63/icons/icons'
 import { Button } from '@atom63/ui-react'
@@ -5,7 +6,7 @@ import {
   type FileSort,
   formatFileDate,
   getFileKind,
-  SORT_LABELS,
+  getSortLabels,
   type SortKey,
 } from '../file-query'
 import { formatFileSize } from '../file-system'
@@ -53,18 +54,20 @@ export function FileListView({
     selectedIds: givenIds,
   })
 
+  const labels = getSortLabels(useFileWords())
+
   const renderHeading = (key: SortKey, className: string) => (
     <div className={className} key={key}>
       <Button
-        aria-label={`Sort by ${SORT_LABELS[key]}`}
+        aria-label={`Sort by ${labels[key]}`}
         aria-pressed={sort?.key === key}
-        className="px-1"
+        className="-mx-1 px-1"
         onClick={() => onSort(key)}
         size="xs"
         tone="muted"
         variant="ghost"
       >
-        {SORT_LABELS[key]}
+        {labels[key]}
         {sort?.key === key &&
           (sort.isDescending ? <Icons.chevronDown aria-hidden /> : <Icons.chevronUp aria-hidden />)}
       </Button>
@@ -73,8 +76,8 @@ export function FileListView({
 
   return (
     <div className="@container flex min-h-full flex-col">
-      <div className="flex shrink-0 items-center gap-3 border-b [border-color:var(--a63-border-subtle)] px-3 py-0.5">
-        {renderHeading('name', 'min-w-0 flex-1 ps-6')}
+      <div className="flex shrink-0 items-center gap-3 border-b [border-color:var(--a63-border-subtle)] px-4 py-0.5">
+        {renderHeading('name', 'min-w-0 flex-1 ps-8')}
         {DETAILS.map(({ className, key }) => renderHeading(key, className))}
       </div>
 

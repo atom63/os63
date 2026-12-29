@@ -1,3 +1,4 @@
+import type { FileWords } from '@/os/files/file-words'
 import { foldText, getSearchWords } from '@atom63/os63'
 import { VFS_TRASH_ID } from '@/services/vfs'
 import { type FileSystemItem, getFolderByPath } from './file-system'
@@ -45,12 +46,12 @@ export interface FileSort {
   key: SortKey
 }
 
-export const SORT_LABELS: Record<SortKey, string> = {
+export const getSortLabels = (words: FileWords): Record<SortKey, string> => ({
   kind: 'Kind',
-  modified: 'Date Modified',
+  modified: words.modified,
   name: 'Name',
   size: 'Size',
-}
+})
 
 const byName = (a: FileSystemItem, b: FileSystemItem) =>
   a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' })

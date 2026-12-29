@@ -123,16 +123,18 @@ export function WindowSidebar({
           // Floating overlay mode: opaque overlay plate + elevation
           isOverlay &&
             '[background-color:var(--a63-surface-overlay)] [backdrop-filter:var(--a63-overlay-backdrop)]',
+          // Closed, it has no width, and its shadow would draw a line along the window's edge.
+          isOverlay && isVisible && '[box-shadow:var(--a63-elevation-3)]',
           isOverlay &&
             side === 'left' &&
             (hasToolbar
-              ? 'absolute top-11 bottom-0 left-0 z-[var(--z-layer-window-chrome)] rounded-es-sm [box-shadow:var(--a63-elevation-3)]'
-              : 'absolute top-0 bottom-0 left-0 z-[var(--z-layer-window-chrome)] [box-shadow:var(--a63-elevation-3)]'),
+              ? 'absolute top-11 bottom-0 left-0 z-[var(--z-layer-window-chrome)] rounded-es-sm'
+              : 'absolute top-0 bottom-0 left-0 z-[var(--z-layer-window-chrome)]'),
           isOverlay &&
             side === 'right' &&
             (hasToolbar
-              ? 'absolute top-11 right-0 bottom-0 z-[var(--z-layer-window-chrome)] rounded-ee-sm [box-shadow:var(--a63-elevation-3)]'
-              : 'absolute top-0 right-0 bottom-0 z-[var(--z-layer-window-chrome)] [box-shadow:var(--a63-elevation-3)]'),
+              ? 'absolute top-11 right-0 bottom-0 z-[var(--z-layer-window-chrome)] rounded-ee-sm'
+              : 'absolute top-0 right-0 bottom-0 z-[var(--z-layer-window-chrome)]'),
           className
         )}
         data-slot="window-sidebar"
