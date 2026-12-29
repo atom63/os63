@@ -12,7 +12,7 @@ import { useStartMenu } from './use-start-menu'
 function Section({ children, title }: { children: ReactNode; title: string }) {
   return (
     <section>
-      <h2 className="mb-2 text-sm font-semibold">{title}</h2>
+      <h2 className="text-sm font-semibold">{title}</h2>
       {children}
     </section>
   )
@@ -23,9 +23,10 @@ interface AppGridProps {
   onLaunch: (app: AppDefinition, launchOrigin?: LaunchOriginRect) => void
 }
 
+/** Tiles reach past the content edge, so that what is drawn in them starts on it. */
 function AppGrid({ apps, onLaunch }: AppGridProps) {
   return (
-    <div className="-mx-2 grid grid-cols-4 gap-1 sm:grid-cols-6">
+    <div className="-ms-3 -me-1.5 grid grid-cols-[repeat(4,--spacing(16))] justify-between gap-y-1 sm:-mx-5 sm:grid-cols-[repeat(6,--spacing(20))]">
       {apps.map(app => (
         <AppTile app={app} key={app.id} onLaunch={onLaunch} variant="start-menu" />
       ))}
