@@ -2,6 +2,7 @@ import { toDsPersonalizationState } from '@/os/apps/settings/appearance/to-ds-pe
 import {
   getWallpaperById,
   resolveWallpaperSrc,
+  resolveWallpaperThumbnail,
   WALLPAPER_CATALOG,
   type IconStyle,
 } from '@atom63/os63/theme-assets'
@@ -15,6 +16,7 @@ import {
 import {
   applyAutoColorRamp,
   AUTO_FALLBACK_COLOR,
+  AUTO_PRIMARY_ID,
   clearAutoColorRamp,
   extractDominantColor,
   isAutoPrimary,
@@ -71,6 +73,8 @@ interface PersonalizationActions {
   reset: () => void
   setFontFamily: (fontFamily: FontFamily) => void
   setIconStyle: (iconStyle: IconStyle) => void
+  /** Take the accent colour from the wallpaper, or stop. */
+  setMatchesWallpaper: (matches: boolean) => void
   setOSSystem: (osSystem: OSSystem) => void
   setPrimary: (primary: PrimaryPalette) => void
   setRadiusScale: (scale: RadiusScale) => void
@@ -233,10 +237,12 @@ function resolveAutoPrimary() {
     return
   }
   applyAutoColorRamp(root, lastAutoColor)
+  const gen = ++autoExtractGeneration
   const config = getWallpaperById(state.wallpaper)
   if (!config) return
-  const src = resolveWallpaperSrc(config)
-  const gen = ++autoExtractGeneration
+  // The picture on screen: a wallpaper with a dark version has other colours in it.
+  const colorMode = root.classList.contains('dark') ? 'dark' : 'light'
+  const src = resolveWallpaperThumbnail(config, colorMode)
   // extractDominantColor swallows its own failures and resolves to null.
   void extractDominantColor(src).then(color => {
     if (gen !== autoExtractGeneration) return
@@ -278,6 +284,12 @@ export const usePersonalizationStore = create<PersonalizationStore>()(
           ...defaultState,
 
           setPrimary: primary => change(state => void (state.primary = primary)),
+          setMatchesWallpaper: matches =>
+            change(state => {
+              // Off gives back the colour picked before, while undo still knows it.
+              const picked = state.undoStack.filter(({ primary }) => !isAutoPrimary(primary)).at(-1)
+              state.primary = matches ? AUTO_PRIMARY_ID : (picked ?? defaultSettings).primary
+            }),
           setSurface: surface => change(state => void (state.surface = surface)),
           setSurfaceTint: tint => change(state => void (state.surfaceTint = tint)),
           setFontFamily: fontFamily => change(state => void (state.fontFamily = fontFamily)),
@@ -307,7 +319,11 @@ export const usePersonalizationStore = create<PersonalizationStore>()(
           },
 
           toggleDebugMode: () => set({ debugMode: !get().debugMode }),
-          applyNow: () => updateCSSVariables(get()),
+          applyNow: () => {
+            updateCSSVariables(get())
+            // In the next frame the colour mode's class is on the page.
+            requestAnimationFrame(resolveAutoPrimary)
+          },
         }
       })
     ),
@@ -374,13 +390,15 @@ export const usePersonalizationStore = create<PersonalizationStore>()(
             !shuffle.filter
           if (untouched && state.primary === 'auto') state.primary = defaultSettings.primary
         }
-        // v10: the photos, the shuffle and the filters are gone. Someone on a photo gets the default.
+        // v10: the shuffle and the filters are gone. Someone on a picture that is
+        // gone too, or that the shuffle chose, gets the default.
         if (version < 10) {
           const { wallpaper } = state
+          const shuffle = state.wallpaperShuffle as Record<string, unknown> | undefined
           if (
             typeof wallpaper === 'string' &&
             wallpaper !== 'none' &&
-            !getWallpaperById(wallpaper)
+            (shuffle?.enabled === true || !getWallpaperById(wallpaper))
           ) {
             state.wallpaper = defaultSettings.wallpaper
           }

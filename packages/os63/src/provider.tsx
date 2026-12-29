@@ -20,6 +20,8 @@ interface Os63Theme {
 }
 
 interface WallpaperOption {
+  /** The submenu it is in. Without one it is in the menu itself. */
+  group?: string
   id: string
   name: string
 }

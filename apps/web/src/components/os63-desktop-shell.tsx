@@ -20,6 +20,7 @@ import {
   type IconSystem,
   resolveIconSrc,
   WALLPAPER_CATALOG,
+  WALLPAPER_CATEGORIES,
 } from '@atom63/os63/theme-assets'
 import { useEffect } from 'react'
 
@@ -57,6 +58,15 @@ function RouteLaunchEffect({ request }: { request: AppRouteLaunchRequest }) {
   return null
 }
 
+/** Our own are in the menu itself, and each kind of photo in a submenu. */
+const WALLPAPER_OPTIONS = WALLPAPER_CATEGORIES.flatMap(category =>
+  WALLPAPER_CATALOG.filter(wallpaper => wallpaper.category === category.id).map(({ id, name }) => ({
+    id,
+    name,
+    group: category.id === 'os63' ? undefined : category.name,
+  }))
+)
+
 export function Os63DesktopShell({ routeLaunch }: Os63DesktopShellProps) {
   const { isDark, setTheme } = useTheme()
   const wallpaperId = usePersonalizationStore(state => state.wallpaper)
@@ -93,7 +103,7 @@ export function Os63DesktopShell({ routeLaunch }: Os63DesktopShellProps) {
       wallpaper={<WallpaperLayer />}
       wallpaperTone={wallpaperTone}
       wallpaperConfig={{
-        options: WALLPAPER_CATALOG.map(wp => ({ id: wp.id, name: wp.name })),
+        options: WALLPAPER_OPTIONS,
         current: wallpaperId,
         set: setWallpaper,
       }}

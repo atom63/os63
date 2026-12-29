@@ -224,7 +224,7 @@ describe('personalization OS themes', () => {
     })
   })
 
-  it('moves someone off a removed photo, drops shuffle and filter, and keeps what still exists', () => {
+  it('drops shuffle, with the photo it chose, and filter, and keeps a picture someone picked', () => {
     const migrate = usePersonalizationStore.persist.getOptions().migrate
     const migrated = migrate?.(
       {
@@ -243,7 +243,7 @@ describe('personalization OS themes', () => {
     expect(migrate?.({ wallpaper: 'retro-blue-icons' }, 7)).toMatchObject({
       wallpaper: 'abstract-daybreak',
     })
-    for (const wallpaper of ['none', 'abstract-daybreak']) {
+    for (const wallpaper of ['none', 'abstract-daybreak', 'space-ferla']) {
       expect(migrate?.({ wallpaper }, 9)).toMatchObject({ wallpaper })
     }
   })
