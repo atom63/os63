@@ -45,14 +45,9 @@ describe('ChatMessageComponent slots', () => {
 
     expect(await screen.findByText('Here is the weather.')).toBeInTheDocument()
     expect(screen.getByTestId('slot-widget')).toHaveTextContent('weather')
-    expect(screen.getByTestId('slot-widget').parentElement).toHaveClass(
-      'max-w-full',
-      'overflow-x-auto'
-    )
-    expect(screen.getByTestId('slot-widget').parentElement).toHaveAttribute(
-      'data-slot',
-      'agent-host-slot-frame'
-    )
+    // A wide widget scrolls sideways inside the message, in a ScrollArea (#38).
+    const viewport = screen.getByTestId('slot-widget').closest('[data-slot="scroll-area-viewport"]')
+    expect(viewport?.closest('[data-slot="agent-host-slot-frame"]')).toHaveClass('max-w-full')
     expect(slots).toEqual([
       {
         id: 'widget-weather-0',
