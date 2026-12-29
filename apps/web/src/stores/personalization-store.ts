@@ -93,7 +93,7 @@ type PersonalizationStore = PersonalizationState & PersonalizationActions
 
 const defaultSettings: PersonalizationSettings = {
   pickedAccent: 'blue',
-  primary: 'blue',
+  primary: AUTO_PRIMARY_ID,
   surface: 'gray',
   surfaceTint: 0,
   fontFamily: 'theme',
@@ -143,9 +143,11 @@ const LOOK_KEYS = [
   'typographyScale',
 ] as const satisfies ReadonlyArray<keyof PersonalizationSettings>
 
-/** Whether nobody changed the colours, the type or the corners of a stored look. */
-const hasDefaultLook = (stored: Record<string, unknown>) =>
-  LOOK_KEYS.every(key => (stored[key] ?? defaultSettings[key]) === defaultSettings[key])
+/** Whether nobody changed the colours, the type or the corners of a look stored before v15. */
+const hasDefaultLook = (stored: Record<string, unknown>) => {
+  const defaults = { ...defaultSettings, primary: 'blue' }
+  return LOOK_KEYS.every(key => (stored[key] ?? defaults[key]) === defaults[key])
+}
 
 /** Theme-specific defaults applied when switching UI themes.
  *  Extracted to keep setUITheme's cognitive complexity low. */
@@ -338,7 +340,7 @@ export const usePersonalizationStore = create<PersonalizationStore>()(
     ),
     {
       name: 'personalization-settings',
-      version: 14,
+      version: 15,
       storage: createJSONStorage(() => ({
         getItem: name => globalThis.window.localStorage.getItem(name),
         removeItem: name => globalThis.window.localStorage.removeItem(name),
@@ -397,7 +399,7 @@ export const usePersonalizationStore = create<PersonalizationStore>()(
             shuffle.mode === 'interval' &&
             shuffle.intervalMinutes === 0.5 &&
             !shuffle.filter
-          if (untouched && state.primary === 'auto') state.primary = defaultSettings.primary
+          if (untouched && state.primary === 'auto') state.primary = 'blue'
         }
         // v10: the shuffle and the filters are gone. Someone on a picture that is
         // gone too, or that the shuffle chose, gets the default.
@@ -441,6 +443,15 @@ export const usePersonalizationStore = create<PersonalizationStore>()(
             state.uiTheme = 'windows'
           }
           delete state.macLook
+        }
+        // v15: the accent matches the wallpaper by default. Someone who changed how a system looks, or
+        // picked another theme, keeps the accent they have.
+        if (version < 15) {
+          if (isOsSystemId(state.uiTheme as string | undefined) && hasDefaultLook(state)) {
+            state.primary = defaultSettings.primary
+          } else {
+            state.primary ??= 'blue'
+          }
         }
         return state
       },

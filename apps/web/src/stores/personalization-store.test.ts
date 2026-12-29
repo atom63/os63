@@ -339,7 +339,11 @@ describe('personalization OS themes', () => {
   it('moves an untouched Modern on Windows to the Windows look, and keeps a changed one', () => {
     const migrate = usePersonalizationStore.persist.getOptions().migrate
     const stored = { macLook: 'macos', osSystem: 'windows', uiTheme: 'modern' }
-    expect(migrate?.({ ...stored }, 13)).toEqual({ osSystem: 'windows', uiTheme: 'windows' })
+    expect(migrate?.({ ...stored }, 13)).toEqual({
+      osSystem: 'windows',
+      primary: 'auto',
+      uiTheme: 'windows',
+    })
     expect(migrate?.({ ...stored, primary: 'red' }, 13)).toMatchObject({ uiTheme: 'modern' })
     // The macOS look could be picked on the Windows system.
     expect(migrate?.({ ...stored, primary: 'red', uiTheme: 'macos' }, 13)).toMatchObject({
@@ -349,6 +353,23 @@ describe('personalization OS themes', () => {
     expect(migrate?.({ ...stored, uiTheme: 'retro' }, 13)).toMatchObject({ uiTheme: 'retro' })
     expect(migrate?.({ ...stored, osSystem: 'macos' }, 13)).toMatchObject({ uiTheme: 'modern' })
     expect(migrate?.({ ...stored }, 14)).toMatchObject({ uiTheme: 'modern' })
+  })
+
+  it('matches the accent to the wallpaper by default, and keeps the accent of a changed look', () => {
+    usePersonalizationStore.getState().reset()
+    expect(usePersonalizationStore.getState().primary).toBe('auto')
+
+    const migrate = usePersonalizationStore.persist.getOptions().migrate
+    const stored = { osSystem: 'macos', primary: 'blue', uiTheme: 'macos' }
+    const accent = (state: object, version = 14) =>
+      (migrate?.({ ...stored, ...state }, version) as { primary: string }).primary
+    expect(accent({})).toBe('auto')
+    expect(accent({ wallpaper: 'space-ferla' })).toBe('auto')
+    expect(accent({ uiTheme: 'modern' }, 10)).toBe('auto')
+    expect(accent({ primary: 'green' })).toBe('green')
+    expect(accent({ radiusScale: 'round' })).toBe('blue')
+    expect(accent({ uiTheme: 'retro' })).toBe('blue')
+    expect(accent({}, 15)).toBe('blue')
   })
 
   it('forgets the debug outlines, which Settings can no longer turn off', () => {

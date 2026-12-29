@@ -19,6 +19,7 @@ beforeEach(() => {
 })
 
 it('takes the accent from the wallpaper, and again when the wallpaper changes', async () => {
+  store().setMatchesWallpaper(false)
   store().setMatchesWallpaper(true)
   expect(store().primary).toBe('auto')
   expect(extractDominantColor).toHaveBeenLastCalledWith(
