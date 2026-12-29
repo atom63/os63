@@ -395,7 +395,7 @@ export function Desktop() {
 
           <DockShelf
             isReady={isDesktopReady}
-            keepsShown={openLauncherFlyout === 'start-menu'}
+            keepsShown={openLauncherFlyout !== null}
             key={osSystem}
             risesAtOnce={hasSwitchedSystemRef.current}
           >

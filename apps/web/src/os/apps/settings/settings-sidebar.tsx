@@ -14,9 +14,9 @@ import {
 } from '@atom63/ui-react'
 import { useState } from 'react'
 import {
-  SETTINGS_SECTIONS,
   type SettingsSectionId,
   type SettingsSectionInfo,
+  useSettingsSections,
 } from './settings-sections'
 import { SettingsTile } from './settings-tile'
 
@@ -37,7 +37,7 @@ interface SettingsSidebarProps {
 
 export function SettingsSidebar({ isPage = false, onSelect, section }: SettingsSidebarProps) {
   const [query, setQuery] = useState('')
-  const found = SETTINGS_SECTIONS.filter(info => matches(info, query.trim()))
+  const found = useSettingsSections().filter(info => matches(info, query.trim()))
 
   return (
     <SidebarProvider className="h-full min-h-0!" keyboardShortcut={false}>
@@ -61,7 +61,7 @@ export function SettingsSidebar({ isPage = false, onSelect, section }: SettingsS
           <SidebarGroup>
             <SidebarGroupContent>
               <SidebarMenu>
-                {found.map(({ className, icon, id, label }) => {
+                {found.map(({ className, icon, iconClassName, id, label }) => {
                   const isCurrent = !isPage && id === section
                   return (
                     <SidebarMenuItem key={id}>
@@ -72,7 +72,11 @@ export function SettingsSidebar({ isPage = false, onSelect, section }: SettingsS
                         data-section={id}
                         onClick={() => onSelect(id)}
                       >
-                        <SettingsTile className={className} icon={icon} />
+                        <SettingsTile
+                          className={className}
+                          icon={icon}
+                          iconClassName={iconClassName}
+                        />
                         <span className="flex-1">{label}</span>
                         {isPage && (
                           <span aria-hidden className="text-muted-foreground">

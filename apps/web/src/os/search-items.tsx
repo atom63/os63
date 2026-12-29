@@ -1,10 +1,11 @@
-import { SETTINGS_SECTIONS } from '@/os/apps/settings/settings-sections'
+import { getSettingsSections } from '@/os/apps/settings/settings-sections'
 import { SettingsTile } from '@/os/apps/settings/settings-tile'
 import { openSettings } from '@/os/apps/settings/open-settings'
 import { type FileSystemItem, getFolderByPath } from '@/os/apps/finder/file-system'
 import { openFile } from '@/os/files/file-actions'
 import { FileRowIcon } from '@/os/files/file-icon'
 import { VFS_TRASH_ID } from '@/services/vfs'
+import { usePersonalizationStore } from '@/stores/personalization-store'
 import { Icons } from '@atom63/icons/icons'
 import {
   getNoteSummary,
@@ -15,15 +16,17 @@ import {
 } from '@atom63/os63'
 import { useWindowManager } from '@atom63/os63/windowing/components'
 
-const getSettingsItems = (): SearchItem[] =>
-  SETTINGS_SECTIONS.map(({ className, icon, id, keywords, label }) => ({
-    group: 'System Settings',
-    icon: <SettingsTile className={className} icon={icon} />,
+const getSettingsItems = (): SearchItem[] => {
+  const isWindows = usePersonalizationStore.getState().osSystem === 'windows'
+  return getSettingsSections().map(({ className, icon, iconClassName, id, keywords, label }) => ({
+    group: isWindows ? 'Settings' : 'System Settings',
+    icon: <SettingsTile className={className} icon={icon} iconClassName={iconClassName} />,
     id: `settings-${id}`,
     keywords,
     onOpen: () => openSettings(id),
     title: label,
   }))
+}
 
 /** Every file and folder but those in the Trash. Apps are found as apps, not as files. */
 function getFileItems(): SearchItem[] {

@@ -28,7 +28,8 @@ const ROLES = {
 }
 /** What waits for the design system. An entry that no longer happens fails, so it can't outlive its fix. */
 const WAITING = new Set([
-  // Terminal fills the plates of a phone's toolbar, and they stand closer than their icons need.
+  // These two themes fill the plates of a phone's toolbar, and the plates stand closer than their icons need.
+  'retro on a phone: crowded, toolbar-group 2px to the line under it, 13px inside it',
   'terminal on a phone: crowded, toolbar-group "History" 4px to the line under it, 13px inside it',
   'terminal on a phone: crowded, toolbar-group "Sidebar" 4px to the next button, 13px inside it',
   'terminal on a phone: crowded, toolbar-group "View as" 4px to the line under it, 13px inside it',

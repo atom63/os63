@@ -68,7 +68,7 @@ export function useWindowSurface() {
 interface WindowChromeProps {
   /**
    * Rows of tools under the title bar, across the window. They stand in for the menus a window has there
-   * on Windows; the commands keep their shortcuts.
+   * on Windows; the commands keep their shortcuts. `null` leaves that place empty.
    */
   bars?: ReactNode
   /** Whether the places show. Keep `sidebar` as it is while they are closed, so they slide away whole. */
@@ -103,7 +103,7 @@ export function WindowChrome({
 }: WindowChromeProps) {
   const slots = useContext(WindowChromeContext)
   const setShape = slots?.setShape
-  const hasBars = Boolean(bars)
+  const hasBars = bars !== undefined
   const hasLeading = Boolean(leading)
   const hasSidebar = Boolean(sidebar) && isSidebarOpen
   const hasSidebarTool = Boolean(sidebarTool)

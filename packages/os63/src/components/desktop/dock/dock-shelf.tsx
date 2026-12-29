@@ -4,6 +4,7 @@ import { cn } from '../../../core/cn'
 import { useIsMobile } from '../../../core/hooks/use-mobile'
 import { useOs63 } from '../../../provider'
 import { useDockSettings } from '../../../stores/dock-store'
+import { useTaskbarSettings } from '../../../stores/taskbar-store'
 import { useIsDockMenuOpen } from './dock-menu'
 
 /** Long enough to cross the gap between two icons or slip off the edge and come back. */
@@ -13,7 +14,7 @@ interface DockShelfProps {
   children: ReactNode
   /** False until the desktop has started, which brings the launcher in. */
   isReady: boolean
-  /** A panel that belongs to the Dock is open. */
+  /** A panel that belongs to the launcher is open. */
   keepsShown: boolean
   /** A new shell brings its own launcher, which rises into place. */
   risesAtOnce: boolean
@@ -23,7 +24,9 @@ interface DockShelfProps {
 export function DockShelf({ children, isReady, keepsShown, risesAtOnce }: DockShelfProps) {
   const isMobile = useIsMobile()
   const isDock = useOs63().themeBehavior.launcher.variant === 'dock'
-  const autoHides = useDockSettings(state => state.autoHides) && isDock && !isMobile
+  const dockHides = useDockSettings(state => state.autoHides)
+  const taskbarHides = useTaskbarSettings(state => state.autoHides)
+  const autoHides = (isDock ? dockHides : taskbarHides) && !isMobile
   const isMenuOpen = useIsDockMenuOpen()
   const prefersReducedMotion = useReducedMotion()
   const [isReached, setIsReached] = useState(false)
@@ -84,12 +87,12 @@ export function DockShelf({ children, isReady, keepsShown, risesAtOnce }: DockSh
       >
         {children}
       </motion.div>
-      {/* The edge of the screen, which brings the Dock back. */}
+      {/* The edge of the screen, which brings the launcher back. */}
       {autoHides && (
         <div
           className={cn(
             'pointer-events-auto absolute inset-x-0 bottom-0',
-            // Up to the Dock while it is out, so that there is no gap to fall into on the way.
+            // Up to the launcher while it is out, so that there is no gap to fall into on the way.
             isShown ? 'h-1.5' : 'h-1'
           )}
           data-slot="os-launcher-edge"

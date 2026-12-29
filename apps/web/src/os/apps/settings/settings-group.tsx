@@ -1,6 +1,7 @@
+import { usePersonalizationStore } from '@/stores/personalization-store'
 import { cn } from '@atom63/os63/windowing'
 import { Card, Label } from '@atom63/ui-react'
-import { type ReactNode, useId } from 'react'
+import { Children, type ReactNode, useId } from 'react'
 
 interface SettingsGroupProps {
   children: ReactNode
@@ -9,14 +10,23 @@ interface SettingsGroupProps {
   title?: string
 }
 
-/** Rows that belong together, in one card. */
+/** Rows that belong together: in one card, or on Windows each in its own, close to the next. */
 export function SettingsGroup({ children, note, title }: SettingsGroupProps) {
+  const isWindows = usePersonalizationStore(state => state.osSystem === 'windows')
   return (
     <section className="gap-item @container flex min-w-0 flex-col">
       {title && <h3 className="text-foreground text-sm font-semibold">{title}</h3>}
-      <Card padding="none">
-        <div className="divide-border flex flex-col divide-y">{children}</div>
-      </Card>
+      {isWindows ? (
+        <div className="gap-tight flex flex-col">
+          {Children.map(children, row => (
+            <Card padding="none">{row}</Card>
+          ))}
+        </div>
+      ) : (
+        <Card padding="none">
+          <div className="divide-border flex flex-col divide-y">{children}</div>
+        </Card>
+      )}
       {note && <p className="text-muted-foreground text-xs">{note}</p>}
     </section>
   )
@@ -47,7 +57,7 @@ export function SettingsRow({ children, description, isWide = false, label }: Se
         {isControl ? (
           <Label htmlFor={controlId}>{label}</Label>
         ) : (
-          <span className="text-foreground text-sm">{label}</span>
+          <span className="text-foreground text-sm font-medium">{label}</span>
         )}
         {description && (
           <span className="text-muted-foreground text-xs" id={descriptionId}>
