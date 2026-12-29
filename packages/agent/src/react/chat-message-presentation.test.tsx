@@ -63,7 +63,7 @@ describe('ChatMessageComponent assistant presentation', () => {
     const code = screen.getByText('code sample')
     // Code inside a block takes the block's chrome; only inline code draws a chip.
     expect(code).not.toHaveClass('bg-accent')
-    expect(code.parentElement).toHaveClass('overflow-x-auto')
+    expect(code.closest('[data-slot="scroll-area-viewport"]')).toBeInTheDocument()
   })
 
   it('renders assistant answers as flat prose when asked', async () => {
@@ -90,7 +90,7 @@ describe('ChatMessageComponent assistant presentation', () => {
     expect(code.tagName).toBe('CODE')
     expect(code).not.toHaveClass('bg-accent')
     expect(codeBlock?.tagName).toBe('PRE')
-    expect(codeBlock).toHaveClass('max-w-full', 'overflow-x-auto')
+    expect(codeBlock?.closest('[data-slot="scroll-area-viewport"]')).toBeInTheDocument()
 
     const response = screen.getByText('Answer body').parentElement
     expect(response).toHaveClass(

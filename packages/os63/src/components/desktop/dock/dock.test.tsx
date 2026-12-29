@@ -125,6 +125,16 @@ describe('Dock', () => {
     expect(screen.queryByRole('button', { name: /minimized window/ })).toBeNull()
   })
 
+  it('is as wide as its icons on a phone, not as wide as the screen', () => {
+    act(() => {
+      vi.stubGlobal('innerWidth', 390)
+      for (const listener of screenListeners) listener()
+    })
+    const shelf = document.querySelector('[data-slot=os-launcher]')
+    expect(shelf).toHaveClass('w-fit', 'max-w-full')
+    expect(shelf).not.toHaveClass('w-full')
+  })
+
   it('goes back to the home screen from the icon of the app in front, on a phone only', async () => {
     const front = () => useWindowManager.getState().focusedWindowId
     launch('notes')

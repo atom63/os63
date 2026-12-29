@@ -7,6 +7,7 @@ import {
   ChatMessage,
   ChatTypingIndicator,
   DestinationLink,
+  ScrollArea,
 } from '@atom63/ui-react'
 import { AlertTriangle, Check, Copy } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
@@ -323,15 +324,21 @@ function createMarkdownComponents(
     // Code blocks - in their own bubble
     pre: ({ children }) =>
       isProse ? (
-        <pre className="border-border bg-muted/60 mb-3 max-w-full overflow-x-auto rounded-lg border p-3 font-mono text-sm last:mb-0">
-          <CodeBlockContext.Provider value={true}>{children}</CodeBlockContext.Provider>
-        </pre>
+        <div className="border-border bg-muted/60 mb-3 max-w-full overflow-hidden rounded-lg border last:mb-0">
+          <ScrollArea orientation="horizontal">
+            <pre className="p-3 font-mono text-sm">
+              <CodeBlockContext.Provider value={true}>{children}</CodeBlockContext.Provider>
+            </pre>
+          </ScrollArea>
+        </div>
       ) : (
         <MessageBubble className="w-full max-w-full min-w-0" role={role}>
           {/* Code keeps its lines: it scrolls sideways instead of wrapping mid-token. */}
-          <pre className="max-w-full overflow-x-auto font-mono text-sm [overflow-wrap:normal] whitespace-pre">
-            <CodeBlockContext.Provider value={true}>{children}</CodeBlockContext.Provider>
-          </pre>
+          <ScrollArea className="max-w-full" orientation="horizontal">
+            <pre className="font-mono text-sm [overflow-wrap:normal] whitespace-pre">
+              <CodeBlockContext.Provider value={true}>{children}</CodeBlockContext.Provider>
+            </pre>
+          </ScrollArea>
         </MessageBubble>
       ),
   }
@@ -669,8 +676,8 @@ function SlotRenderer({
   const renderedSlot = renderSlot?.(slot)
   if (renderedSlot !== undefined && renderedSlot !== null) {
     return (
-      <div className="max-w-full overflow-x-auto" data-slot="agent-host-slot-frame">
-        {renderedSlot}
+      <div className="max-w-full" data-slot="agent-host-slot-frame">
+        <ScrollArea orientation="horizontal">{renderedSlot}</ScrollArea>
       </div>
     )
   }

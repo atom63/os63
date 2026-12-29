@@ -54,13 +54,12 @@ const fail = (invariant, detail) => failures.push(`${invariant}\n    ${detail}`)
 }
 
 // #38: a box that scrolls with the browser's own scrollbar shows a grey track with arrows on Windows. The design system's
-// ScrollArea draws only a thumb. A box may scroll by itself where it hides its scrollbar. The agent's chat is put away.
+// ScrollArea draws only a thumb. A box may scroll by itself where it hides its scrollbar.
 {
   const invariant = 'What scrolls uses ScrollArea, not the scrollbar of the browser (#38)'
   const nativeScroll = /(?<![\w-])overflow-(?:[xy]-)?(?:auto|scroll)(?![\w-])/
   for (const file of tracked) {
-    if (!/^(?:apps\/web|packages)\/.*\.tsx?$/.test(file) || file.startsWith('packages/agent/'))
-      continue
+    if (!/^(?:apps\/web|packages)\/.*\.tsx?$/.test(file)) continue
     if (/\.(?:test|stories)\./.test(file) || !existsSync(path.join(root, file))) continue
     for (const [index, line] of read(file).split('\n').entries()) {
       if (nativeScroll.test(line) && !line.includes('[scrollbar-width:none]')) {

@@ -7,6 +7,7 @@ import {
   weatherFixtureData,
   widgetFixtureHandlers,
 } from '@os63/widgets'
+import { ScrollArea } from '@atom63/ui-react'
 import {
   type WidgetSize,
   WIDGET_CANONICAL_CELL_PX,
@@ -118,7 +119,7 @@ function AuditCell({
           {state} / {size}
         </span>
       </div>
-      <div className="bg-muted/25 min-w-0 overflow-auto rounded-md p-3">
+      <div className="bg-muted/25 min-w-0 overflow-hidden rounded-md p-3">
         <div className={frameClassNames[size]} style={widgetUnitStyle(OS63_WIDGET_UNIT_PX)}>
           {children}
         </div>
@@ -161,15 +162,19 @@ function CompatibilityFrame({
           {frameStyle.width} × {frameStyle.height}
         </p>
       </header>
-      <div className="bg-muted/25 min-w-0 overflow-auto rounded-lg p-3">
-        <div style={frameStyle}>
-          <div
-            data-widget-presentation-canvas=""
-            style={widgetPresentationStyle(environment.unitPx)}
-          >
-            {children}
+      <div className="bg-muted/25 min-w-0 overflow-hidden rounded-lg">
+        <ScrollArea orientation="both">
+          <div className="w-fit p-3">
+            <div style={frameStyle}>
+              <div
+                data-widget-presentation-canvas=""
+                style={widgetPresentationStyle(environment.unitPx)}
+              >
+                {children}
+              </div>
+            </div>
           </div>
-        </div>
+        </ScrollArea>
       </div>
     </article>
   )

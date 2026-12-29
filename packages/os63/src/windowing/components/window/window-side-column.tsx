@@ -51,8 +51,7 @@ export function WindowSideColumn({
     <MotionSidebar
       // Its width stays, so the names never wrap on the way; the window clips what is outside it.
       animate={{ marginInlineStart: 0 }}
-      // On a phone its last rows end above the Dock.
-      className="relative w-(--window-side-column-width)! in-data-window-phone:pb-(--os63-window-end)"
+      className="relative w-(--window-side-column-width)!"
       exit={{ marginInlineStart: -width }}
       initial={isAnimated ? { marginInlineStart: -width } : false}
       // eslint-disable-next-line atom63/no-inline-style -- the person drags the width at runtime.
