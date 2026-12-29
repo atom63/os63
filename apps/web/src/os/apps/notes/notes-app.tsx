@@ -7,12 +7,12 @@ import { cn } from '@atom63/os63/windowing'
 import {
   ToolbarSidebarButton,
   useWindowMenu,
+  WindowAlertDialog,
   WindowChrome,
   WindowSidebar,
 } from '@atom63/os63/windowing/components'
 import { SIDEBAR_OVERLAY_BREAKPOINT } from '@atom63/os63/windowing/constants'
 import {
-  AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
@@ -381,7 +381,7 @@ export function NotesApp({ windowId }: NotesAppProps) {
         )}
       </NarrowPage>
 
-      <AlertDialog
+      <WindowAlertDialog
         onOpenChange={isOpen => {
           if (!isOpen) setEraseId(null)
         }}
@@ -398,12 +398,13 @@ export function NotesApp({ windowId }: NotesAppProps) {
               onClick={() => {
                 if (eraseId) leaveNote(eraseId, erase)
               }}
+              variant="destructive"
             >
               Delete
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
-      </AlertDialog>
+      </WindowAlertDialog>
     </div>
   )
 }

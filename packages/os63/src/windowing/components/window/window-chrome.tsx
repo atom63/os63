@@ -29,7 +29,10 @@ interface WindowChromeSlots {
   setShape: (shape: WindowChromeShape | null) => void
   sidebar: Slot
   sidebarTool: Slot
+  /** The window itself, for a dialog that belongs to it. Null on a phone, where the window is the screen. */
+  surface: Slot
   tools: Slot
+  windowId: string
 }
 
 const WindowChromeContext = createContext<WindowChromeSlots | null>(null)
@@ -37,7 +40,7 @@ const WindowChromeContext = createContext<WindowChromeSlots | null>(null)
 export const WindowChromeProvider = WindowChromeContext.Provider
 
 /** The frame's half: which parts to draw, and where the app's own land. */
-export function useWindowChromeSlots() {
+export function useWindowChromeSlots(windowId: string, isPhone: boolean) {
   const [shape, storeShape] = useState<WindowChromeShape | null>(null)
   const setShape = useCallback<WindowChromeSlots['setShape']>(next => {
     storeShape(previous => next && { ...next, isChange: previous !== null })
@@ -47,11 +50,19 @@ export function useWindowChromeSlots() {
   const [tools, setTools] = useState<Slot>(null)
   const [sidebar, setSidebar] = useState<Slot>(null)
   const [sidebarTool, setSidebarTool] = useState<Slot>(null)
+  const [windowElement, setSurface] = useState<Slot>(null)
+  const surface = isPhone ? null : windowElement
   const slots = useMemo(
-    () => ({ bars, leading, setShape, sidebar, sidebarTool, tools }),
-    [bars, leading, setShape, sidebar, sidebarTool, tools]
+    () => ({ bars, leading, setShape, sidebar, sidebarTool, surface, tools, windowId }),
+    [bars, leading, setShape, sidebar, sidebarTool, surface, tools, windowId]
   )
-  return { setBars, setLeading, setSidebar, setSidebarTool, setTools, shape, slots }
+  return { setBars, setLeading, setSidebar, setSidebarTool, setSurface, setTools, shape, slots }
+}
+
+/** The window this is rendered in: its element, and its id. Both are null outside a window. */
+export function useWindowSurface() {
+  const slots = useContext(WindowChromeContext)
+  return { surface: slots?.surface ?? null, windowId: slots?.windowId ?? null }
 }
 
 interface WindowChromeProps {

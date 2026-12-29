@@ -4,6 +4,7 @@ import {
   canMoveVfsItems,
   getVfsItemById,
 } from '@/services/vfs'
+import { useWindowSurface } from '@atom63/os63/windowing/components'
 import { type DragEvent, useState } from 'react'
 import { copyFiles, isSystemFile, moveFiles } from './file-actions'
 
@@ -37,17 +38,22 @@ export function getFileDropEffect(event: DragEvent, folderId: string): 'copy' | 
   return canMoveVfsItems(draggedIds, folderId) ? 'move' : null
 }
 
-export function dropFiles(event: DragEvent, folderId: string): void {
+export function dropFiles(
+  event: DragEvent,
+  folderId: string,
+  windowId: string | null = null
+): void {
   const effect = getFileDropEffect(event, folderId)
   const ids = draggedIds
   endFileDrag()
   if (effect === 'copy') copyFiles(ids, folderId)
-  if (effect === 'move') moveFiles(ids, folderId)
+  if (effect === 'move') moveFiles(ids, folderId, windowId)
 }
 
 /** Lets files be dropped on an element that stands for a folder. Null for one that takes none. */
 export function useFileDrop(folderId: string | null) {
   const [isDropTarget, setIsDropTarget] = useState(false)
+  const { windowId } = useWindowSurface()
   return {
     dropProps: {
       onDragLeave: (event: DragEvent) => {
@@ -69,7 +75,7 @@ export function useFileDrop(folderId: string | null) {
         setIsDropTarget(false)
         if (event.defaultPrevented || !folderId || !getFileDropEffect(event, folderId)) return
         event.preventDefault()
-        dropFiles(event, folderId)
+        dropFiles(event, folderId, windowId)
       },
     },
     isDropTarget,

@@ -104,7 +104,11 @@ describe('file commands', () => {
       getFileContextMenu(commands).flatMap(item => (item === 'separator' ? [] : [item.label]))
     ).toEqual(['Put Back', 'Delete Immediately…', 'Empty Trash…'])
     run(commands.deleteForever)
-    expect(useFileActions.getState().question).toEqual({ ids: [id], kind: 'delete' })
+    expect(useFileActions.getState().question).toEqual({
+      ids: [id],
+      kind: 'delete',
+      windowId: null,
+    })
     expect(names('trash')).toEqual(['Plans'])
     run(commands.trash)
     expect(names('documents')).toEqual(['Plans'])
@@ -172,6 +176,7 @@ describe('dragging files', () => {
       ids: [id],
       kind: 'conflict',
       names: ['Plans'],
+      windowId: null,
     })
     expect(names('documents')).toEqual(['Plans'])
   })

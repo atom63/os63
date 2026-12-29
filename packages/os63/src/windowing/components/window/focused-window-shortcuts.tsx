@@ -1,5 +1,6 @@
 import { useAppShortcuts } from '@atom63/ui-react/desktop'
 import { useEffect, useRef } from 'react'
+import { useWindowAlerts } from './stores/window-alert-store'
 import { useWindowManager } from './stores/window-manager'
 import type { WindowMenus } from '../../../core/types'
 import { useFocusedWindowId, useFocusedWindowMenus } from './stores/window-manager-selectors'
@@ -23,7 +24,10 @@ export function FocusedWindowShortcuts({
   enabled?: boolean
 }) {
   const windowMenus = useFocusedWindowMenus()
-  const menus = useFocusedWindowId() === null ? desktopMenus : windowMenus
+  const focusedId = useFocusedWindowId()
+  const menus = focusedId === null ? desktopMenus : windowMenus
+  // Undo or Delete must not change files behind the question about them.
+  const isHeld = useWindowAlerts(state => focusedId !== null && state.windowIds.includes(focusedId))
   const isOverviewOpen = useWindowManager(state => state.isOverviewOpen)
   const wasTaken = useRef(false)
 
@@ -35,7 +39,7 @@ export function FocusedWindowShortcuts({
     return () => window.removeEventListener('keydown', note)
   }, [])
 
-  useAppShortcuts(menus, { enabled: enabled && !isOverviewOpen })
+  useAppShortcuts(menus, { enabled: enabled && !isOverviewOpen && !isHeld })
 
   useEffect(() => {
     const stop = (event: KeyboardEvent) => {

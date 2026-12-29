@@ -31,7 +31,7 @@ const PlaceName = () => <p>In {useContext(Place)}</p>
 
 function Frame({ children, onDragStart }: { children?: React.ReactNode; onDragStart: () => void }) {
   const { setBars, setLeading, setSidebar, setSidebarTool, setTools, shape, slots } =
-    useWindowChromeSlots()
+    useWindowChromeSlots('w1', false)
   return (
     <Window active>
       <WindowTitleBar

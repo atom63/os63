@@ -30,7 +30,8 @@ export { WindowBanner } from './window-banner'
 
 // Core
 export { FocusedWindowShortcuts } from './focused-window-shortcuts'
-export { WindowChrome } from './window-chrome'
+export { WindowAlertDialog } from './window-alert-dialog'
+export { useWindowSurface, WindowChrome } from './window-chrome'
 export { WindowContent } from './window-content'
 export {
   WindowDialog,

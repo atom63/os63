@@ -1,5 +1,7 @@
 import { useEffect } from 'react'
 import { useShellSession } from '../../../../stores/shell-session-store'
+import { useWindowAlerts } from '../stores/window-alert-store'
+import { useWindowSurface } from '../window-chrome'
 import { useWindowPerformance } from '../window-performance-context'
 import { isTextInput } from './use-window-keyboard'
 
@@ -15,7 +17,8 @@ function isInMenu(target: EventTarget | null): boolean {
 }
 
 /**
- * Whether the keyboard belongs to the window: it is in front, and the screen is not locked.
+ * Whether the keyboard belongs to the window: it is in front, the screen is not locked, and the window
+ * does not wait for the answer to a question.
  *
  * Another window can come to the front while an element of this one still has the DOM focus, so an
  * element that answers keys of its own checks this first.
@@ -24,7 +27,9 @@ export function useWindowHasKeyboard(): boolean {
   const { isFocused } = useWindowPerformance()
   // The key that opens the lock screen is not for the window behind it.
   const isLocked = useShellSession(state => state.phase === 'locked')
-  return isFocused && !isLocked
+  const { windowId } = useWindowSurface()
+  const isHeld = useWindowAlerts(state => windowId !== null && state.windowIds.includes(windowId))
+  return isFocused && !isLocked && !isHeld
 }
 
 /**

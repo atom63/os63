@@ -18,6 +18,7 @@ import {
   renameFile,
   useFileActions,
 } from '@/os/files/file-actions'
+import { FileDialogs } from '@/os/files/file-dialogs'
 import { type FileWords, useFileWords } from '@/os/files/file-words'
 import { startFileDrag, useFileDrop } from '@/os/files/file-drag'
 import { useVfs } from '@/services/use-vfs'
@@ -383,6 +384,7 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
     onRename: setRenamingId,
     onSelect: ids => setSelectedIds(new Set(ids)),
     snapshot: files,
+    windowId,
   })
 
   const handleSort = (key: SortKey) => setSort(getNextSort(sort, key))
@@ -804,6 +806,7 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
           selectedCount={selectedItems.length}
         />
       </div>
+      <FileDialogs />
       <QuickLook
         getFinalFocus={() =>
           containerRef.current?.querySelector<HTMLElement>(

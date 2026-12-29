@@ -28,11 +28,12 @@ import { toast } from 'sonner'
 import { create } from 'zustand'
 import { getFileWords } from './file-words'
 
-/** A question that has to be answered before files change. */
-export type FileQuestion =
+/** A question that has to be answered before files change, in the window it came from, or on the desktop. */
+export type FileQuestion = { windowId: string | null } & (
   | { folderId: string; ids: readonly string[]; kind: 'conflict'; names: readonly string[] }
   | { ids: readonly string[]; kind: 'delete' }
   | { kind: 'empty-trash' }
+)
 
 interface FileActionsState {
   /** What Copy took, for the next Paste. */
@@ -85,9 +86,13 @@ export function renameFile(id: string, name: string): void {
 }
 
 /** Moves files, after asking when the folder already has files with their names. */
-export function moveFiles(ids: readonly string[], folderId: string): void {
+export function moveFiles(
+  ids: readonly string[],
+  folderId: string,
+  windowId: string | null = null
+): void {
   const names = getVfsMoveConflicts(ids, folderId)
-  if (names.length > 0) ask({ folderId, ids, kind: 'conflict', names })
+  if (names.length > 0) ask({ folderId, ids, kind: 'conflict', names, windowId })
   else attempt(() => moveVfsItems(ids, folderId), [])
 }
 
@@ -146,6 +151,8 @@ export interface FileCommandContext {
   /** Files that a command just made. */
   onSelect: (ids: readonly string[]) => void
   snapshot: VfsSnapshot
+  /** The window the commands are in. None on the desktop. */
+  windowId?: string | null
 }
 
 /** Every command on files, for the menu bar, its shortcuts and the context menus alike. */
@@ -157,6 +164,7 @@ export function getFileCommands({
   onRename,
   onSelect,
   snapshot,
+  windowId = null,
 }: FileCommandContext) {
   const words = getFileWords()
   const ids = items.map(item => item.id)
@@ -221,13 +229,13 @@ export function getFileCommands({
     disabled: !isInTrash,
     id: 'delete-forever',
     label: words.deleteForever,
-    run: () => ask({ ids, kind: 'delete' }),
+    run: () => ask({ ids, kind: 'delete', windowId }),
   }
   const emptyTheTrash: AppCommand = {
     disabled: !getVfsItemById(VFS_TRASH_ID)?.children?.length,
     id: 'empty-trash',
     label: `${words.emptyTrash}…`,
-    run: () => ask({ kind: 'empty-trash' }),
+    run: () => ask({ kind: 'empty-trash', windowId }),
   }
   // A step keeps the name it was saved with.
   const name = (label: string) => label.replace(/ to Trash$/, ` to ${words.trash}`)
@@ -267,7 +275,7 @@ export function getFileCommands({
     keys: 'Alt+Mod+V',
     label: copied.length > 1 ? words.moveManyHere : words.moveHere,
     run: () => {
-      if (folderId) moveFiles(copiedIds, folderId)
+      if (folderId) moveFiles(copiedIds, folderId, windowId)
     },
   }
 

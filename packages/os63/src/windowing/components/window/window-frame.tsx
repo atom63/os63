@@ -185,8 +185,8 @@ const WindowFrameComponent = ({
     phoneStand === 'home' || phoneStand === 'front'
       ? getDockFlight({ ...win, launchOrigin: getAppLaunchOrigin(win.appId, ['dock']) })
       : null
-  const { setBars, setLeading, setSidebar, setSidebarTool, setTools, shape, slots } =
-    useWindowChromeSlots()
+  const { setBars, setLeading, setSidebar, setSidebarTool, setSurface, setTools, shape, slots } =
+    useWindowChromeSlots(win.id, isPhone)
   // A phone has no traffic lights. What was opened from somewhere else, such as a file, leads back there.
   const hasPhoneClose = isPhone && (isHelper || Object.keys(win.metadata.appProps ?? {}).length > 0)
   const leading = useMemo(
@@ -412,6 +412,7 @@ const WindowFrameComponent = ({
             // The overview shows the window as it is, for looking at only.
             inert={isInOverview || isSetAside || isBehind}
             maximized={isMaximized && !isInOverview}
+            ref={setSurface}
           >
             <WindowTitleBar
               isClosable={win.isClosable}
