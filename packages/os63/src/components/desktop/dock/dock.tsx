@@ -128,7 +128,7 @@ function MacDock({ openLauncherFlyout, toggleLauncherFlyout }: MacDockProps) {
         <div
           className={cn(
             'border-foreground/10 bg-popover/35 shadow-elevation-2 pointer-events-auto flex min-h-0 rounded-3xl border p-1.5 [backdrop-filter:var(--a63-glass-backdrop)]',
-            isMobile && cn('box-border w-full', LAUNCHER_SCROLL_CLASSES, 'max-w-md')
+            isMobile && cn('box-border w-fit', LAUNCHER_SCROLL_CLASSES)
           )}
           data-launcher-icon-presentation={behavior.iconPresentation}
           data-launcher-variant={behavior.variant}
