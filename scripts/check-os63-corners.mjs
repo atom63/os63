@@ -238,6 +238,8 @@ async function check({ system, theme }, size) {
       for (const line of await page.evaluate(measureMargins)) found.add(`${theme}: ${line}`)
     const front = await page.evaluate(markFront)
     const misses = await page.evaluate(measureOptical, {
+      // The names under the tiles are centred by their column, which @atom63/cli reads from the next beta on.
+      ignore: '[data-slot="os-quick-settings"] button + span',
       margin: size === 'phone' && front === 'window' ? 16 : undefined,
       scope: front && '[data-optical-front]',
     })
