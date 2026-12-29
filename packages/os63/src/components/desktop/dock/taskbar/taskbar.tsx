@@ -15,6 +15,7 @@ import {
 import { AppsTrigger, DockItem, TaskViewTrigger } from '../items'
 import { LauncherProvider } from '../launcher-context'
 import { TaskbarLayout } from './layout'
+import { CalendarPanel } from './panels/calendar-panel'
 import { QuickSettingsPanel } from './panels/quick-settings-panel'
 import { TaskbarWidgetsPanel } from './panels/widgets-panel'
 import { TaskbarSearch } from './search'
@@ -114,7 +115,9 @@ export function Taskbar({
   )
   const systemArea = behavior.showSystemTray && (
     <TaskbarSystemArea
+      isCalendarOpen={openLauncherFlyout === 'calendar'}
       isQuickSettingsOpen={openLauncherFlyout === 'quick-settings'}
+      onToggleCalendar={() => toggleLauncherFlyout?.('calendar')}
       onToggleQuickSettings={() => toggleLauncherFlyout?.('quick-settings')}
     />
   )
@@ -172,6 +175,10 @@ export function Taskbar({
         <QuickSettingsPanel
           onClose={() => closeLauncherFlyout?.()}
           open={openLauncherFlyout === 'quick-settings'}
+        />
+        <CalendarPanel
+          onClose={() => closeLauncherFlyout?.()}
+          open={openLauncherFlyout === 'calendar'}
         />
       </div>
     </LauncherProvider>

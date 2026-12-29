@@ -243,7 +243,7 @@ async function check({ system, theme }, size) {
   await look()
   await dismiss()
   await page
-    .getByRole('button', { name: /^(Control Center|Open quick settings)$/ })
+    .getByRole('button', { name: /^(Control Center|Quick settings)/ })
     .first()
     .click()
   await look()
