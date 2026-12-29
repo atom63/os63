@@ -183,52 +183,67 @@ describe('Settings', () => {
     expect(getText()).not.toContain('Magnification')
   })
 
+  /** The pop-up button of a row, by the name of the row. */
+  const getSelect = (name: string) => {
+    const label = [...document.querySelectorAll('label')].find(
+      ({ textContent }) => textContent === name
+    )
+    return find(`[id="${label?.htmlFor}"]`)
+  }
+
+  const getOptions = async (name: string) => {
+    const select = getSelect(name)
+    await press(select)
+    const list = find(`[id="${select.getAttribute('aria-controls')}"]`)
+    return [...list.querySelectorAll<HTMLElement>('[role="option"]')]
+  }
+
+  const pick = async (name: string, value: string) => {
+    const options = await getOptions(name)
+    await press(options.find(({ textContent }) => textContent === value))
+  }
+
   it('switches the desktop to Windows and back from the Atom63 page', async () => {
-    usePersonalizationStore.getState().reset()
     useRequestedSection.setState({ section: 'atom63' })
     await open(800)
-    const pick = async (name: string) => {
-      const option = [...document.querySelectorAll<HTMLElement>('[role="radio"], button')].find(
-        element => element.textContent.trim() === name
-      )
-      act(() => option?.click())
-      await settle()
-    }
-    await pick('Windows')
+    await pick('System', 'Windows')
     expect(usePersonalizationStore.getState()).toMatchObject({
       osSystem: 'windows',
       uiTheme: 'windows',
     })
-    await pick('macOS')
+    await pick('System', 'macOS')
     expect(usePersonalizationStore.getState()).toMatchObject({
       osSystem: 'macos',
       uiTheme: 'macos',
     })
   })
 
-  it("offers the current system's own look, and never the other one's", async () => {
+  it('offers the same themes on either system, and keeps the one picked when the system changes', async () => {
     useRequestedSection.setState({ section: 'atom63' })
     await open(800)
-    const getTrigger = () => find('[data-slot="select-trigger"]')
-    const getThemes = async () => {
-      await press(getTrigger())
-      const names = [...document.querySelectorAll('[role="option"]')].map(
-        option => option.textContent
-      )
-      act(() => {
-        document.activeElement?.dispatchEvent(
-          new KeyboardEvent('keydown', { bubbles: true, key: 'Escape' })
-        )
-      })
-      await settle()
-      return names
-    }
-    expect(getTrigger().textContent).toContain('macOS')
-    expect(await getThemes()).toEqual(['macOS', 'Modern', 'Aqua', 'Retro', 'Terminal'])
-    act(() => usePersonalizationStore.getState().setOSSystem('windows'))
-    await settle()
-    expect(getTrigger().textContent).toContain('Windows')
-    expect(await getThemes()).toEqual(['Windows', 'Modern', 'Aqua', 'Retro', 'Terminal'])
+    const themes = ['Match system', 'Modern', 'Aqua', 'Retro', 'Terminal']
+    const getNames = async () => (await getOptions('Theme')).map(({ textContent }) => textContent)
+    expect(getSelect('Theme').textContent).toBe('Match system')
+    expect(await getNames()).toEqual(themes)
+    await press(getSelect('Theme'))
+    await pick('Theme', 'Terminal')
+    await pick('System', 'Windows')
+    expect(usePersonalizationStore.getState()).toMatchObject({
+      osSystem: 'windows',
+      uiTheme: 'terminal',
+    })
+    await pick('Theme', 'Match system')
+    expect(usePersonalizationStore.getState().uiTheme).toBe('windows')
+    expect(await getNames()).toEqual(themes)
+  })
+
+  it('says what the ends of a slider mean', async () => {
+    useRequestedSection.setState({ section: 'atom63' })
+    await open(800)
+    const getValue = () => find('input[type="range"]').getAttribute('aria-valuetext')
+    expect(getValue()).toBe('Off')
+    act(() => usePersonalizationStore.getState().setSurfaceTint(40))
+    expect(getValue()).toBe('40%')
   })
 
   it('brings back what a reset took', async () => {

@@ -4,7 +4,8 @@ import {
   DOCK_SIZE_RANGE,
   useDockSettings,
 } from '@atom63/os63'
-import { Slider, Switch } from '@atom63/ui-react'
+import { Switch } from '@atom63/ui-react'
+import { SliderRow } from './settings-controls'
 import { SettingsGroup, SettingsRow } from './settings-group'
 
 const SWITCHES = [
@@ -21,40 +22,6 @@ const SWITCHES = [
   { key: 'showsIndicators', label: 'Show indicators for open applications' },
 ] as const
 
-const toNumber = (value: number | readonly number[]) =>
-  typeof value === 'number' ? value : (value[0] ?? 0)
-
-interface DockSliderProps {
-  ends: [string, string]
-  label: string
-  onChange: (value: number) => void
-  range: { max: number; min: number }
-  value: number
-}
-
-function DockSlider({ ends, label, onChange, range, value }: DockSliderProps) {
-  const [start, end] = ends
-  return (
-    <SettingsRow label={label}>
-      <div className="flex w-56 max-w-full flex-col">
-        <Slider
-          aria-label={label}
-          aria-valuetext={value === range.min ? start : `${value} px`}
-          max={range.max}
-          min={range.min}
-          onValueChange={next => onChange(toNumber(next))}
-          step={4}
-          value={value}
-        />
-        <div aria-hidden className="flex justify-between text-xs">
-          <span>{start}</span>
-          <span>{end}</span>
-        </div>
-      </div>
-    </SettingsRow>
-  )
-}
-
 /** How the Dock looks and what it does, on the page a Mac has for it. */
 export function DockSection() {
   const settings = useDockSettings()
@@ -62,18 +29,22 @@ export function DockSection() {
   return (
     <>
       <SettingsGroup title="Dock">
-        <DockSlider
+        <SliderRow
           ends={['Small', 'Large']}
           label="Size"
           onChange={size => changeDockSettings({ size })}
           range={DOCK_SIZE_RANGE}
+          step={4}
+          unit=" px"
           value={settings.size}
         />
-        <DockSlider
+        <SliderRow
           ends={['Off', 'Large']}
           label="Magnification"
           onChange={magnification => changeDockSettings({ magnification })}
           range={DOCK_MAGNIFICATION_RANGE}
+          step={4}
+          unit=" px"
           value={settings.magnification}
         />
       </SettingsGroup>

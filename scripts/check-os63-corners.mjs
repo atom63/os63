@@ -10,6 +10,7 @@ const LOOKS = [
   { system: 'windows', theme: 'modern' },
   { system: 'macos', theme: 'aqua' },
   { system: 'macos', theme: 'terminal' },
+  { system: 'windows', theme: 'terminal' },
   { system: 'windows', theme: 'retro' },
 ]
 const SIZES = {
@@ -178,6 +179,12 @@ async function check({ system, theme }, size) {
     await tile(name).click()
     await page.locator('[data-window-frame]').filter({ visible: true }).first().waitFor()
     await look()
+    // Settings opens on the pictures you choose from; its lists are on a page of their own.
+    if (name === 'Settings') {
+      await page.locator('[data-section]').filter({ hasText: 'Atom63' }).first().click()
+      await page.getByRole('combobox', { name: 'Theme' }).waitFor()
+      await look()
+    }
     // Quick Look belongs to the Mac.
     if (name === 'Finder' && size === 'desktop' && system === 'macos') {
       await page.locator('[data-window-frame] [role=option]').first().click()
@@ -232,5 +239,5 @@ if (problems.length > 0) {
   console.error(`Corners that drift:\n${problems.map(line => `- ${line}`).join('\n')}`)
   process.exitCode = 1
 } else {
-  console.log(`Corners agree in ${LOOKS.length} themes, on a desktop and a phone.`)
+  console.log(`Corners agree in ${LOOKS.length} looks, on a desktop and a phone.`)
 }

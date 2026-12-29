@@ -18,9 +18,10 @@ tint remain personalization settings owned by the host app.
 5. `apps/web/src/styles/index.css` exposes Tailwind v4 variants for small CSS
    differences.
 
-Each system opens on a look of its own (`macos` or `windows`), and the store keeps the everyday look someone chose
-for each (`macLook`, `windowsLook`). The other themes stay with either system. Settings offers a system its own look and
-the shared themes, never the other system's look.
+System and theme are two independent axes. The system says how the desktop works (Dock or taskbar, window
+buttons, menus, shortcuts); the theme says what it is drawn in, and every theme goes with either system.
+`macos` and `windows` are the systems' own looks: Settings offers them as one choice, Match system, and the
+store changes the one for the other with the system. Any other theme stays when the system changes.
 
 ## Document Attributes
 
