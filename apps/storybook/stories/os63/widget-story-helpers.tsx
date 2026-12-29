@@ -1,4 +1,4 @@
-import { Button } from '@atom63/ui-react'
+import { Button, ScrollArea } from '@atom63/ui-react'
 import {
   type WidgetSize,
   WIDGET_CANONICAL_CELL_PX,
@@ -167,7 +167,7 @@ function WidgetEnvironmentSizes({
                   {frameStyle.width} × {frameStyle.height}
                 </span>
               </div>
-              <div className="max-w-full overflow-auto rounded-lg">
+              <ScrollArea className="max-w-full" orientation="both">
                 <div className={hostedClassName} style={frameStyle}>
                   <div
                     data-widget-presentation-canvas=""
@@ -176,7 +176,7 @@ function WidgetEnvironmentSizes({
                     {renderHosted(size)}
                   </div>
                 </div>
-              </div>
+              </ScrollArea>
             </div>
           )
         })}

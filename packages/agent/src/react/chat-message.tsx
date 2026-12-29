@@ -324,14 +324,13 @@ function createMarkdownComponents(
     // Code blocks - in their own bubble
     pre: ({ children }) =>
       isProse ? (
-        <ScrollArea
-          className="border-border bg-muted/60 mb-3 max-w-full rounded-lg border last:mb-0"
-          orientation="horizontal"
-        >
-          <pre className="p-3 font-mono text-sm">
-            <CodeBlockContext.Provider value={true}>{children}</CodeBlockContext.Provider>
-          </pre>
-        </ScrollArea>
+        <div className="border-border bg-muted/60 mb-3 max-w-full overflow-hidden rounded-lg border last:mb-0">
+          <ScrollArea orientation="horizontal">
+            <pre className="p-3 font-mono text-sm">
+              <CodeBlockContext.Provider value={true}>{children}</CodeBlockContext.Provider>
+            </pre>
+          </ScrollArea>
+        </div>
       ) : (
         <MessageBubble className="w-full max-w-full min-w-0" role={role}>
           {/* Code keeps its lines: it scrolls sideways instead of wrapping mid-token. */}
