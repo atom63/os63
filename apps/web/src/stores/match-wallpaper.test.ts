@@ -48,10 +48,24 @@ it('reads the dark version of the wallpaper in dark mode', async () => {
   )
 })
 
-it('gives back the accent picked before', () => {
+it('gives back the accent picked before, however long ago', async () => {
   store().setPrimary('green')
   store().setMatchesWallpaper(true)
-  store().setWallpaper('nature-saha')
+  // More changes than undo keeps, then a reload.
+  for (let i = 0; i < 12; i++) store().setWallpaper(i % 2 ? 'nature-saha' : 'nature-himi')
+  usePersonalizationStore.setState({ undoStack: [] })
+  await usePersonalizationStore.persist.rehydrate()
   store().setMatchesWallpaper(false)
   expect(store().primary).toBe('green')
+})
+
+it('takes no colour from a picture that is gone', async () => {
+  store().setWallpaper('none')
+  store().setMatchesWallpaper(true)
+  const plain = accent()
+  extractDominantColor.mockResolvedValueOnce({ hue: 125, saturation: 0.6 })
+  store().setWallpaper('floral-leko')
+  await vi.waitFor(() => expect(accent()).not.toBe(plain))
+  store().setWallpaper('none')
+  expect(accent()).toBe(plain)
 })

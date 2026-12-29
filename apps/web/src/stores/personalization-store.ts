@@ -42,6 +42,8 @@ interface PersonalizationSettings {
   /** Which set of drawings the apps have */
   iconStyle: IconStyle
   osSystem: OSSystem
+  /** The accent to go back to when it stops matching the wallpaper */
+  pickedAccent: PrimaryPalette
   primary: PrimaryPalette
   radiusScale: RadiusScale
   surface: SurfacePalette
@@ -90,6 +92,7 @@ interface PersonalizationActions {
 type PersonalizationStore = PersonalizationState & PersonalizationActions
 
 const defaultSettings: PersonalizationSettings = {
+  pickedAccent: 'blue',
   primary: 'blue',
   surface: 'gray',
   surfaceTint: 0,
@@ -120,6 +123,11 @@ function pickSettings(state: PersonalizationState): PersonalizationSettings {
   return Object.fromEntries(
     keys.map(key => [key, state[key]])
   ) as unknown as PersonalizationSettings
+}
+
+function setAccent(state: PersonalizationState, primary: PrimaryPalette) {
+  if (isAutoPrimary(primary) && !isAutoPrimary(state.primary)) state.pickedAccent = state.primary
+  state.primary = primary
 }
 
 /** The everyday looks. They bring no font, radius or tint of their own, so a person's choices stay between them. */
@@ -236,9 +244,14 @@ function resolveAutoPrimary() {
     clearAutoColorRamp(root)
     return
   }
-  applyAutoColorRamp(root, lastAutoColor)
   const gen = ++autoExtractGeneration
   const config = getWallpaperById(state.wallpaper)
+  // Without a picture there is no colour to take, and the last one is of a picture that is gone.
+  if (!config) {
+    lastAutoColor = AUTO_FALLBACK_COLOR
+    persistAutoColor(lastAutoColor)
+  }
+  applyAutoColorRamp(root, lastAutoColor)
   if (!config) return
   // The picture on screen: a wallpaper with a dark version has other colours in it.
   const colorMode = root.classList.contains('dark') ? 'dark' : 'light'
@@ -283,13 +296,9 @@ export const usePersonalizationStore = create<PersonalizationStore>()(
         return {
           ...defaultState,
 
-          setPrimary: primary => change(state => void (state.primary = primary)),
+          setPrimary: primary => change(state => setAccent(state, primary)),
           setMatchesWallpaper: matches =>
-            change(state => {
-              // Off gives back the colour picked before, while undo still knows it.
-              const picked = state.undoStack.filter(({ primary }) => !isAutoPrimary(primary)).at(-1)
-              state.primary = matches ? AUTO_PRIMARY_ID : (picked ?? defaultSettings).primary
-            }),
+            change(state => setAccent(state, matches ? AUTO_PRIMARY_ID : state.pickedAccent)),
           setSurface: surface => change(state => void (state.surface = surface)),
           setSurfaceTint: tint => change(state => void (state.surfaceTint = tint)),
           setFontFamily: fontFamily => change(state => void (state.fontFamily = fontFamily)),
