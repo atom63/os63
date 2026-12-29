@@ -42,6 +42,19 @@ function OverviewTarget({
   showsName,
   windowId,
 }: OverviewTargetProps) {
+  const targetRef = useRef<HTMLButtonElement>(null)
+
+  // The outline follows the window's own corner, which the theme sets, at the size it has here.
+  useLayoutEffect(() => {
+    const target = targetRef.current
+    const frame = document
+      .querySelector(`[data-window-frame][data-window-id="${CSS.escape(windowId)}"]`)
+      ?.querySelector('[data-slot="window"]')
+    if (!target || !frame) return
+    const corner = Number.parseFloat(getComputedStyle(frame).borderTopLeftRadius) || 0
+    target.style.borderRadius = `${corner * place.scale}px`
+  }, [place.scale, windowId])
+
   return (
     <button
       aria-label={preview.title}
@@ -53,9 +66,9 @@ function OverviewTarget({
       data-overview-window-id={windowId}
       data-slot="window-overview-target"
       onClick={onSelect}
+      ref={targetRef}
       // eslint-disable-next-line atom63/no-inline-style -- the place comes from the windows on the desktop
       style={{
-        borderRadius: `calc(var(--radius-2xl) * ${place.scale})`,
         height: place.height,
         left: place.x,
         top: place.y,

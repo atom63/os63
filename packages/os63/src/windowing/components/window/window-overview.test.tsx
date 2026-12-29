@@ -48,6 +48,21 @@ describe('WindowOverview', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 
+  it('outlines a window with the corner the window has, at its size there', () => {
+    const { focusedWindowId } = manager()
+    const frame = document.createElement('div')
+    frame.dataset.windowId = focusedWindowId ?? ''
+    frame.dataset.windowFrame = ''
+    frame.innerHTML = '<div data-slot="window" style="border-top-left-radius: 20px"></div>'
+    document.body.append(frame)
+    act(() => manager().toggleOverview())
+    const target = screen.getByRole('button', { name: 'Notes' })
+    const { width } = manager().windows.get(focusedWindowId ?? '')?.size ?? { width: 0 }
+    const scale = Number.parseFloat(target.style.width) / width
+    expect(Number.parseFloat(target.style.borderRadius)).toBeCloseTo(20 * scale, 1)
+    frame.remove()
+  })
+
   // A phone has no traffic lights, so this is where an app is closed.
   it('closes a window from its card on a phone, and only there', async () => {
     act(() => manager().toggleOverview())
