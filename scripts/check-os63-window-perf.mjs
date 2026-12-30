@@ -8,7 +8,9 @@ const appName = process.env.OS63_PERF_APP ?? 'Finder'
 const windowCount = Number(process.env.OS63_PERF_WINDOWS ?? 8)
 const viewportWidth = Number(process.env.OS63_PERF_VIEWPORT_WIDTH ?? 1440)
 const viewportHeight = Number(process.env.OS63_PERF_VIEWPORT_HEIGHT ?? 960)
-const maxResizeRegistrations = Number(process.env.OS63_PERF_MAX_RESIZE_LISTENERS ?? 6)
+// The shell's own, however many windows are open: the last one reads the wallpaper under the menu bar again. One a
+// window goes far past it.
+const maxResizeRegistrations = Number(process.env.OS63_PERF_MAX_RESIZE_LISTENERS ?? 7)
 const maxElements = Number(process.env.OS63_PERF_MAX_ELEMENTS ?? 3900)
 const maxHeapMb = Number(process.env.OS63_PERF_MAX_HEAP_MB ?? 120)
 const maxLaunchDurationMs = Number(process.env.OS63_PERF_MAX_LAUNCH_MS ?? 5000)
@@ -26,10 +28,9 @@ async function launchBrowser() {
   }
 }
 
+const problems = []
 function assertMetric(condition, message) {
-  if (!condition) {
-    throw new Error(message)
-  }
+  if (!condition) problems.push(message)
 }
 
 const browser = await launchBrowser()
@@ -171,7 +172,7 @@ try {
       elements: document.querySelectorAll('*').length,
       frames: document.querySelectorAll('[data-window-frame]').length,
       heapMb: memory,
-      overviewOpen: document.querySelector('[aria-label="Close window overview"]') !== null,
+      overviewOpen: document.querySelector('[data-slot="window-overview"]') !== null,
       resizeRegistrations: resizeEntries.reduce((sum, entry) => sum + entry.count, 0),
       viewport: {
         height: window.innerHeight,
@@ -183,6 +184,7 @@ try {
   metrics.overviewAverageFrameGapMs = frameStats.averageFrameGapMs
   metrics.overviewMaxFrameGapMs = frameStats.maxFrameGapMs
   metrics.overviewSampledFrames = frameStats.sampledFrames
+  console.log(JSON.stringify(metrics, null, 2))
 
   assertMetric(
     metrics.frames === windowCount,
@@ -209,8 +211,12 @@ try {
   if (metrics.heapMb !== null) {
     assertMetric(metrics.heapMb <= maxHeapMb, `Heap ${metrics.heapMb} MB exceeded ${maxHeapMb} MB.`)
   }
-
-  console.log(JSON.stringify(metrics, null, 2))
 } finally {
   await browser.close()
+}
+
+// All of them at once: a run that stops at the first one hides the next until tomorrow.
+if (problems.length > 0) {
+  console.error(`Over budget or broken:\n${problems.map(line => `- ${line}`).join('\n')}`)
+  process.exitCode = 1
 }
