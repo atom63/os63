@@ -1,7 +1,10 @@
 ﻿(skipped Shell_TrayWnd | )
-Window "C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent" #Console Window .ConsoleWindowClass [-32000,-32000 160x28] off
- Document "Text Area" #Text Area . [-32000,-32000 160x28] off
 (skipped ConsoleWindowClass | C:\Windows\system32\wsl.exe)
+(skipped ConsoleWindowClass | C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent)
 (skipped Progman | Program Manager)
-column 512 : 253437*6 bda171*3 e4bf88*4 e2bd86*3 eeeeee*12 eeeeee*7 eeeeee*13
-column 40 : 0091e6*4 0091e6*3 000000*29 000000*8 000066*4 2ac2d1*5 0e539a*9 eeeeee*15 eeeeee*16
+at 850,600
+Window "C:\Windows\system32\wsl.exe" #Console Window .ConsoleWindowClass [31,104 993x519] 0c0c0cx225 eeeeeex104 f2f2f2x31
+ Document "Text Area" #Text Area . [31,104 993x519] 0c0c0cx225 eeeeeex104 f2f2f2x31
+fine 850 : 2e621d*1 316321*1 325f23*1 2d5922*1 26501d*1 204718*1 1d4318*1 1c4016*1 40553b*1 eeeeee*205 e0e0e0*1 f2f2f2*68 d6d6d6*1 666666*1 8f8f8f*1 5c5c5c*1 9a9a9a*1 5c5c5c*1 c6c6c6*1 f2f2f2*22 e0e0e0*1 eeeeee*282 363636*1 0c0c0c*12 363636*1 f2f2f2*20 282828*1 cacaca*1 f2f2f2*6 cacaca*1 373737*1 f2f2f2*19 e0e0e0*1 f2f2f2*48 875231*1 933a03*1 943c00*2 953c00*1 160901*1 140901*1 110600*1 120600*1 150900*1 120800*1 110800*1 120901*1 bebebe*1 eeeeee*47
+column 512 : fffef9*5 fffefa*3 fffefc*4 fefffa*5 f3f3f3*30 0c0c0c*7 0c0c0c*467 eeeeee*12 eeeeee*7 eeeeee*13
+column 40 : 0091e6*4 0091e6*3 040d67*3 f3f3f3*30 0c0c0c*4 cc9357*3 0c0c0c*10 0c0c0c*7 3476b1*9 0c0c0c*23 76b1cc*9 0c0c0c*7 76b1cc*9 0c0c0c*7 0c0c0c*23 cccccc*4 0c0c0c*352 eeeeee*15 eeeeee*16

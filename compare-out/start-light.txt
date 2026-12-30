@@ -1,6 +1,9 @@
-﻿Window "C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent" #Console Window .ConsoleWindowClass [-32000,-32000 160x28] off
- Document "Text Area" #Text Area . [-32000,-32000 160x28] off
-(skipped ConsoleWindowClass | C:\Windows\system32\wsl.exe)
+﻿(skipped ConsoleWindowClass | C:\Windows\system32\wsl.exe)
+(skipped ConsoleWindowClass | C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent)
 (skipped Progman | Program Manager)
-column 512 : eeeeee*16 ffffff*11 cacaca*5 ffffff*10 eeeeee*15 f2f2f2*432 f5f5f5*97 eeeeee*63 e4bf88*4 e2bd86*3 eeeeee*12 eeeeee*7 eeeeee*13
-column 40 : 0091e6*4 0091e6*3 000000*29 000000*8 000066*4 2ac2d1*5 0e539a*9 eeeeee*15 eeeeee*16
+at 512,400
+Window "C:\Windows\system32\wsl.exe" #Console Window .ConsoleWindowClass [31,104 993x519] f2f2f2x207 0c0c0cx105 f5f5f5x29
+ Document "Text Area" #Text Area . [31,104 993x519] f2f2f2x207 0c0c0cx105 f5f5f5x29
+fine 512 : fffdff*1 fffdfd*1 fffefa*1 fffff6*1 fffff4*1 fffff5*1 fefef7*1 fefefa*1 fefefb*1 fffefc*1 fefdf9*1 fdfcf8*1 fffef9*5 fffefa*3 fffefc*4 fefefe*1 fefeff*1 fefefe*1 fefefd*1 fefefc*1 fefefa*1 fefffa*5 fefff9*1 fcfef5*1 fbfcf7*1 fbfbfe*1 fcfbfe*1 fafcf6*1 fafee8*1 e2f5c3*1 c4df9c*1 b3d983*1 b4e781*1 aee874*1 9cdb60*1 8eb56c*1 eeeeee*16 e0e0e0*1 ffffff*11 d8d8d8*1 cacaca*1 8d8d8d*1 cacaca*5 f0f0f0*1 ffffff*10 e0e0e0*1 eeeeee*15 e0e0e0*1 f2f2f2*432 e4e4e4*1 f5f5f5*97 e0e0e0*1 eeeeee*63 87785d*1 8f794a*1 8e794d*1 8a7549*1 8c774a*1 897447*1 927d4e*1 8b7647*1 8e7a49*1 877341*1 8a7644*1 937f4d*1 8d7947*1 bebebe*1 eeeeee*12 33c0fc*1 20abf8*1 149ff5*1 109cf3*1 109df2*1 159fec*1 3daedf*1 a8d4e2*1 d7e5e8*1 eeeeee*7 efe7e6*1 fa8d69*1 fb9663*1 fc9e5d*1 fea757*1 fab970*1 eeeeee*13
+column 512 : fffef9*5 fffefa*3 fffefc*4 fefffa*5 eeeeee*16 ffffff*11 cacaca*5 ffffff*10 eeeeee*15 f2f2f2*432 f5f5f5*97 eeeeee*63 eeeeee*12 eeeeee*7 eeeeee*13
+column 40 : 0091e6*4 0091e6*3 040d67*3 f3f3f3*30 0c0c0c*4 cc9357*3 0c0c0c*10 0c0c0c*7 3476b1*9 0c0c0c*23 76b1cc*9 0c0c0c*7 76b1cc*9 0c0c0c*7 0c0c0c*23 cccccc*4 0c0c0c*352 eeeeee*15 eeeeee*16

@@ -31,12 +31,11 @@ Segoe UI Variable Text Light
 Segoe UI Variable Text Semibold
 Segoe UI Variable Text Semiligh
 top Shell_TrayWnd |  | explorer | 0,720,1024,48
-top ConsoleWindowClass | C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent | conhost | 31,156,993,519
+top ConsoleWindowClass | C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent | conhost | 31,130,993,519
 top Progman | Program Manager | explorer | 0,0,1024,768
 stop WWAHost
-top Shell_TrayWnd |  | explorer | 0,720,1024,48
-top ConsoleWindowClass | C:\Windows\system32\wsl.exe | conhost | 31,52,993,519
-top Progman | Program Manager | explorer | 0,0,1024,768
 top #32770 | System Properties | SystemPropertiesPerformance | 311,319,420,192
+top ConsoleWindowClass | C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent | conhost | -32000,-32000,160,28
+top Progman | Program Manager | explorer | 0,0,1024,768
 stop UserOOBEBroker
 no start

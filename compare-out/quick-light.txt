@@ -1,7 +1,10 @@
 ﻿(skipped Shell_TrayWnd | )
-Window "C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent" #Console Window .ConsoleWindowClass [-32000,-32000 160x28] off
- Document "Text Area" #Text Area . [-32000,-32000 160x28] off
 (skipped ConsoleWindowClass | C:\Windows\system32\wsl.exe)
+(skipped ConsoleWindowClass | C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent)
 (skipped Progman | Program Manager)
-column 512 : 253437*6 bda171*3 e4bf88*4 e2bd86*3 eeeeee*12 eeeeee*7 eeeeee*13
-column 40 : 0091e6*4 0091e6*3 000000*29 000000*8 000066*4 2ac2d1*5 0e539a*9 eeeeee*15 eeeeee*16
+at 850,600
+Window "C:\Windows\system32\wsl.exe" #Console Window .ConsoleWindowClass [31,104 993x519] 0c0c0cx289 f2f2f2x46 f0f0f0x15
+ Document "Text Area" #Text Area . [31,104 993x519] 0c0c0cx289 f2f2f2x46 f0f0f0x15
+fine 850 : 2e621d*1 316321*1 325f23*1 2d5922*1 26501d*1 204718*1 1d4318*1 1c4016*1 1c3f14*1 173a0e*1 183c10*1 173d0f*1 123b0b*1 133d0f*1 133b0f*1 123810*1 0d310d*1 0d300e*1 113010*1 0e2b0a*1 122b0a*1 1a310d*1 1e350f*1 2c431c*1 1a3009*1 152903*1 152904*1 142804*1 142905*1 152c07*1 142b09*1 142b0a*1 142c0b*1 142e0e*1 142f0e*1 172e0d*1 232d0c*1 24330c*1 20370d*1 24350b*1 283a13*1 31401e*1 433822*1 514331*1 5b533e*1 72684f*1 807f61*1 7e8c67*1 7d996c*1 799a69*1 6e945f*1 55864c*1 417137*1 365e29*1 456033*1 455e36*1 406038*1 466d43*1 324f29*1 314422*1 3e5f3c*1 375d38*1 355932*1 35592f*1 37592f*1 385930*1 34592f*1 375b33*1 355c35*1 365f39*1 345f39*1 33603c*1 2f6039*1 2f5f38*1 305e34*1 345f32*1 385f33*1 3d6137*1 40613b*1 42623e*1 456645*1 4b6d4d*1 496c4d*1 4a6f4f*1 47714e*1 4a744f*1 4f7651*1 527452*1 527352*1 557153*1 5a7355*1 5d7556*1 5f7859*1 627b5b*1 637e5b*1 618058*1 648755*1 628852*1 5e864e*1 5f854e*1 638952*1 568145*1 3a6b2b*1 3c6c29*1 526c42*1 f3f3f3*30 0c0c0c*6 93cccc*1 76340d*1 0c0c0c*230 363636*1 f2f2f2*22 ececec*1 fbfbfb*46 d3d3d3*1 f2f2f2*15 373737*1 454545*1 9b9b9b*1 e2e2e2*1 f2f2f2*29 ececec*1 fbfbfb*46 d3d3d3*1 f2f2f2*15 cacaca*1 555555*5 f2f2f2*25 e4e4e4*1 f2f2f2*35 a5a5a5*4 f2f2f2*33 e0e0e0*1 eeeeee*47 875231*1 933a03*1 943c00*2 953c00*1 160901*1 140901*1 110600*1 120600*1 150900*1 120800*1 110800*1 120901*1 bebebe*1 eeeeee*3 e9e9e9*1 f7f7f7*38 e0e0e0*1 eeeeee*4
+column 512 : fffef9*5 fffefa*3 fffefc*4 fefffa*5 f3f3f3*30 0c0c0c*7 0c0c0c*467 eeeeee*12 eeeeee*7 eeeeee*13
+column 40 : 0091e6*4 0091e6*3 040d67*3 f3f3f3*30 0c0c0c*4 cc9357*3 0c0c0c*10 0c0c0c*7 3476b1*9 0c0c0c*23 76b1cc*9 0c0c0c*7 76b1cc*9 0c0c0c*7 0c0c0c*379 eeeeee*15 eeeeee*16
