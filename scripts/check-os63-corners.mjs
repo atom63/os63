@@ -1,9 +1,12 @@
+import { measureOptical } from '@atom63/cli/optical'
 import { chromium } from 'playwright'
 
 // Opens the shell's surfaces in every theme, on a desktop and on a phone, and measures the corners the
 // browser draws. Two valid tokens can still draw one role with two corners, or a part rounder than the box
 // around it, and neither shows in a stylesheet. Corners do not depend on light or dark, so it runs in light.
 // On a phone it also measures the margin at both sides of the window in front.
+// On each surface it runs the design system's `atom63 optical` too: the small misses a person sees at once, such as
+// content off the shared edge, a label off centre or buttons too close. `pnpm exec atom63 optical` measures one page.
 const targetUrl = process.env.OS63_URL ?? 'http://localhost:6300/'
 const LOOKS = [
   { system: 'macos', theme: 'macos' },
@@ -24,7 +27,15 @@ const ROLES = {
   window: ['window', 'quick-look'],
 }
 /** What waits for the design system. An entry that no longer happens fails, so it can't outlive its fix. */
-const WAITING = new Set([])
+const WAITING = new Set([
+  // These two themes fill the plates of a phone's toolbar, and the plates stand closer than their icons need.
+  'retro on a phone: crowded, toolbar-group "Sidebar" 4px to the next button, 13px inside it',
+  'retro on a phone: crowded, toolbar-group "View as" 4px to the next button, 13px inside it',
+  'terminal on a phone: crowded, toolbar-group "History" 4px to the line under it, 13px inside it',
+  'terminal on a phone: crowded, toolbar-group "Sidebar" 4px to the next button, 13px inside it',
+  'terminal on a phone: crowded, toolbar-group "View as" 4px to the line under it, 13px inside it',
+  'terminal on a phone: crowded, toolbar-group "View as" 4px to the next button, 13px inside it',
+])
 
 /** Runs in the page. */
 function measure(roles) {
@@ -159,6 +170,40 @@ function measureMargins() {
   return found
 }
 
+/** Marks what is in front, so what lies behind it is not measured with it. Runs in the page. */
+function markFront() {
+  for (const element of document.querySelectorAll('[data-optical-front]'))
+    delete element.dataset.opticalFront
+  const inSight = selector =>
+    [...document.querySelectorAll(selector)].filter(element =>
+      element.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+    )
+  const depth = element => Number(getComputedStyle(element).zIndex) || 0
+  const front =
+    inSight(
+      '[data-slot="command-dialog-popup"], [data-slot="quick-look"], [data-slot="os-flyout-panel-content"]'
+    ).at(-1) ?? inSight('[data-window-frame]').sort((a, b) => depth(b) - depth(a))[0]
+  if (front) front.dataset.opticalFront = ''
+  return front?.hasAttribute('data-window-frame') ? 'window' : front?.dataset.slot
+}
+
+/** Icons come from the network. A square stands in for each, so the place it takes is measured. */
+function drawIcons(route) {
+  const url = new URL(route.request().url())
+  const names = url.searchParams.get('icons')?.split(',')
+  if (!names) return route.abort()
+  const icon = { body: '<path fill="currentColor" d="M3 3h18v18H3z"/>' }
+  return route.fulfill({
+    headers: { 'access-control-allow-origin': '*' },
+    json: {
+      height: 24,
+      icons: Object.fromEntries(names.map(name => [name, icon])),
+      prefix: url.pathname.slice(1).replace('.json', ''),
+      width: 24,
+    },
+  })
+}
+
 // PW_CHROMIUM: a Chromium to use where Playwright's own is not installed.
 const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM, headless: true })
 const found = new Set()
@@ -172,12 +217,9 @@ async function check({ system, theme }, size) {
   })
   const page = await context.newPage()
   page.setDefaultTimeout(5000)
-  // Weather, fonts and remote icons change from one run to the next, so the page gets only its own files.
+  // Weather and fonts change from one run to the next, so the page gets only its own files and the squares.
   const { host } = new URL(targetUrl)
-  await page.route(
-    url => url.host !== host,
-    route => route.abort()
-  )
+  await page.route(url => url.host !== host, drawIcons)
   await page.addInitScript(
     state => {
       localStorage.setItem('theme', 'light')
@@ -194,6 +236,15 @@ async function check({ system, theme }, size) {
     for (const line of measured.found) found.add(`${theme}: ${line}`)
     if (size === 'phone')
       for (const line of await page.evaluate(measureMargins)) found.add(`${theme}: ${line}`)
+    const front = await page.evaluate(markFront)
+    const misses = await page.evaluate(measureOptical, {
+      // The names under the tiles are centred by their column, which @atom63/cli reads from the next beta on.
+      ignore: '[data-slot="os-quick-settings"] button + span',
+      margin: size === 'phone' && front === 'window' ? 16 : undefined,
+      scope: front && '[data-optical-front]',
+    })
+    for (const { detail, rule, where } of misses)
+      found.add(`${theme} on a ${size}: ${rule}, ${where} ${detail}`)
     for (const [role, parts] of Object.entries(measured.drawn))
       Object.assign((drawn[role] ??= {}), parts)
   }
@@ -279,8 +330,10 @@ for (const part of Object.values(ROLES).flat())
   if (!seen.has(part)) problems.push(`No "${part}" was drawn, so its corner was not checked.`)
 
 if (problems.length > 0) {
-  console.error(`Corners and margins that drift:\n${problems.map(line => `- ${line}`).join('\n')}`)
+  console.error(`What is off by a little:\n${problems.map(line => `- ${line}`).join('\n')}`)
   process.exitCode = 1
 } else {
-  console.log(`Corners and margins agree in ${LOOKS.length} looks, on a desktop and a phone.`)
+  console.log(
+    `Corners, margins and the optical pass hold in ${LOOKS.length} looks, on a desktop and a phone.`
+  )
 }
