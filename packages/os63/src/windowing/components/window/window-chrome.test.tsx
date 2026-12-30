@@ -30,7 +30,8 @@ function App({ hasSidebar = true, isOpen }: { hasSidebar?: boolean; isOpen?: boo
 const PlaceName = () => <p>In {useContext(Place)}</p>
 
 function Frame({ children, onDragStart }: { children?: React.ReactNode; onDragStart: () => void }) {
-  const { setLeading, setSidebar, setSidebarTool, setTools, shape, slots } = useWindowChromeSlots()
+  const { setBars, setLeading, setSidebar, setSidebarTool, setTools, shape, slots } =
+    useWindowChromeSlots('w1', false)
   return (
     <Window active>
       <WindowTitleBar
@@ -48,6 +49,7 @@ function Frame({ children, onDragStart }: { children?: React.ReactNode; onDragSt
       >
         {shape?.hasTools && <div ref={setTools} />}
       </WindowTitleBar>
+      {shape?.hasBars && <div data-testid="bars" ref={setBars} />}
       {shape?.hasSidebar && <WindowSideColumn slotRef={setSidebar} windowId="w1" />}
       <WindowChromeProvider value={slots}>{children}</WindowChromeProvider>
     </Window>
@@ -125,5 +127,22 @@ describe('WindowChrome', () => {
     expect(handle).toHaveAttribute('aria-valuenow', '224')
     for (let press = 0; press < 20; press++) fireEvent.keyDown(handle, { key: 'ArrowLeft' })
     expect(handle).toHaveAttribute('aria-valuenow', '160')
+  })
+
+  it('has a place under the title for rows of tools, only while the app fills it', () => {
+    const { rerender } = render(
+      <Frame onDragStart={vi.fn()}>
+        <WindowChrome bars={<Button>New folder</Button>} title="Documents" />
+      </Frame>
+    )
+    expect(screen.getByTestId('bars')).toContainElement(
+      screen.getByRole('button', { name: 'New folder' })
+    )
+    rerender(
+      <Frame onDragStart={vi.fn()}>
+        <WindowChrome title="Documents" />
+      </Frame>
+    )
+    expect(screen.queryByTestId('bars')).toBeNull()
   })
 })

@@ -1,7 +1,7 @@
 import { findFile, deleteFilesForever, emptyTrash, moveFilesAnyway } from './file-actions'
 import { type FileQuestion, useFileActions } from './file-actions'
+import { useWindowSurface, WindowAlertDialog } from '@atom63/os63/windowing/components'
 import {
-  AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
@@ -10,21 +10,36 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@atom63/ui-react'
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
+import { type FileWords, useFileWords } from './file-words'
 
 const close = () => useFileActions.setState({ question: null })
 
-/** The questions that Finder and the desktop ask before files change. Rendered once. */
+/**
+ * The questions asked before files change. Each Finder window renders its own, and the desktop one more,
+ * so a question shows where it was asked.
+ */
 export function FileDialogs() {
-  const question = useFileActions(state => state.question)
+  const { windowId } = useWindowSurface()
+  const question = useFileActions(({ question }) =>
+    question?.windowId === windowId ? question : null
+  )
+  // A window that closes takes its question along.
+  useEffect(
+    () => () => {
+      if (useFileActions.getState().question?.windowId === windowId) close()
+    },
+    [windowId]
+  )
   // The words stay while the dialog fades out.
   const last = useRef(question)
   if (question) last.current = question
   const shown = last.current
+  const words = useFileWords()
   const cancelRef = useRef<HTMLButtonElement>(null)
 
   return (
-    <AlertDialog
+    <WindowAlertDialog
       onOpenChange={open => {
         if (!open) close()
       }}
@@ -33,8 +48,8 @@ export function FileDialogs() {
       {shown && (
         <AlertDialogContent initialFocus={cancelRef} size="sm">
           <AlertDialogHeader>
-            <AlertDialogTitle>{getTitle(shown)}</AlertDialogTitle>
-            <AlertDialogDescription>{getDescription(shown)}</AlertDialogDescription>
+            <AlertDialogTitle>{getTitle(shown, words)}</AlertDialogTitle>
+            <AlertDialogDescription>{getDescription(shown, words)}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel ref={cancelRef}>
@@ -62,19 +77,19 @@ export function FileDialogs() {
                 }}
                 variant="destructive"
               >
-                {shown.kind === 'delete' ? 'Delete' : 'Empty Trash'}
+                {shown.kind === 'delete' ? 'Delete' : words.emptyTrash}
               </AlertDialogAction>
             )}
           </AlertDialogFooter>
         </AlertDialogContent>
       )}
-    </AlertDialog>
+    </WindowAlertDialog>
   )
 }
 
-function getTitle(question: FileQuestion): string {
+function getTitle(question: FileQuestion, words: FileWords): string {
   if (question.kind === 'empty-trash') {
-    return 'Are you sure you want to permanently erase the items in the Trash?'
+    return `Are you sure you want to permanently erase the items in the ${words.trash}?`
   }
   if (question.kind === 'delete') {
     const [id] = question.ids
@@ -86,9 +101,9 @@ function getTitle(question: FileQuestion): string {
     : `${question.names.length} items with these names already exist in this location.`
 }
 
-function getDescription(question: FileQuestion): string {
+function getDescription(question: FileQuestion, words: FileWords): string {
   if (question.kind !== 'conflict') return 'You can’t undo this action.'
   return question.names.length === 1
-    ? 'Replace it with the one you’re moving, or keep both? A replaced item goes to the Trash.'
-    : 'Replace them with the ones you’re moving, or keep both? Replaced items go to the Trash.'
+    ? `Replace it with the one you’re moving, or keep both? A replaced item goes to the ${words.trash}.`
+    : `Replace them with the ones you’re moving, or keep both? Replaced items go to the ${words.trash}.`
 }

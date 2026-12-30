@@ -1,4 +1,4 @@
-import { Button, SearchField } from '@atom63/ui-react'
+import { Button, SearchField, type SearchFieldProps } from '@atom63/ui-react'
 import type { FileSystemItem } from '../file-system'
 
 export type SearchScope = 'folder' | 'home'
@@ -10,6 +10,7 @@ interface FinderSearchFieldProps {
   /** Escape in an empty field. */
   onLeave: () => void
   query: string
+  variant?: SearchFieldProps['variant']
 }
 
 export function FinderSearchField({
@@ -18,6 +19,7 @@ export function FinderSearchField({
   onChange,
   onLeave,
   query,
+  variant,
 }: FinderSearchFieldProps) {
   return (
     <SearchField
@@ -35,7 +37,7 @@ export function FinderSearchField({
       ref={fieldRef}
       size="sm"
       value={query}
-      variant="filled"
+      variant={variant}
     />
   )
 }

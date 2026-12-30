@@ -1,3 +1,4 @@
+import { usePersonalizationStore } from '@/stores/personalization-store'
 import { getVfsItemById, getVfsSnapshot, resetVfs, type VfsItem } from '@/services/vfs'
 import type { AppCommand } from '@atom63/ui-react/desktop'
 import type { DragEvent } from 'react'
@@ -103,10 +104,30 @@ describe('file commands', () => {
       getFileContextMenu(commands).flatMap(item => (item === 'separator' ? [] : [item.label]))
     ).toEqual(['Put Back', 'Delete Immediately…', 'Empty Trash…'])
     run(commands.deleteForever)
-    expect(useFileActions.getState().question).toEqual({ ids: [id], kind: 'delete' })
+    expect(useFileActions.getState().question).toEqual({
+      ids: [id],
+      kind: 'delete',
+      windowId: null,
+    })
     expect(names('trash')).toEqual(['Plans'])
     run(commands.trash)
     expect(names('documents')).toEqual(['Plans'])
+  })
+
+  it('uses the words of the system, also for a step saved under another name', () => {
+    usePersonalizationStore.setState({ osSystem: 'windows' })
+    try {
+      const id = make('documents', 'Plans')
+      const { trash } = commandsFor('documents', [id])
+      expect(trash.label).toBe('Delete')
+      run(trash)
+      const inBin = commandsFor('trash', [id])
+      expect(inBin.trash.label).toBe('Restore')
+      expect(inBin.emptyTrash.label).toBe('Empty Recycle Bin…')
+      expect(inBin.undo.label).toBe('Undo Move of “Plans” to Recycle Bin')
+    } finally {
+      usePersonalizationStore.setState({ osSystem: 'macos' })
+    }
   })
 
   it('says why a name cannot be used', () => {
@@ -155,6 +176,7 @@ describe('dragging files', () => {
       ids: [id],
       kind: 'conflict',
       names: ['Plans'],
+      windowId: null,
     })
     expect(names('documents')).toEqual(['Plans'])
   })

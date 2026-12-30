@@ -28,9 +28,7 @@ const ROLES = {
 }
 /** What waits for the design system. An entry that no longer happens fails, so it can't outlive its fix. */
 const WAITING = new Set([
-  // These two themes fill the plates of a phone's toolbar, and the plates stand closer than their icons need.
-  'retro on a phone: crowded, toolbar-group "Sidebar" 4px to the next button, 13px inside it',
-  'retro on a phone: crowded, toolbar-group "View as" 4px to the next button, 13px inside it',
+  // Terminal fills the plates of a phone's toolbar, and they stand closer than their icons need.
   'terminal on a phone: crowded, toolbar-group "History" 4px to the line under it, 13px inside it',
   'terminal on a phone: crowded, toolbar-group "Sidebar" 4px to the next button, 13px inside it',
   'terminal on a phone: crowded, toolbar-group "View as" 4px to the line under it, 13px inside it',
@@ -266,10 +264,11 @@ async function check({ system, theme }, size) {
   await apps.waitFor()
   await look()
 
-  for (const name of ['Finder', 'Settings', 'Notes', 'Preview']) {
+  const files = system === 'windows' ? 'File Explorer' : 'Finder'
+  for (const name of [files, 'Settings', 'Notes', 'Preview']) {
     await apps.click()
     await tile(name).waitFor()
-    if (name === 'Finder') await look()
+    if (name === files) await look()
     await tile(name).click()
     await page.locator('[data-window-frame]').filter({ visible: true }).first().waitFor()
     await look()
@@ -280,7 +279,7 @@ async function check({ system, theme }, size) {
       await look()
     }
     // Quick Look belongs to the Mac.
-    if (name === 'Finder' && size === 'desktop' && system === 'macos') {
+    if (name === files && size === 'desktop' && system === 'macos') {
       await page.locator('[data-window-frame] [role=option]').first().click()
       await page.keyboard.press('Space')
       await page.locator('[data-slot="quick-look"]').waitFor()

@@ -185,7 +185,8 @@ const WindowFrameComponent = ({
     phoneStand === 'home' || phoneStand === 'front'
       ? getDockFlight({ ...win, launchOrigin: getAppLaunchOrigin(win.appId, ['dock']) })
       : null
-  const { setLeading, setSidebar, setSidebarTool, setTools, shape, slots } = useWindowChromeSlots()
+  const { setBars, setLeading, setSidebar, setSidebarTool, setSurface, setTools, shape, slots } =
+    useWindowChromeSlots(win.id, isPhone)
   // A phone has no traffic lights. What was opened from somewhere else, such as a file, leads back there.
   const hasPhoneClose = isPhone && (isHelper || Object.keys(win.metadata.appProps ?? {}).length > 0)
   const leading = useMemo(
@@ -411,6 +412,7 @@ const WindowFrameComponent = ({
             // The overview shows the window as it is, for looking at only.
             inert={isInOverview || isSetAside || isBehind}
             maximized={isMaximized && !isInOverview}
+            ref={setSurface}
           >
             <WindowTitleBar
               isClosable={win.isClosable}
@@ -429,7 +431,12 @@ const WindowFrameComponent = ({
             >
               {tools}
             </WindowTitleBar>
-            <WindowMenubar menus={win.menus} />
+            {shape?.hasBars ? (
+              // The window lays its parts out in rows once it has a sidebar; this is the second one.
+              <div className="col-span-full row-start-2 min-w-0 shrink-0" ref={setBars} />
+            ) : (
+              <WindowMenubar menus={win.menus} />
+            )}
             <AnimatePresence>
               {shape?.hasSidebar && (
                 <WindowSideColumn
