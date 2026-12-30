@@ -1,7 +1,7 @@
 # Writes the size, place and main colours of the parts of Windows' own shell to out/<scene>.txt. Keeps no picture.
 $ErrorActionPreference = 'Continue'
 New-Item -ItemType Directory -Force out | Out-Null
-Add-Type -AssemblyName System.Drawing, System.Windows.Forms, UIAutomationClient, UIAutomationTypes
+Add-Type -AssemblyName WindowsBase, System.Drawing, System.Windows.Forms, UIAutomationClient, UIAutomationTypes
 Add-Type @'
 using System; using System.Runtime.InteropServices;
 public class K { [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
@@ -30,10 +30,13 @@ function Walk($el,$b,$depth,$out) {
     if(-not $r.IsEmpty){ $out.Add(('{0}{1} "{2}" #{3} .{4} [{5},{6} {7}x{8}] {9}' -f (' '*$depth),$c.ControlType.ProgrammaticName.Replace('ControlType.',''),$c.Name,$c.AutomationId,$c.ClassName,[int]$r.X,[int]$r.Y,[int]$r.Width,[int]$r.Height,(Colours $b $r))) }
     $k=$walker.GetFirstChild($el); while($k){ Walk $k $b ($depth+1) $out; $k=$walker.GetNextSibling($k) } } catch {}
 }
-function Scene($name,$filter) {
+function Scene($name,$filter,$px=0,$py=0) {
   $b=Snap; $out=New-Object System.Collections.Generic.List[string]; $script:left=170
   $k=$walker.GetFirstChild([System.Windows.Automation.AutomationElement]::RootElement)
   while($k){ $c=$k.Current; $line="$($c.ClassName) | $($c.Name)"; if($line -match $filter){ Walk $k $b 0 $out } else { $out.Add("(skipped $line)") }; $k=$walker.GetNextSibling($k) }
+  if($px){ try { $e=[System.Windows.Automation.AutomationElement]::FromPoint((New-Object System.Windows.Point $px,$py)); $root=[System.Windows.Automation.AutomationElement]::RootElement
+    while($e){ $u=$walker.GetParent($e); if(-not $u -or $u -eq $root){ break }; $e=$u }; $out.Add("at $px,$py"); $script:left=260; Walk $e $b 0 $out } catch { $out.Add("$_") }
+    $run='';$last='';$n=0; for($y=0;$y -lt $scr.Height;$y++){ $h=Hex $b.GetPixel($px,$y); if($h -ne $last){ if($n){$run+="$last*$n "}; $last=$h;$n=0 }; $n++ }; $out.Add("fine $px : $run$last*$n") }
   # a column of pixels through the middle and through the bottom centre, as runs of one colour
   foreach($x in @([int]($scr.Width/2), 40)){ $run='';$last='';$n=0; for($y=0;$y -lt $scr.Height;$y++){ $h=Hex $b.GetPixel($x,$y); if($h -ne $last){ if($n -gt 2){$run+="$last*$n "}; $last=$h;$n=0 }; $n++ }; $out.Add("column $x : $run$last*$n") }
   $b.Dispose(); $out | Set-Content -Encoding utf8 "out/$name.txt"
@@ -57,13 +60,12 @@ foreach($m in @('light','dark')) {
   $v=[int]($m -eq 'light'); Set-ItemProperty $p AppsUseLightTheme $v -Type DWord; Set-ItemProperty $p SystemUsesLightTheme $v -Type DWord; Set-ItemProperty $p EnableTransparency 1 -Type DWord
   $r=[UIntPtr]::Zero; [K]::SendMessageTimeout([IntPtr]0xffff,0x1A,[UIntPtr]::Zero,'ImmersiveColorSet',2,3000,[ref]$r) | Out-Null; Start-Sleep 4
   Scene "taskbar-$m" 'Shell_TrayWnd'
-  foreach($t in @(@('start','StartButton',''),@('quick','','Volume'),@('calendar','','Clock'))) {
+  foreach($t in @(@('start','StartButton','',512,400),@('quick','','Volume',850,600),@('calendar','','Clock',850,600))) {
     $tb=$walker.GetFirstChild([System.Windows.Automation.AutomationElement]::RootElement); while($tb -and $tb.Current.ClassName -ne 'Shell_TrayWnd'){ $tb=$walker.GetNextSibling($tb) }
     $hit=$null; foreach($e in $tb.FindAll('Descendants',[System.Windows.Automation.Condition]::TrueCondition)){ if(($t[1] -and $e.Current.AutomationId -eq $t[1]) -or ($t[2] -and $e.Current.Name -like "$($t[2])*")){ $hit=$e; break } }
     if($hit){ $r=$hit.Current.BoundingRectangle; [K]::SetCursorPos([int]($r.X+$r.Width/2),[int]($r.Y+$r.Height/2)) | Out-Null; Start-Sleep -Milliseconds 400; [K]::mouse_event(2,0,0,0,[UIntPtr]::Zero); [K]::mouse_event(4,0,0,0,[UIntPtr]::Zero) } else { "no $($t[0])" | Add-Content out/info.txt }
-    Start-Sleep 4; Scene "$($t[0])-$m" 'CoreWindow|ControlCenter|Start|Quick|Notification|Calendar|XamlExplorer|Host'; Esc; Start-Sleep 1
+    Start-Sleep 4; Scene "$($t[0])-$m" 'CoreWindow|ControlCenter|Start|Quick|Notification|Calendar|XamlExplorer' $t[3] $t[4]; Esc; Start-Sleep 1
   }
-  Start-Process explorer 'C:\Users'; Start-Sleep 6; Scene "explorer-$m" 'CabinetWClass'
-  Start-Process 'ms-settings:taskbar'; Start-Sleep 6; Scene "settings-$m" 'Settings|ApplicationFrameWindow'
+  Start-Process notepad; Start-Sleep 5; Scene "notepad-$m" 'Notepad'
   Get-Process SystemSettings -ErrorAction SilentlyContinue | Stop-Process -Force
 }
