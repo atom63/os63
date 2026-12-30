@@ -40,14 +40,17 @@ jobs:
       - name: Lint, typecheck, test, build
         run: pnpm turbo run lint typecheck test build --concurrency=2
 
-      # The corners the built shell draws and the optical pass, in every theme, on a desktop and a phone.
-      - name: Corners and optical pass
+      # The corners the built shell draws and the optical pass, in every theme, on a desktop and a phone, and what
+      # eight open windows cost. The nightly runs them too, but a change to the shell should fail here first.
+      - name: Window performance, corners and optical pass
         run: |
           pnpm exec playwright install --with-deps chromium
           pnpm --filter @os63/app preview --port 6300 --strictPort &
           server=$!
           trap 'kill $server' EXIT
           curl -sf --retry 30 --retry-delay 1 --retry-all-errors -o /dev/null http://localhost:6300
+          pnpm test:window-perf
+          pnpm test:window-perf:mobile
           pnpm test:corners
 
       - name: Repository checks
