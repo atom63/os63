@@ -1,0 +1,81 @@
+﻿(skipped Shell_TrayWnd | )
+Window "Settings" # .ApplicationFrameWindow [40,32 816x641] fafbfdx15 f9fafcx13 f4f1efx12
+ Window "Settings" #TitleBar .ApplicationFrameTitleBarWindow [660,33 188x32] f7f8fbx50 f6f8fbx50 d3ddedx45
+  Button "Minimize Settings" #Minimize . [710,33 46x32] f6f8fbx91 d3ddedx64 d3dcecx60
+  Button "Maximize Settings" #Maximize . [756,33 46x32] f6f8fbx106 d3ddedx97 d2dcecx37
+  Button "Close Settings" #Close . [802,33 46x32] f7f9fcx76 d5deedx63 d4ddedx56
+ Window "Settings" # .Windows.UI.Core.CoreWindow [48,33 800x632] fafbfdx15 ffffffx13 f9fafcx12
+  Text "Settings" #SettingsLabel .TextBlock [98,49 562x16] fafbfdx123 f9fafcx63 f8f9fcx43
+  Edit "Search box, Find a setting" #CommandSearchTextBox .TextBox [236,41 424x32] fafbfdx100 f9fafcx58 f8f9fcx42
+  Custom "" #PermanentNavigationView . [48,33 800x632] fafbfdx15 ffffffx13 f9fafcx12
+   Button "Back" #NavigationViewBackButton .Button [52,39 40x36] fbfcfex187 ebf0f9x41 ebf1fax24
+   Window "" #PaneRoot .SplitViewPane [48,33 300x632] fbfcfex31 fafbfdx25 ffffffx24
+    Button "runneradmin Local Account" #UserProfileControlButton .Button [53,82 290x75] fbfcfex143 fcfdfex86 fafbfdx59
+     Image "User profile picture" # .Image [64,90 60x60] fcfdfex402 fbfdfex30 fbfcfex18
+     Text "runneradmin" #UserName .TextBlock [136,103 83x19] fbfcfex527 fbfdfex5
+     Text "Local Account" #UserAccount .TextBlock [136,122 83x16] fbfcfex417 fbfdfex31
+    Pane "" #MenuItemsScrollViewer .ScrollViewer [48,174 300x483] ffffffx32 f9f6f3x29 f4f2f0x22
+     Group "" #MenuItemsHost . [64,176 280x476] ffffffx35 f9f6f3x30 fafbfdx17
+      ListItem "Home" # .Microsoft.UI.Xaml.Controls.NavigationViewItem [64,176 280x36] fafbfdx159 fbfcfex69 f9fafcx62
+       Image "" # .Image [74,184 20x20] fbfcfex216 fbfcfdx184
+      ListItem "System" # .Microsoft.UI.Xaml.Controls.NavigationViewItem [64,216 280x36] f9fafcx108 f8f9fbx96 f8f9fax49
+       Image "" # .Image [74,224 20x20] f9fafcx264 fafbfcx62 f9fbfcx45
+      ListItem "Bluetooth & devices" # .Microsoft.UI.Xaml.Controls.NavigationViewItem [64,256 280x36] ffffffx106 f7f8fax82 f7f8f9x51
+       Image "" # .Image [74,264 20x20] f7f8fax271 f8f9fax57 f7f8f9x32
+      ListItem "Network & internet" # .Microsoft.UI.Xaml.Controls.NavigationViewItem [64,296 280x36] f6f6f7x76 f1f0efx75 ffffffx46
+       Image "" # .Image [74,304 20x20] f6f6f8x156 f6f7f8x139 f6f6f7x105
+      ListItem "Personalization" # .Microsoft.UI.Xaml.Controls.NavigationViewItem [64,336 280x36] ffffffx186 f6f5f6x65 f6f5f5x46
+       Image "" # .Image [74,344 20x20] f6f5f6x391 f5f5f6x5 f6f5f5x4
+      ListItem "Apps" # .Microsoft.UI.Xaml.Controls.NavigationViewItem [64,376 280x36] ffffffx84 f2f0efx61 f5f4f4x27
+       Image "" # .Image [74,384 20x20] f5f5f5x183 f5f5f4x112 f5f4f4x104
+      ListItem "Accounts" # .Microsoft.UI.Xaml.Controls.NavigationViewItem [64,416 280x36] ffffffx92 f5f4f3x52 f4f4f3x32
+       Image "" # .Image [74,424 20x20] f4f4f3x297 f5f4f3x75 f4f3f3x28
+      ListItem "Time & language" # .Microsoft.UI.Xaml.Controls.NavigationViewItem [64,456 280x36] f4f3f2x64 f3f3f2x55 f9f6f3x46
+       Image "" # .Image [74,464 20x20] f3f3f2x370 f4f3f2x30
+      ListItem "Gaming" # .Microsoft.UI.Xaml.Controls.NavigationViewItem [64,496 280x36] f9f6f3x100 f3f2f1x69 f4f3f1x43
+       Image "" # .Image [74,504 20x20] f3f2f1x400
+      ListItem "Accessibility" # .Microsoft.UI.Xaml.Controls.NavigationViewItem [64,536 280x36] f9f6f3x108 f3f2f1x98 f5f3f1x35
+       Image "" # .Image [74,544 20x20] f3f2f1x400
+      ListItem "Privacy & security" # .Microsoft.UI.Xaml.Controls.NavigationViewItem [64,576 280x36] f9f6f3x102 f3f2f0x100 f4f2f0x67
+       Image "" # .Image [74,584 20x20] f3f2f0x344 f3f2f1x56
+      ListItem "Windows Update" # .Microsoft.UI.Xaml.Controls.NavigationViewItem [64,616 280x36] f4f2f0x130 f9f6f3x49 f9f6f2x45
+       Image "" # .Image [74,624 20x20] f4f2f0x400
+   Group "" #PermanentNavigationViewBreadcrumbBar .LandmarkTarget [373,87 193x38] f9fafcx285 fafbfdx130 f9fafbx21
+    Button "Personalization" # .Microsoft.UI.Xaml.Controls.BreadcrumbBarItem [373,87 193x38] f9fafcx285 fafbfdx130 f9fafbx21
+     Text "Personalization" # .TextBlock [373,87 193x38] f9fafcx285 fafbfdx130 f9fafbx21
+   Pane "" # .ScrollViewer [348,139 500x526] f4f1efx18 f2f0efx16 f6f2efx15
+    Image "Desktop preview" #BackgroundImage .Image [380,152 234x171] f4f2f1x29 f7f7f8x23 f4f3f2x21
+    Text "Select a theme to apply" #SystemSettings_Personalize_Theme_Gallery_CapAtSix_GroupTitleTextBlock .TextBlock [372,344 360x19] f5f2f0x61 f4f1f0x50 f3f1f0x49
+    List "Select a theme to apply" #SystemSettings_Personalize_Theme_Gallery_CapAtSix_GridView .GridView [372,375 360x206] f6f2efx42 f5f2f0x29 f6f2f0x28
+     ListItem "Windows (light), 1 images" # .GridViewItem [372,375 116x94] f7f4f2x67 f6f3f1x65 f6f3f0x24
+      Group "Windows (light), 1 images" # .NamedContainerAutomationPeer [374,377 112x90] f7f4f2x61 f6f3f1x58 f7f4f1x21
+     ListItem "Windows (dark), 1 images" # .GridViewItem [492,375 116x94] f5f2f0x157 f6f2f0x104 f6f2efx36
+      Group "Windows (dark), 1 images" # .NamedContainerAutomationPeer [494,377 112x90] f5f2f0x143 f6f2f0x96 f6f2efx26
+     ListItem "Windows spotlight, dynamic images" # .GridViewItem [612,375 116x94] f4f1efx68 f3f0efx67 f4f1f0x54
+      Group "Windows spotlight, dynamic images" # .NamedContainerAutomationPeer [614,377 112x90] f4f1efx60 f3f0efx59 f4f1f0x50
+       Image "Windows Spotlight Icon" #ThemeTypeIcon .Image [698,381 24x24] f3f0efx172 f3f1efx110 f3f1f0x6
+     ListItem "Glow, 4 images" # .GridViewItem [372,473 116x94] f8f5f2x67 f6f3f0x62 f7f4f1x60
+      Group "Glow, 4 images" # .NamedContainerAutomationPeer [374,475 112x90] f8f5f2x61 f7f4f1x57 f6f3f0x57
+     ListItem "Captured Motion, 4 images" # .GridViewItem [492,473 116x94] f6f2efx251 f6f2f0x41 f5f2efx33
+      Group "Captured Motion, 4 images" # .NamedContainerAutomationPeer [494,475 112x90] f6f2efx232 f6f2f0x31 f5f2efx22
+     ListItem "Sunrise, 4 images" # .GridViewItem [612,473 116x94] f3f0efx121 f4f1efx106 f5f1efx76
+      Group "Sunrise, 4 images" # .NamedContainerAutomationPeer [614,475 112x90] f3f0efx107 f4f1efx97 f5f1efx61
+    List "" #settingPagesList .ListView [369,585 458x80] f7f3f0x76 f4f1efx52 f5f1efx37
+     ListItem "Background" # .ListViewItem [369,585 458x71] f7f3f0x86 f4f1efx60 f5f1efx42
+      Group "Background" # .NamedContainerAutomationPeer [372,586 452x69] f7f3f0x87 f4f1efx63 f3f0eex41
+       Text "Background" # .TextBlock [431,603 74x19] f7f3f0x456 f7f3f1x19
+       Text "Background image, color, slideshow" # .TextBlock [431,622 195x16] f7f3f0x185 f6f2efx49 f5f2efx42
+     ListItem "Colors" # .ListViewItem [369,657 458x8] f7f3f0x32 f3f0eex22 f4f1efx18
+      Group "Colors" # .NamedContainerAutomationPeer [372,658 452x7] f7f3f0x28 f3f0eex18 f5f1efx16
+ Pane "" # .ApplicationFrameInputSinkWindow [48,65 800x600] fafbfdx18 ffffffx18 f9fafcx14
+ TitleBar "Settings" #TitleBar . [48,40 800x23] fafbfdx71 f9fafcx35 f6f8fbx22
+  MenuBar "System Menu Bar" #SystemMenuBar . [48,40 22x22] fbfcfex165 ecf1fax100 ebf1fax87
+   MenuItem "System" #Item 1 . [48,40 22x22] fbfcfex165 ecf1fax100 ebf1fax87
+(skipped CabinetWClass | Windows - File Explorer)
+(skipped ConsoleWindowClass | C:\Windows\system32\wsl.exe)
+(skipped Shell_OOBEProxy | Microsoft account)
+(skipped ConsoleWindowClass | C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent)
+(skipped #32770 | System Properties)
+(skipped Progman | Program Manager)
+column 512 : dfe4f0*11 dfe4f0*3 dfe5f0*3 dfe5f0*4 f9fafc*68 f9fafb*8 f9f9fb*16 f8f9fb*3 f8f9fa*11 f8f8fa*6 f8f8f9*7 f7f8f9*6 f7f7f8*12 f7f7f7*3 f6f6f7*10 f6f6f6*5 f6f5f6*5 f5f5f5*11 f5f4f5*3 f5f4f4*13 f4f4f3*3 f4f3f3*14 f4f3f2*26 f4f3f1*5 f4f2f1*15 f5f2f1*14 f5f3f1*62 f6f2f1*8 f6f2f0*72 f6f2ef*74 f6f2f0*14 f6f3f0*5 f7f3f0*87 f6f3f0*27 f6f2f0*13 f6f2ef*34 bdaea1*3 c0b1a5*3 c5b6aa*3 cabbaf*2
+column 40 : e8edf7*3 e9eef8*4 eaeff9*6 ebf0f9*6 ecf1fa*8 edf2fb*3 edf2fb*6 eef3fb*3 edf2fa*5 edf1f9*5 ecf0f8*5 ebf0f8*7 ebeff7*7 eaeef6*4 eaeff6*3 e9eef5*7 e8edf4*8 e8ecf3*22 e8ebf2*9 e7ebf2*5 e7eaf2*9 e6eaf1*5 e6e9f1*3 e5e9f0*3 e5e8f0*5 e4e8f0*4 e3e8ef*5 e2e7ee*5 e1e6ed*3 e0e5ec*4 dee3eb*3 dde2ea*3 dce1e9*3 dbe0e8*3 dadfe8*3 d6dbe5*3 d4d9e3*3 d0d5de*3 cfd4dd*3 ced3dc*3 cdd1da*3 cdd0d9*3 cccfd7*3 cbcdd5*4 caccd3*3 caccd2*3 c9cbd1*3 c9cacf*5 c8c9ce*3 c8c9cd*3 c8c8cd*6 c8c8cc*4 c8c7cb*3 c7c6ca*4 c7c6c9*4 c7c6c8*3 c6c5c7*4 c6c4c6*6 c6c4c5*4 c5c3c4*5 c4c2c3*3 c4c2c2*6 c3c1c0*4 c2c0bf*4 c2c0be*3 c1bfbe*3 c0bfbd*3 c0bebc*6 bfbebb*3 bfbdbb*3 bebdba*5 bebcba*3 bdbcb9*4 bdbcb8*3 bcbbb8*6 bcbab7*7 bbbab6*9 bbb9b6*4 bbb9b5*10 bab9b5*3 bab8b4*13 bbb8b4*14 bbb8b3*19 bcb8b2*21 bcb7b2*11 bdb7b2*7 bdb7b1*10 beb7b1*7 beb6b1*3 beb6b0*9 bfb6b0*5 bfb6af*4 c0b6af*13 c1b6af*8 c2b6ae*9 c3b6ae*7 c4b6ae*12 c5b6ae*7 c6b7ae*11 c7b7ae*4 c7b8ae*3 c8b8ae*8 c9b9ae*5 cabab0*3 cabbb0*4 ccbbb1*3 cdbdb2*3 cfbfb4*4 d1c1b6*4 d1c2b8*1

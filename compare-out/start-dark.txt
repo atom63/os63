@@ -1,0 +1,8 @@
+﻿(skipped Shell_TrayWnd | )
+(skipped Shell_OOBEProxy | Microsoft account)
+(skipped ConsoleWindowClass | C:\Windows\system32\wsl.exe)
+(skipped ConsoleWindowClass | C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent)
+(skipped #32770 | System Properties)
+(skipped Progman | Program Manager)
+column 512 : dfe4f0*11 dfe4f0*3 dfe5f0*3 dfe5f0*4 f9fafc*68 f9fafb*8 f9f9fb*16 f8f9fb*3 f8f9fa*11 f8f8fa*6 f8f8f9*7 f7f8f9*6 f7f7f8*12 f7f7f7*3 f6f6f7*10 f6f6f6*5 f6f5f6*5 f5f5f5*11 f5f4f5*3 f5f4f4*13 f4f4f3*3 f4f3f3*14 f4f3f2*26 f4f3f1*5 f4f2f1*15 f5f2f1*14 f5f3f1*62 f6f2f1*8 f6f2f0*72 f6f2ef*74 f6f2f0*14 f6f3f0*5 f7f3f0*87 f6f3f0*27 f6f2f0*13 f6f2ef*34 bdaea1*3 c0b1a5*3 c5b6aa*3 cabbaf*2
+column 40 : e8edf7*3 e9eef8*4 eaeff9*6 ebf0f9*6 ecf1fa*8 edf2fb*3 edf2fb*6 eef3fb*3 edf2fa*5 edf1f9*5 ecf0f8*5 ebf0f8*7 ebeff7*7 eaeef6*4 eaeff6*3 e9eef5*7 e8edf4*8 e8ecf3*22 e8ebf2*9 e7ebf2*5 e7eaf2*9 e6eaf1*5 e6e9f1*3 e5e9f0*3 e5e8f0*5 e4e8f0*4 e3e8ef*5 e2e7ee*5 e1e6ed*3 e0e5ec*4 dee3eb*3 dde2ea*3 dce1e9*3 dbe0e8*3 dadfe8*3 d6dbe5*3 d4d9e3*3 d0d5de*3 cfd4dd*3 ced3dc*3 cdd1da*3 cdd0d9*3 cccfd7*3 cbcdd5*4 caccd3*3 caccd2*3 c9cbd1*3 c9cacf*5 c8c9ce*3 c8c9cd*3 c8c8cd*6 c8c8cc*4 c8c7cb*3 c7c6ca*4 c7c6c9*4 c7c6c8*3 c6c5c7*4 c6c4c6*6 c6c4c5*4 c5c3c4*5 c4c2c3*3 c4c2c2*6 c3c1c0*4 c2c0bf*4 c2c0be*3 c1bfbe*3 c0bfbd*3 c0bebc*6 bfbebb*3 bfbdbb*3 bebdba*5 bebcba*3 bdbcb9*4 bdbcb8*3 bcbbb8*6 bcbab7*7 bbbab6*9 bbb9b6*4 bbb9b5*10 bab9b5*3 bab8b4*13 bbb8b4*14 bbb8b3*19 bcb8b2*21 bcb7b2*11 bdb7b2*7 bdb7b1*10 beb7b1*7 beb6b1*3 beb6b0*9 bfb6b0*5 bfb6af*4 c0b6af*13 c1b6af*8 c2b6ae*9 c3b6ae*7 c4b6ae*12 c5b6ae*7 c6b7ae*11 c7b7ae*4 c7b8ae*3 c8b8ae*8 c9b9ae*5 cabab0*3 cabbb0*4 ccbbb1*3 cdbdb2*3 cfbfb4*4 d1c1b6*4 d1c2b8*1
