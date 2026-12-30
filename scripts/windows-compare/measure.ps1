@@ -4,7 +4,8 @@ New-Item -ItemType Directory -Force out | Out-Null
 Add-Type -AssemblyName System.Drawing, System.Windows.Forms, UIAutomationClient, UIAutomationTypes
 Add-Type @'
 using System; using System.Runtime.InteropServices;
-public class K { [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+public class K { [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+ [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, UIntPtr e); [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
  [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int n); [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, UIntPtr e);
  [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
  [DllImport("user32.dll")] public static extern int SendMessageTimeout(IntPtr h, uint m, UIntPtr w, string l, uint f, uint t, out UIntPtr r); }
@@ -51,13 +52,17 @@ foreach($i in 1..3) { $k=$walker.GetFirstChild([System.Windows.Automation.Automa
   Get-Process WWAHost,UserOOBEBroker,CloudExperienceHostBroker,FirstLogonAnim -ErrorAction SilentlyContinue | ForEach-Object { "stop $($_.ProcessName)" | Add-Content out/info.txt; $_ | Stop-Process -Force }
   Start-Sleep 2 }
 $p='HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
+Start-Sleep 8
 foreach($m in @('light','dark')) {
   $v=[int]($m -eq 'light'); Set-ItemProperty $p AppsUseLightTheme $v -Type DWord; Set-ItemProperty $p SystemUsesLightTheme $v -Type DWord; Set-ItemProperty $p EnableTransparency 1 -Type DWord
   $r=[UIntPtr]::Zero; [K]::SendMessageTimeout([IntPtr]0xffff,0x1A,[UIntPtr]::Zero,'ImmersiveColorSet',2,3000,[ref]$r) | Out-Null; Start-Sleep 4
   Scene "taskbar-$m" 'Shell_TrayWnd'
-  Win 0; Start-Sleep 4; Scene "start-$m" 'Start|Search|CoreWindow'; Esc; Start-Sleep 1
-  Win 0x41; Start-Sleep 4; Scene "quick-$m" 'Quick|ControlCenter|CoreWindow'; Esc; Start-Sleep 1
-  Win 0x4E; Start-Sleep 4; Scene "calendar-$m" 'Notification|Calendar|CoreWindow|XamlExplorer'; Esc; Start-Sleep 1
+  foreach($t in @(@('start','StartButton',''),@('quick','','Volume'),@('calendar','','Clock'))) {
+    $tb=$walker.GetFirstChild([System.Windows.Automation.AutomationElement]::RootElement); while($tb -and $tb.Current.ClassName -ne 'Shell_TrayWnd'){ $tb=$walker.GetNextSibling($tb) }
+    $hit=$null; foreach($e in $tb.FindAll('Descendants',[System.Windows.Automation.Condition]::TrueCondition)){ if(($t[1] -and $e.Current.AutomationId -eq $t[1]) -or ($t[2] -and $e.Current.Name -like "$($t[2])*")){ $hit=$e; break } }
+    if($hit){ $r=$hit.Current.BoundingRectangle; [K]::SetCursorPos([int]($r.X+$r.Width/2),[int]($r.Y+$r.Height/2)) | Out-Null; Start-Sleep -Milliseconds 400; [K]::mouse_event(2,0,0,0,[UIntPtr]::Zero); [K]::mouse_event(4,0,0,0,[UIntPtr]::Zero) } else { "no $($t[0])" | Add-Content out/info.txt }
+    Start-Sleep 4; Scene "$($t[0])-$m" 'CoreWindow|ControlCenter|Start|Quick|Notification|Calendar|XamlExplorer|Host'; Esc; Start-Sleep 1
+  }
   Start-Process explorer 'C:\Users'; Start-Sleep 6; Scene "explorer-$m" 'CabinetWClass'
   Start-Process 'ms-settings:taskbar'; Start-Sleep 6; Scene "settings-$m" 'Settings|ApplicationFrameWindow'
   Get-Process SystemSettings -ErrorAction SilentlyContinue | Stop-Process -Force
