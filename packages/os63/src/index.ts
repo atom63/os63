@@ -18,6 +18,11 @@ export {
   DOCK_SIZE_RANGE,
   useDockSettings,
 } from './stores/dock-store'
+export {
+  changeTaskbarSettings,
+  type TaskbarSettings,
+  useTaskbarSettings,
+} from './stores/taskbar-store'
 export { getNoteSummary, getNoteText, isPlainNote, type NoteDoc } from './stores/note-doc'
 export { isBlankSticky, selectStickyNote, useNotesStore, type Note } from './stores/notes-store'
 export {

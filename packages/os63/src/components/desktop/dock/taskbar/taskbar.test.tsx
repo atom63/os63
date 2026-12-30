@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Os63Provider } from '../../../../provider'
 import { type AppDefinition, useWindowManager } from '../../../../windowing'
+import { changeTaskbarSettings } from '../../../../stores/taskbar-store'
 import { LAUNCHER_SCROLL_CLASSES } from '../config'
 import { Taskbar } from './taskbar'
 
@@ -37,6 +38,15 @@ describe('Taskbar', () => {
   it('ends with the clock on a desktop', () => {
     renderTaskbar(1280)
     expect(screen.getByRole('button', { name: /^Calendar/ })).toBeTruthy()
+  })
+
+  it('leaves out what Settings turned off', () => {
+    changeTaskbarSettings({ showsTaskView: false, showsWidgets: false })
+    renderTaskbar(1280)
+    expect(screen.queryByRole('button', { name: 'Task View' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /widgets/i })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Notes' })).toBeTruthy()
+    changeTaskbarSettings({ showsTaskView: true, showsWidgets: true })
   })
 
   // The whole bar scrolled on a phone, so an icon at one end was always cut off.

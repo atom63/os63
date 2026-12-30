@@ -11,6 +11,9 @@ const SECTIONS: readonly AppearanceSectionId[] = ['surface', 'surfaceTint', 'rad
 export function Atom63Section() {
   const controller = usePersonalizationController()
   const reset = usePersonalizationStore(state => state.reset)
+  const undo = usePersonalizationStore(state => state.undo)
+  const canUndo = usePersonalizationStore(state => state.undoStack.length > 0)
+  const isWindows = usePersonalizationStore(state => state.osSystem === 'windows')
 
   return (
     <>
@@ -29,12 +32,27 @@ export function Atom63Section() {
       </div>
       <SettingsGroup>
         <SettingsRow
-          description="Colors, text, icons, wallpaper and the options here. Edit > Undo brings yours back."
+          description={`Colors, text, icons, wallpaper and the options here. ${isWindows ? 'Undo' : 'Edit > Undo'} brings yours back.`}
           label="Default appearance"
         >
-          <Button onClick={reset} size="sm" type="button">
-            Reset
-          </Button>
+          <div className="gap-item flex">
+            {/* Settings has no Edit menu on Windows. */}
+            {isWindows && (
+              <Button
+                disabled={!canUndo}
+                onClick={undo}
+                size="sm"
+                type="button"
+                tone="muted"
+                variant="ghost"
+              >
+                Undo
+              </Button>
+            )}
+            <Button onClick={reset} size="sm" type="button">
+              Reset
+            </Button>
+          </div>
         </SettingsRow>
       </SettingsGroup>
     </>

@@ -35,27 +35,29 @@ export function LocationSection() {
       </SettingsRow>
       <SettingsRow label="City">
         {({ controlId }) => (
-          <Combobox
-            autoHighlight
-            disabled={isAutomatic}
-            items={cityIds}
-            onValueChange={value => {
-              if (value) setCityId(value)
-            }}
-            value={city.id}
-          >
-            <ComboboxInput id={controlId} placeholder="Search for a city" />
-            <ComboboxPopup>
-              <ComboboxEmpty>No city found.</ComboboxEmpty>
-              <ComboboxList>
-                {(id: string) => (
-                  <ComboboxItem key={id} value={id}>
-                    {id}
-                  </ComboboxItem>
-                )}
-              </ComboboxList>
-            </ComboboxPopup>
-          </Combobox>
+          <div className="w-56 max-w-full">
+            <Combobox
+              autoHighlight
+              disabled={isAutomatic}
+              items={cityIds}
+              onValueChange={value => {
+                if (value) setCityId(value)
+              }}
+              value={city.id}
+            >
+              <ComboboxInput id={controlId} placeholder="Search for a city" />
+              <ComboboxPopup>
+                <ComboboxEmpty>No city found.</ComboboxEmpty>
+                <ComboboxList>
+                  {(id: string) => (
+                    <ComboboxItem key={id} value={id}>
+                      {id}
+                    </ComboboxItem>
+                  )}
+                </ComboboxList>
+              </ComboboxPopup>
+            </Combobox>
+          </div>
         )}
       </SettingsRow>
     </SettingsGroup>

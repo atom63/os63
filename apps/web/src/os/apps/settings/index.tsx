@@ -19,8 +19,9 @@ import { WallpaperSelector } from './appearance/wallpaper'
 import { DockSection } from './dock-section'
 import { LocationSection } from './location-section'
 import { useRequestedSection } from './open-settings'
-import { SETTINGS_SECTIONS, type SettingsSectionId } from './settings-sections'
+import { type SettingsSectionId, useSettingsSections } from './settings-sections'
 import { SettingsSidebar } from './settings-sidebar'
+import { TaskbarSection } from './taskbar-section'
 
 /** Narrower than this, the list and the page do not fit side by side. */
 const TWO_COLUMN_WIDTH = 560
@@ -40,7 +41,11 @@ interface SettingsAppProps {
 }
 
 export function SettingsApp({ windowId }: SettingsAppProps) {
+  const isWindows = usePersonalizationStore(state => state.osSystem === 'windows')
+  const sections = useSettingsSections()
   const [section, setSection] = useState<SettingsSectionId>('appearance')
+  // The pages before this one, for the Back button Windows has.
+  const [trail, setTrail] = useState<readonly SettingsSectionId[]>([])
   // Only a narrow window goes from the list to a page and back.
   const [isPageOpen, setIsPageOpen] = useState(false)
   // The page slides when someone goes to it or back, not when the window opens or is resized.
@@ -64,11 +69,25 @@ export function SettingsApp({ windowId }: SettingsAppProps) {
     ;(isPageOpen ? backRef.current : row)?.focus()
   }, [isNarrow, isPageOpen, section])
 
-  const goTo = (id: SettingsSectionId) => {
+  const show = (id: SettingsSectionId) => {
     setSection(id)
     setIsPageOpen(true)
     setCanSlide(true)
     if (id !== section) scrollRef.current?.scrollTo({ top: 0 })
+  }
+  const goTo = (id: SettingsSectionId) => {
+    if (id !== section) setTrail([...trail, section])
+    show(id)
+  }
+  const goBack = () => {
+    const previous = trail.at(-1)
+    if (isNarrow) {
+      setCanSlide(true)
+      setIsPageOpen(false)
+    } else if (previous) {
+      setTrail(trail.slice(0, -1))
+      show(previous)
+    }
   }
 
   const requested = useRequestedSection(state => state.section)
@@ -98,7 +117,7 @@ export function SettingsApp({ windowId }: SettingsAppProps) {
     {
       id: 'view',
       label: 'View',
-      items: SETTINGS_SECTIONS.map(({ id, label }) => ({
+      items: sections.map(({ id, label }) => ({
         id,
         label,
         checked: section === id,
@@ -107,36 +126,36 @@ export function SettingsApp({ windowId }: SettingsAppProps) {
     },
   ])
 
-  const label = SETTINGS_SECTIONS.find(({ id }) => id === section)?.label
+  const label = sections.find(({ id }) => id === section)?.label
   const isList = isNarrow === true && !isPageOpen
-  const Page = PAGES[section]
+  const Page = isWindows && section === 'dock' ? TaskbarSection : PAGES[section]
 
   return (
     <div className="relative flex h-full overflow-hidden" ref={containerRef}>
       <WindowChrome
+        // Settings has no menus on Windows. Their shortcuts still work.
+        bars={isWindows ? null : undefined}
         isSidebarOpen={!isNarrow}
         leading={
-          isNarrow ? (
-            <Toolbar aria-label="Navigation">
+          isNarrow || isWindows ? (
+            // On a wide window the arrow stands over the icons of the list.
+            <Toolbar aria-label="Navigation" className={isNarrow ? undefined : '-ms-1.5'}>
               <ToolbarGroup>
                 <ToolbarButton
-                  aria-label="Back to all settings"
-                  disabled={!isPageOpen}
+                  aria-label={isNarrow ? 'Back to all settings' : 'Back'}
+                  disabled={isNarrow ? !isPageOpen : trail.length === 0}
                   ref={backRef}
-                  onClick={() => {
-                    setCanSlide(true)
-                    setIsPageOpen(false)
-                  }}
+                  onClick={goBack}
                   size="icon"
                 >
-                  <Icons.chevronLeft aria-hidden />
+                  {isWindows ? <Icons.arrowLeft aria-hidden /> : <Icons.chevronLeft aria-hidden />}
                 </ToolbarButton>
               </ToolbarGroup>
             </Toolbar>
           ) : undefined
         }
         sidebar={<SettingsSidebar onSelect={goTo} section={section} />}
-        title={isList ? 'Settings' : label}
+        title={isList || isWindows ? 'Settings' : label}
       />
       {isNarrow && (
         <div className="absolute inset-0 isolate" inert={isPageOpen} ref={listRef}>
@@ -146,6 +165,8 @@ export function SettingsApp({ windowId }: SettingsAppProps) {
       <NarrowPage canSlide={canSlide} isNarrow={isNarrow === true} isOpen={isPageOpen}>
         <WindowScrollArea viewportRef={scrollRef}>
           <div className="gap-section p-inset mx-auto flex max-w-2xl flex-col">
+            {/* Windows names the page over its settings, not in the title bar. */}
+            {isWindows && <h2 className="text-foreground text-2xl font-semibold">{label}</h2>}
             <Page />
           </div>
         </WindowScrollArea>

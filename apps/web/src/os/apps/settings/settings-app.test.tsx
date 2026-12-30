@@ -1,7 +1,12 @@
 import { usePersonalizationStore } from '@/stores/personalization-store'
 import { useLocationStore } from '@/stores/location-store'
 import { ThemeProvider } from '@/contexts/theme-context'
-import { changeDockSettings, DOCK_MAGNIFICATION_RANGE } from '@atom63/os63'
+import {
+  changeDockSettings,
+  changeTaskbarSettings,
+  DOCK_MAGNIFICATION_RANGE,
+  useTaskbarSettings,
+} from '@atom63/os63'
 import { useWindowManager, WindowContent } from '@atom63/os63/windowing/components'
 import { UIProvider } from '@atom63/ui-react'
 import { listAppCommands } from '@atom63/ui-react/desktop'
@@ -249,6 +254,20 @@ describe('Settings', () => {
       input.getAttribute('aria-valuetext')
     )
     expect(values).toEqual(['64 px', 'Off'])
+  })
+
+  it('is laid out as Settings is on Windows: page names and a taskbar page that works', async () => {
+    act(() => usePersonalizationStore.getState().setOSSystem('windows'))
+    await open(500)
+    const getHeading = () => find('h2').textContent
+    expect(getRow('Personalization')).toBeDefined()
+    await press(getRow('Taskbar'))
+    expect(getHeading()).toBe('Taskbar')
+    expect(getText()).not.toContain('Magnification')
+    await press(document.querySelector<HTMLElement>('[role="switch"]') ?? undefined)
+    expect(useTaskbarSettings.getState().showsSearch).toBe(false)
+    act(() => changeTaskbarSettings({ showsSearch: true }))
+    act(() => usePersonalizationStore.getState().setOSSystem('macos'))
   })
 
   it('brings back what a reset took', async () => {

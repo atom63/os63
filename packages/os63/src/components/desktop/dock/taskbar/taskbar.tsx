@@ -3,6 +3,7 @@ import { useMemo } from 'react'
 import { cn } from '../../../../core/cn'
 import { useIsMobile } from '../../../../core/hooks/use-mobile'
 import { useOs63 } from '../../../../provider'
+import { useTaskbarSettings } from '../../../../stores/taskbar-store'
 import { useLauncherAppIds, useWindowManager } from '../../../../windowing'
 import type { LauncherFlyoutId } from '../../launcher-flyout'
 import {
@@ -45,6 +46,7 @@ export function Taskbar({
     ? openAppIds.filter(id => !registeredApps.get(id)?.isHelper)
     : openAppIds
   const isStartMenuOpen = openLauncherFlyout === 'start-menu'
+  const { showsSearch, showsTaskView, showsWidgets } = useTaskbarSettings()
   const mouseX = useMotionValue(Number.POSITIVE_INFINITY)
   const launcher = useMemo(
     () => ({
@@ -62,7 +64,7 @@ export function Taskbar({
       <AppsTrigger isActive={isStartMenuOpen} onToggle={() => toggleLauncherFlyout('start-menu')} />
     </div>
   )
-  const search = behavior.showSearch && toggleLauncherFlyout && (
+  const search = behavior.showSearch && showsSearch && toggleLauncherFlyout && (
     <TaskbarSearch
       isAppsLauncherOpen={isStartMenuOpen}
       onToggleAppsLauncher={() => toggleLauncherFlyout('start-menu')}
@@ -70,9 +72,11 @@ export function Taskbar({
   )
   const apps = (
     <>
-      <div className={LAUNCHER_ITEM_SHELL_CLASS}>
-        <TaskViewTrigger />
-      </div>
+      {showsTaskView && (
+        <div className={LAUNCHER_ITEM_SHELL_CLASS}>
+          <TaskViewTrigger />
+        </div>
+      )}
       <div className="flex min-h-0 shrink-0 items-center gap-2" data-slot="os-launcher-apps">
         {pinnedAppIds.map(appId => (
           <div className={LAUNCHER_ITEM_SHELL_CLASS} key={appId}>
@@ -108,7 +112,7 @@ export function Taskbar({
       </div>
     </>
   )
-  const widgetsEntry = (
+  const widgetsEntry = showsWidgets && (
     <TaskbarWidgetsEntry
       isOpen={openLauncherFlyout === 'widgets'}
       onToggle={() => toggleLauncherFlyout?.('widgets')}
