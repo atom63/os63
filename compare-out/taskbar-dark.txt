@@ -1,21 +1,20 @@
-﻿Pane "" # .Shell_TrayWnd [0,720 1024x48] 1c1c1cx252 3d3d3dx41 404040x24
- Pane "" # .Windows.UI.Input.InputSite.WindowClass [0,720 1024x48] 1c1c1cx252 3d3d3dx41 404040x24
-  Pane "" #TaskbarFrame .Taskbar.TaskbarFrameAutomationPeer [0,720 1024x48] 1c1c1cx252 3d3d3dx41 404040x24
+﻿Pane "" # .Shell_TrayWnd [0,720 1024x48] 1c1c1cx254 3d3d3dx41 404040x24
+ Pane "" # .Windows.UI.Input.InputSite.WindowClass [0,720 1024x48] 1c1c1cx254 3d3d3dx41 404040x24
+  Pane "" #TaskbarFrame .Taskbar.TaskbarFrameAutomationPeer [0,720 1024x48] 1c1c1cx254 3d3d3dx41 404040x24
    Button "Widgets" #WidgetsButton .ToggleButton [10,720 44x48] 1c1c1cx263 404040x22 f0f2f4x2
     Image "" #BadgeAnchorSmallTicker .Image [20,732 24x24] 1c1c1cx82 9aa3abx4 969ea6x3
     Image "" #BadgeAnchorSmallTicker .Image [20,732 24x24] 1c1c1cx82 9aa3abx4 969ea6x3
    Button "Start" #StartButton .ToggleButton [223,720 45x48] 1c1c1cx285 404040x23 48cdffx2
    Button "Search" #SearchButton .ToggleButton [270,728 220x32] 3d3d3dx271 616161x21 1c1c1cx16
     Text "Search" #SearchBoxTextBlock .TextBlock [307,734 42x19] 3d3d3dx303 a5a5a5x16 7e7e7ex14
-    Button "Search - Rocca Calascio castle, Abruzzo, Italy" #SearchGleamButton .Button [432,728 56x32] 3d3d3dx124 616161x21 1c1c1cx11
-    Image "" #DynamicSearchBoxGleamImage .Image [401,731 52x26] 3d3d3dx254 98b6b7x2 eee9dcx1
-   Button "Task View" #TaskViewButton .ToggleButton [451,720 44x48] 1c1c1cx130 3d3d3dx30 404040x24
-   Button "Copilot pinned" #Appid: Microsoft.MicrosoftOfficeHub_8wekyb3d8bbwe!Microsoft.MicrosoftOfficeHub .Taskbar.TaskListButtonAutomationPeer [492,720 44x48] 1c1c1cx258 404040x22 5c5c5cx3
-   Button "File Explorer - 1 running window pinned" #Appid: Microsoft.Windows.Explorer .Taskbar.TaskListButtonAutomationPeer [536,720 44x48] 1c1c1cx269 404040x22 15a0f5x2
-   Button "Microsoft Edge pinned" #Appid: MSEdge .Taskbar.TaskListButtonAutomationPeer [580,720 44x48] 292929x152 1c1c1cx71 404040x22
-   Button "Microsoft Store pinned" #Appid: Microsoft.WindowsStore_8wekyb3d8bbwe!App .Taskbar.TaskListButtonAutomationPeer [624,720 44x48] 1c1c1cx248 404040x22 0e539ax2
-   Button "C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent - 1 running window" #Appid: *PID0000046c .Taskbar.TaskListButtonAutomationPeer [668,720 44x48] 1c1c1cx256 404040x22 ffffffx9
-   Button "Terminal - 1 running window" #Appid: Microsoft.WindowsTerminal_8wekyb3d8bbwe!App .Taskbar.TaskListButtonAutomationPeer [712,720 44x48] 1c1c1cx243 404040x22 181818x10
+    Button "Search - Rocca Calascio castle, Abruzzo, Italy" #SearchGleamButton .Button [434,728 56x32] 3d3d3dx111 616161x20 1c1c1cx19
+    Image "" #DynamicSearchBoxGleamImage .Image [435,731 52x26] 3d3d3dx55 5a4b45x3 3e3e3fx3
+   Button "Task View" #TaskViewButton .ToggleButton [492,720 44x48] 1c1c1cx258 404040x22 5c5c5cx3
+   Button "Copilot pinned" #Appid: Microsoft.MicrosoftOfficeHub_8wekyb3d8bbwe!Microsoft.MicrosoftOfficeHub .Taskbar.TaskListButtonAutomationPeer [536,720 44x48] 1c1c1cx269 404040x22 15a0f5x2
+   Button "File Explorer - 1 running window pinned" #Appid: Microsoft.Windows.Explorer .Taskbar.TaskListButtonAutomationPeer [580,720 44x48] 292929x152 1c1c1cx71 404040x22
+   Button "Microsoft Edge pinned" #Appid: MSEdge .Taskbar.TaskListButtonAutomationPeer [624,720 44x48] 1c1c1cx248 404040x22 0e539ax2
+   Button "Microsoft Store pinned" #Appid: Microsoft.WindowsStore_8wekyb3d8bbwe!App .Taskbar.TaskListButtonAutomationPeer [668,720 44x48] 1c1c1cx256 404040x22 ffffffx9
+   Button "C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent - 1 running window" #Appid: *PID000006e0 .Taskbar.TaskListButtonAutomationPeer [712,720 44x48] 1c1c1cx243 404040x22 181818x10
   Button "Show Hidden Icons" #SystemTrayIcon .SystemTray.NormalButton [814,720 32x48] 1c1c1cx468 404040x32 f6f6f6x4
   Button "Network Network
 Internet access
@@ -23,16 +22,15 @@ Internet access
 Ethernet 6
 No internet access" #SystemTrayIcon .SystemTray.AccentButton [850,720 24x48] 1c1c1cx341 404040x24 ffffffx15
   Button "Volume No audio device is installed" #SystemTrayIcon .SystemTray.OmniButtonRight [878,720 24x48] 1c1c1cx324 404040x24 ffffffx20
-  Button "Clock 1:19 PM
-‎12/‎30/‎2026" #SystemTrayIcon .SystemTray.OmniButtonLeft [910,720 70x48] 1c1c1cx326 404040x24 bababax11
+  Button "Clock 1:23 PM
+‎12/‎30/‎2026" #SystemTrayIcon .SystemTray.OmniButtonLeft [910,720 70x48] 1c1c1cx326 404040x24 bababax10
   Button "Notifications No new notifications (Do not disturb on)" #SystemTrayIcon .SystemTray.OmniButtonRight [984,720 24x48] 1c1c1cx328 404040x24 ffffffx9
   Button "Show Desktop" #SystemTrayIcon .SystemTray.ShowDesktopButton [1012,720 12x48] 1c1c1cx180 404040x12
  Pane "" # .TrayNotifyWnd [814,720 210x48] 1c1c1cx337 404040x24 ffffffx11
- Pane "" #40965 .ReBarWindow32 [179,720 401x48] 1c1c1cx196 3d3d3dx104 404040x25
-  Pane "Running applications" # .MSTaskSwWClass [179,720 401x48] 1c1c1cx196 3d3d3dx104 404040x25
-(skipped CASCADIA_HOSTING_WINDOW_CLASS | C:\Windows\system32\wsl.exe)
+ Pane "" #40965 .ReBarWindow32 [223,720 401x48] 1c1c1cx173 3d3d3dx91 404040x25
+  Pane "Running applications" # .MSTaskSwWClass [225,720 399x40] 1c1c1cx162 3d3d3dx141 404040x24
 (skipped CabinetWClass | Users - File Explorer)
 (skipped ConsoleWindowClass | C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent)
 (skipped Progman | Program Manager)
-column 512 : fffef9*5 fffefa*3 fffefc*4 fefffa*5 202020*38 2c2c2c*8 383838*14 e2e2e2*5 383838*11 2c2c2c*8 191919*46 191919*31 191919*20 191919*360 171717*8 171717*7 1c1c1c*24 1c1c1c*12 1c1c1c*13
-column 40 : 0091e6*4 0091e6*3 040d67*3 000000*29 000000*8 000066*4 2ac2d1*5 0e539a*9 1c1c1c*15 1c1c1c*16
+column 512 : 202020*38 2c2c2c*8 383838*14 e2e2e2*5 383838*11 2c2c2c*8 191919*46 191919*31 191919*20 191919*360 171717*8 171717*7 1c1c1c*24 1c1c1c*12 1c1c1c*13
+column 40 : 0091e6*4 0091e6*3 000000*29 000000*8 000066*4 2ac2d1*5 0e539a*9 1c1c1c*15 1c1c1c*16

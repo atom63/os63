@@ -1,6 +1,6 @@
-﻿(skipped Shell_TrayWnd | )
+﻿Window "C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent" #Console Window .ConsoleWindowClass [-32000,-32000 160x28] off
+ Document "Text Area" #Text Area . [-32000,-32000 160x28] off
 (skipped ConsoleWindowClass | C:\Windows\system32\wsl.exe)
-(skipped ConsoleWindowClass | C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent)
 (skipped Progman | Program Manager)
-column 512 : fffef9*5 fffefa*3 fffefc*4 fefffa*5 eeeeee*12 eeeeee*7 eeeeee*13
-column 40 : 0091e6*4 0091e6*3 040d67*3 000000*29 000000*8 000066*4 2ac2d1*5 0e539a*9 eeeeee*15 eeeeee*16
+column 512 : eeeeee*16 ffffff*11 cacaca*5 ffffff*10 eeeeee*15 f2f2f2*432 f5f5f5*97 eeeeee*63 e4bf88*4 e2bd86*3 eeeeee*12 eeeeee*7 eeeeee*13
+column 40 : 0091e6*4 0091e6*3 000000*29 000000*8 000066*4 2ac2d1*5 0e539a*9 eeeeee*15 eeeeee*16

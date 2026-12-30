@@ -1,6 +1,7 @@
 ﻿(skipped Shell_TrayWnd | )
-Window "Users - File Explorer" # .CabinetWClass [148,96 800x600] 191919x234 202020x27 1c1c1cx22
- Pane "" # .TITLE_BAR_SCAFFOLDING_WINDOW_CLASS [443,96 497x35] 202020x408 3d3d3dx15 3e3e3ex6
+(skipped CASCADIA_HOSTING_WINDOW_CLASS | Terminal)
+Window "Users - File Explorer" # .CabinetWClass [148,96 800x600] 191919x252 202020x27 1c1c1cx22
+ Pane "" # .TITLE_BAR_SCAFFOLDING_WINDOW_CLASS [443,96 497x35] 202020x408 3f3f3fx21 404040x2
  Pane "Users" # .ShellTabWindowClass [156,232 784x456] 191919x342 1c1c1cx24 171717x19
   Pane "" # .DUIViewWndClassName [156,232 784x456] 191919x342 1c1c1cx24 171717x19
    StatusBar "Status bar" #StatusBarModuleInner .StatusBarModuleInner [156,664 784x24] 1c1c1cx286 dededex2
@@ -11,10 +12,10 @@ Window "Users - File Explorer" # .CabinetWClass [148,96 800x600] 191919x234 2020
      RadioButton "Large Icons" #ViewMode_LargeIcons .SelectorButton [912,664 24x24] 1c1c1cx160 b9b7b7x62 ffffffx40
    Pane "Control Host" #ProperTreeHost .ProperTreeHost [158,232 154x432] 191919x308 171717x48 333333x22
     Pane "Navigation Pane" #100 .SysTreeView32 [158,232 154x432] 191919x308 171717x48 333333x22
-   Pane "Shell Folder View" #listview .DUIListView [316,232 624x432] 191919x361 f3f3f3x23
-    List "Items View" # .UIItemsView [316,232 624x432] 191919x361 f3f3f3x23
+   Pane "Shell Folder View" #listview .DUIListView [316,232 624x432] 191919x384
+    List "Items View" # .UIItemsView [316,232 624x432] 191919x384
      Pane "Horizontal" #HorizontalScrollBar .LineHScrollBar [316,647 624x17] 171717x362 959595x46
-     Header "Header" # .UIViewHeader [316,232 626x25] 191919x299 343434x13 a3dec1x4
+     Header "Header" # .UIViewHeader [316,232 626x25] 191919x299 a3dec1x4 194184x2
       SplitButton "Name" #System.ItemNameDisplay .UIColumnHeader [316,232 272x25] 191919x316 844119x5 242424x1
        Button "Filter dropdown" #DropDown .Button [572,232 15x25] 191919x195
       SplitButton "Date modified" #System.DateModified .UIColumnHeader [588,232 144x25] 191919x277 191964x9 a3dec1x6
@@ -23,19 +24,19 @@ Window "Users - File Explorer" # .CabinetWClass [148,96 800x600] 191919x234 2020
        Button "Filter dropdown" #DropDown .Button [836,232 15x25] 191919x195
       SplitButton "Size" #System.Size .UIColumnHeader [852,232 80x25] 191919x334 dededex5 191964x4
        Button "Filter dropdown" #DropDown .Button [916,232 15x25] 191919x195
-     ListItem "installer" #0 .UIItem [330,263 598x24] 191919x205 f3f3f3x33 1d1d1dx23
+     ListItem "installer" #0 .UIItem [330,263 598x24] 191919x263 baffddx8 a3dec1x4
       Edit "Name" #System.ItemNameDisplay .UIProperty [352,266 236x19] 191919x433 191971x9 baffddx9
       Edit "Date modified" #System.DateModified .UIProperty [588,266 144x19] 191919x383 844119x17 dededex10
       Edit "Type" #System.ItemTypeText .UIProperty [732,266 120x19] 191919x403 191964x14 844119x11
-      Edit "Size" #System.Size .UIProperty [852,266 80x19] 191919x494 f3f3f3x19
+      Edit "Size" #System.Size .UIProperty [852,266 80x19] 191919x513
      ListItem "Public" #1 .UIItem [330,291 598x24] 191919x265 974819x4 a3dec1x4
       Edit "Name" #System.ItemNameDisplay .UIProperty [352,294 236x19] 191919x439 baffddx4 97ddffx3
       Edit "Date modified" #System.DateModified .UIProperty [588,294 144x19] 191919x381 844119x15 dededex9
       Edit "Type" #System.ItemTypeText .UIProperty [732,294 120x19] 191919x403 191964x14 844119x11
       Edit "Size" #System.Size .UIProperty [852,294 80x19] 191919x513
-     ListItem "runneradmin" #2 .UIItem [330,319 598x24] 191919x268 baffddx3 c18441x2
+     ListItem "runneradmin" #2 .UIItem [330,319 598x24] 191919x267 a3dec1x4 baffddx3
       Edit "Name" #System.ItemNameDisplay .UIProperty [352,322 236x19] 191919x419 191971x17 974819x8
-      Edit "Date modified" #System.DateModified .UIProperty [588,322 144x19] 191919x374 844119x18 dededex11
+      Edit "Date modified" #System.DateModified .UIProperty [588,322 144x19] 191919x370 844119x16 dededex8
       Edit "Type" #System.ItemTypeText .UIProperty [732,322 120x19] 191919x403 191964x14 844119x11
       Edit "Size" #System.Size .UIProperty [852,322 80x19] 191919x513
  Pane "" # .Microsoft.UI.Content.DesktopChildSiteBridge [156,98 784x134] 191919x138 2c2c2cx102 202020x92
@@ -61,19 +62,18 @@ Window "Users - File Explorer" # .CabinetWClass [148,96 800x600] 191919x234 2020
    Group "" #FileExplorerSearchBox .AutoSuggestBox [771,144 158x32] 383838x328 bbbbbbx6 a3a3a3x5
     Edit " Search Users" #TextBox .TextBox [771,144 158x32] 383838x328 bbbbbbx6 a3a3a3x5
      Text " Search Users" # .TextBlock [782,150 83x19] 383838x411 7a7a7ax25 d2d2d2x18
-(skipped CASCADIA_HOSTING_WINDOW_CLASS | C:\Windows\system32\wsl.exe)
-Window "Users - File Explorer" # .CabinetWClass [122,70 800x600] 191919x265 3a3a3ax23 383838x17
- Pane "" # .TITLE_BAR_SCAFFOLDING_WINDOW_CLASS [417,70 497x35] 202020x98 1f1f1fx84 1e1e1ex50
- Pane "Users" # .ShellTabWindowClass [130,206 784x456] 191919x344 171717x34 121212x11
-  Pane "" # .DUIViewWndClassName [130,206 784x456] 191919x344 171717x34 121212x11
-   StatusBar "Status bar" #StatusBarModuleInner .StatusBarModuleInner [130,638 784x24] 191919x147 171717x121 959595x17
-    Group "Property Field" #System.StatusBarViewItemCount .Element [137,638 52x24] 191919x175 161616x24 121212x14
-     Text "3 items" #PropertyValue .MetadataLabel [142,638 42x24] 191919x149 131313x22 121212x12
+Window "Users - File Explorer" # .CabinetWClass [122,70 800x600] 191919x265 3a3a3ax29 383838x17
+ Pane "" # .TITLE_BAR_SCAFFOLDING_WINDOW_CLASS [417,70 497x35] 202020x264 1f1f1fx48 1e1e1ex26
+ Pane "Users" # .ShellTabWindowClass [130,206 784x456] 191919x343 171717x34 131313x8
+  Pane "" # .DUIViewWndClassName [130,206 784x456] 191919x343 171717x34 131313x8
+   StatusBar "Status bar" #StatusBarModuleInner .StatusBarModuleInner [130,638 784x24] 191919x135 171717x121 959595x17
+    Group "Property Field" #System.StatusBarViewItemCount .Element [137,638 52x24] 191919x199 1a1a1ax24 181818x14
+     Text "3 items" #PropertyValue .MetadataLabel [142,638 42x24] 191919x171 131313x12 161616x12
     Group "View Modes" #ViewButtonsGroup .SelectorNoDefault [862,638 48x24] 171717x144 191919x120 959595x24
      RadioButton "Details" #ViewMode_Details .SelectorButton [862,638 24x24] 171717x144 191919x120 959595x24
      RadioButton "Large Icons" #ViewMode_LargeIcons .SelectorButton [886,638 24x24] 171717x144 191919x120 959595x24
-   Pane "Control Host" #ProperTreeHost .ProperTreeHost [132,206 154x432] 191919x283 333333x21 131313x17
-    Pane "Navigation Pane" #100 .SysTreeView32 [132,206 154x432] 191919x283 333333x21 131313x17
+   Pane "Control Host" #ProperTreeHost .ProperTreeHost [132,206 154x432] 191919x290 181818x23 333333x21
+    Pane "Navigation Pane" #100 .SysTreeView32 [132,206 154x432] 191919x290 181818x23 333333x21
    Pane "Shell Folder View" #listview .DUIListView [290,206 624x432] 191919x378 616060x1 525252x1
     List "Items View" # .UIItemsView [290,206 624x432] 191919x378 616060x1 525252x1
      Pane "Horizontal" #HorizontalScrollBar .LineHScrollBar [290,621 624x17] 191919x408
@@ -91,25 +91,25 @@ Window "Users - File Explorer" # .CabinetWClass [122,70 800x600] 191919x265 3a3a
       Edit "Date modified" #System.DateModified .UIProperty [562,240 144x19] 191919x395 dededex11 191964x8
       Edit "Type" #System.ItemTypeText .UIProperty [706,240 120x19] 191919x406 636363x17 a3dec1x15
       Edit "Size" #System.Size .UIProperty [826,240 80x19] 191919x475 a3dec1x6 dea364x4
-     ListItem "Public" #1 .UIItem [304,265 598x24] 191919x226 1d1d1dx22 959595x12
-      Edit "Name" #System.ItemNameDisplay .UIProperty [326,268 236x19] 191919x363 1d1d1dx23 f3f3f3x23
-      Edit "Date modified" #System.DateModified .UIProperty [562,268 144x19] 191919x329 1d1d1dx24 f3f3f3x24
-      Edit "Type" #System.ItemTypeText .UIProperty [706,268 120x19] 191919x359 1d1d1dx24 f3f3f3x24
-      Edit "Size" #System.Size .UIProperty [826,268 80x19] 191919x459 1d1d1dx27 f3f3f3x27
+     ListItem "Public" #1 .UIItem [304,265 598x24] 191919x248 959595x12 191971x8
+      Edit "Name" #System.ItemNameDisplay .UIProperty [326,268 236x19] 191919x409 974819x7 ffffffx4
+      Edit "Date modified" #System.DateModified .UIProperty [562,268 144x19] 191919x377 641919x11 191964x11
+      Edit "Type" #System.ItemTypeText .UIProperty [706,268 120x19] 191919x407 844119x13 a3dec1x11
+      Edit "Size" #System.Size .UIProperty [826,268 80x19] 191919x513
      ListItem "runneradmin" #2 .UIItem [304,293 598x24] 191919x248 959595x12 191964x5
       Edit "Name" #System.ItemNameDisplay .UIProperty [326,296 236x19] 191919x406 baffddx14 974819x7
       Edit "Date modified" #System.DateModified .UIProperty [562,296 144x19] 191919x380 641919x11 a3dea3x9
       Edit "Type" #System.ItemTypeText .UIProperty [706,296 120x19] 191919x407 844119x13 a3dec1x11
       Edit "Size" #System.Size .UIProperty [826,296 80x19] 191919x513
- Pane "" # .Microsoft.UI.Content.DesktopChildSiteBridge [130,72 784x134] 2c2c2cx91 202020x67 383838x64
-  Pane "" # .InputSiteWindowClass [130,72 784x134] 2c2c2cx91 202020x67 383838x64
-   Tab "" #TabView .Microsoft.UI.Xaml.Controls.TabView [130,72 784x38] 202020x133 1f1f1fx82 1e1e1ex32
-    List "" #TabListView .ListView [132,72 250x38] 202020x94 1f1f1fx66 262626x44
-     TabItem "Users" # .ListViewItem [134,78 248x32] 202020x73 2c2c2cx42 272727x40
-      Image "" # .Image [146,86 16x16] 202020x30 292929x17 282828x10
-      Text "Users" # .TextBlock [172,86 30x15] 202020x120 282828x77 272727x69
-      Button "Close Tab" #CloseButton .Button [342,82 32x24] 202020x96 272727x64 292929x32
-    Button "Add New Tab" #AddButton .Button [385,83 32x24] 202020x144 1d1d1dx64 1c1c1cx32
+ Pane "" # .Microsoft.UI.Content.DesktopChildSiteBridge [130,72 784x134] 202020x104 2c2c2cx104 383838x64
+  Pane "" # .InputSiteWindowClass [130,72 784x134] 202020x104 2c2c2cx104 383838x64
+   Tab "" #TabView .Microsoft.UI.Xaml.Controls.TabView [130,72 784x38] 202020x267 1f1f1fx31 2c2c2cx28
+    List "" #TabListView .ListView [132,72 250x38] 202020x160 2c2c2cx97 2b2b2bx55
+     TabItem "Users" # .ListViewItem [134,78 248x32] 2c2c2cx95 202020x85 2b2b2bx56
+      Image "" # .Image [146,86 16x16] 202020x30 2b2b2bx25 2a2a2ax8
+      Text "Users" # .TextBlock [172,86 30x15] 202020x120 2b2b2bx78 2a2a2ax75
+      Button "Close Tab" #CloseButton .Button [342,82 32x24] 202020x96 2b2b2bx64 2a2a2ax32
+    Button "Add New Tab" #AddButton .Button [385,83 32x24] 202020x176 1f1f1fx64 1c1c1cx31
    Group "" #PART_AutoSuggestBox .AutoSuggestBox [331,118 406x32] 202020x171 2c2c2cx145 383838x66
     Edit "Address Bar" #TextBox .TextBox [331,118 406x32] 202020x171 2c2c2cx145 383838x66
    SplitButton "This PC" #FirstCrumbStackPanel .FileExplorerExtensions.FirstCrumbStackPanelControl [344,122 51x24] 2c2c2cx292 383838x17 353535x1
@@ -126,5 +126,5 @@ Window "Users - File Explorer" # .CabinetWClass [122,70 800x600] 191919x265 3a3a
      Text " Search Users" # .TextBlock [756,124 83x19] 202020x308 2c2c2cx196 1d1d1dx28
 (skipped ConsoleWindowClass | C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent)
 (skipped Progman | Program Manager)
-column 512 : fffef9*5 fffefa*3 fffefc*4 fefffa*5 1f1f1f*7 1e1e1e*4 1d1d1d*3 1c1c1c*3 202020*38 2c2c2c*8 383838*32 2c2c2c*8 191919*18 191919*23 191919*31 191919*20 191919*360 171717*8 171717*7 1c1c1c*24 050505*6 060606*8 070707*7 080808*7 090909*3 1c1c1c*12 1c1c1c*7 1c1c1c*13
-column 40 : 0091e6*4 0091e6*3 040d67*3 000000*29 000000*8 000066*4 2ac2d1*5 0e539a*9 1c1c1c*15 1c1c1c*16
+column 512 : 202020*14 1f1f1f*4 202020*38 2c2c2c*8 383838*32 2c2c2c*8 191919*18 191919*23 191919*415 171717*8 171717*7 1c1c1c*24 1c1c1c*12 1c1c1c*13
+column 40 : 0091e6*4 0091e6*3 000000*29 000000*8 000066*4 2ac2d1*5 0e539a*9 1c1c1c*15 1c1c1c*16

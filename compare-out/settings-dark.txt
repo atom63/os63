@@ -79,10 +79,10 @@ Window "Settings" # .ApplicationFrameWindow [80,64 816x641] 202020x128 2b2b2bx11
        Text "Show pen menu icon when pen is in use" # .TextBlock [505,689 217x8] 2b2b2bx181 cfcfcfx4 b7b7b7x3
        Button "Pen Menu" #SystemSettings_DesktopTaskbar_InkWorkspace_ToggleSwitch .ToggleSwitch [747,667 72x30] 2b2b2bx223 272727x75 cececex14
  Pane "" # .ApplicationFrameInputSinkWindow [88,97 800x600] 202020x183 2b2b2bx126 2d2d2dx61
-(skipped CabinetWClass | Users - File Explorer)
 (skipped CASCADIA_HOSTING_WINDOW_CLASS | C:\Windows\system32\wsl.exe)
+(skipped CabinetWClass | Users - File Explorer)
 (skipped CabinetWClass | Users - File Explorer)
 (skipped ConsoleWindowClass | C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent)
 (skipped Progman | Program Manager)
-column 512 : fffef9*5 fffefa*3 fffefc*4 fdfef9*3 202020*8 2d2d2d*30 202020*71 2d2d2d*24 d9d9d9*4 2d2d2d*36 2b2b2b*50 2b2b2b*28 2b2b2b*23 2b2b2b*25 2b2b2b*26 2b2b2b*16 2b2b2b*4 2b2b2b*8 9d9d9d*9 2b2b2b*10 2b2b2b*12 202020*3 2d2d2d*24 2d2d2d*3 2d2d2d*36 2b2b2b*32 9d9d9d*9 2b2b2b*13 2b2b2b*11 2b2b2b*10 2b2b2b*16 2b2b2b*18 2b2b2b*14 9d9d9d*4 040404*8 050505*5 060606*7 1c1c1c*13 1c1c1c*5 1c1c1c*5
-column 40 : 0091e6*4 0091e6*3 040d67*3 000000*29 000000*8 000066*4 2ac1d0*5 0e5399*9 1c1c1c*15 1c1c1c*16
+column 512 : 202020*8 2d2d2d*30 202020*71 2d2d2d*24 d9d9d9*4 2d2d2d*36 2b2b2b*50 2b2b2b*28 2b2b2b*23 2b2b2b*25 2b2b2b*26 2b2b2b*16 2b2b2b*4 2b2b2b*8 9d9d9d*9 2b2b2b*10 2b2b2b*12 202020*3 2d2d2d*24 2d2d2d*3 2d2d2d*36 2b2b2b*32 9d9d9d*9 2b2b2b*13 2b2b2b*11 2b2b2b*10 2b2b2b*16 2b2b2b*18 2b2b2b*14 9d9d9d*4 1c1c1c*47
+column 40 : 0091e6*4 0091e6*3 000000*29 000000*8 000060*4 26b0bd*5 0d4b8b*5 0d4b8a*4 1c1c1c*15 1c1c1c*16
