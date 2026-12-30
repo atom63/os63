@@ -4,7 +4,8 @@ New-Item -ItemType Directory -Force out | Out-Null
 Add-Type -AssemblyName System.Drawing, System.Windows.Forms, UIAutomationClient, UIAutomationTypes
 Add-Type @'
 using System; using System.Runtime.InteropServices;
-public class K { [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, UIntPtr e);
+public class K { [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+ [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int n); [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, UIntPtr e);
  [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
  [DllImport("user32.dll")] public static extern int SendMessageTimeout(IntPtr h, uint m, UIntPtr w, string l, uint f, uint t, out UIntPtr r); }
 '@
@@ -29,7 +30,7 @@ function Walk($el,$b,$depth,$out) {
     $k=$walker.GetFirstChild($el); while($k){ Walk $k $b ($depth+1) $out; $k=$walker.GetNextSibling($k) } } catch {}
 }
 function Scene($name,$filter) {
-  $b=Snap; $out=New-Object System.Collections.Generic.List[string]; $script:left=260
+  $b=Snap; $out=New-Object System.Collections.Generic.List[string]; $script:left=170
   $k=$walker.GetFirstChild([System.Windows.Automation.AutomationElement]::RootElement)
   while($k){ $c=$k.Current; $line="$($c.ClassName) | $($c.Name)"; if($line -match $filter){ Walk $k $b 0 $out } else { $out.Add("(skipped $line)") }; $k=$walker.GetNextSibling($k) }
   # a column of pixels through the middle and through the bottom centre, as runs of one colour
@@ -39,15 +40,25 @@ function Scene($name,$filter) {
 "screen $($scr.Width)x$($scr.Height) session $([Diagnostics.Process]::GetCurrentProcess().SessionId) explorer $((Get-Process explorer -ErrorAction SilentlyContinue).Count)" | Set-Content out/info.txt
 (Get-ComputerInfo -Property OsName,OsVersion,OsBuildNumber | Out-String) | Add-Content out/info.txt
 (New-Object System.Drawing.Text.InstalledFontCollection).Families.Name -match 'Segoe' | Add-Content out/info.txt
+$sc='HKCU:\Software\Microsoft\Windows\CurrentVersion\UserProfileEngagement'
+New-Item $sc -Force | Out-Null; Set-ItemProperty $sc ScoobeSystemSettingEnabled 0 -Type DWord
+# Windows' own first-run sheet and a stray dialog lie over the runner's desktop: close them.
+foreach($i in 1..3) { $k=$walker.GetFirstChild([System.Windows.Automation.AutomationElement]::RootElement)
+  while($k){ $c=$k.Current; $n=(Get-Process -Id $c.ProcessId).ProcessName; "top $($c.ClassName) | $($c.Name) | $n | $($c.BoundingRectangle)" | Add-Content out/info.txt
+    if($c.ClassName -match 'OOBE|32770' -or $c.Name -match 'Microsoft account'){ if($n -ne 'explorer'){ Stop-Process -Id $c.ProcessId -Force } else { [K]::PostMessage([IntPtr]$c.NativeWindowHandle,0x10,[IntPtr]::Zero,[IntPtr]::Zero) | Out-Null } }
+    if($c.ClassName -match 'Console'){ [K]::ShowWindow([IntPtr]$c.NativeWindowHandle,6) | Out-Null }
+    $k=$walker.GetNextSibling($k) }
+  Get-Process WWAHost,UserOOBEBroker,CloudExperienceHostBroker,FirstLogonAnim -ErrorAction SilentlyContinue | ForEach-Object { "stop $($_.ProcessName)" | Add-Content out/info.txt; $_ | Stop-Process -Force }
+  Start-Sleep 2 }
 $p='HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
 foreach($m in @('light','dark')) {
   $v=[int]($m -eq 'light'); Set-ItemProperty $p AppsUseLightTheme $v -Type DWord; Set-ItemProperty $p SystemUsesLightTheme $v -Type DWord; Set-ItemProperty $p EnableTransparency 1 -Type DWord
-  Get-Process explorer,SystemSettings,StartMenuExperienceHost,ShellExperienceHost,ShellHost -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 5
-  if(-not (Get-Process explorer -ErrorAction SilentlyContinue)){ Start-Process explorer; Start-Sleep 4 }
+  $r=[UIntPtr]::Zero; [K]::SendMessageTimeout([IntPtr]0xffff,0x1A,[UIntPtr]::Zero,'ImmersiveColorSet',2,3000,[ref]$r) | Out-Null; Start-Sleep 4
   Scene "taskbar-$m" 'Shell_TrayWnd'
-  Win 0; Start-Sleep 3; Scene "start-$m" 'Start|Search|CoreWindow'; Esc; Start-Sleep 1
-  Win 0x41; Start-Sleep 3; Scene "quick-$m" 'Quick|ControlCenter|CoreWindow'; Esc; Start-Sleep 1
-  Win 0x4E; Start-Sleep 3; Scene "calendar-$m" 'Notification|Calendar|CoreWindow|XamlExplorer'; Esc; Start-Sleep 1
-  Start-Process explorer 'C:\Windows'; Start-Sleep 5; Scene "explorer-$m" 'CabinetWClass'
-  Start-Process 'ms-settings:personalization'; Start-Sleep 6; Scene "settings-$m" 'Settings|ApplicationFrameWindow'
+  Win 0; Start-Sleep 4; Scene "start-$m" 'Start|Search|CoreWindow'; Esc; Start-Sleep 1
+  Win 0x41; Start-Sleep 4; Scene "quick-$m" 'Quick|ControlCenter|CoreWindow'; Esc; Start-Sleep 1
+  Win 0x4E; Start-Sleep 4; Scene "calendar-$m" 'Notification|Calendar|CoreWindow|XamlExplorer'; Esc; Start-Sleep 1
+  Start-Process explorer 'C:\Users'; Start-Sleep 6; Scene "explorer-$m" 'CabinetWClass'
+  Start-Process 'ms-settings:taskbar'; Start-Sleep 6; Scene "settings-$m" 'Settings|ApplicationFrameWindow'
+  Get-Process SystemSettings -ErrorAction SilentlyContinue | Stop-Process -Force
 }

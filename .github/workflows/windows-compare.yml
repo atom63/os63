@@ -8,40 +8,20 @@ on:
 permissions:
   contents: read
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-        with: { persist-credentials: false }
-      - uses: ./.github/actions/setup
-      - run: pnpm turbo run build --filter=@os63/app
-      - uses: actions/upload-artifact@v4
-        with: { name: dist, path: apps/web/dist, retention-days: 1 }
   windows:
-    needs: build
     runs-on: windows-11-arm
     timeout-minutes: 20
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v4
-        with: { name: dist, path: dist }
       - name: Measure Windows
         continue-on-error: true
         timeout-minutes: 6
         shell: powershell
         run: scripts/windows-compare/measure.ps1
-      - name: Photograph OS63 in Edge
-        continue-on-error: true
-        timeout-minutes: 6
-        shell: bash
-        run: |
-          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw" && npm init -y >/dev/null && npm i playwright-core@1.65.2 >/dev/null
-          cd "$GITHUB_WORKSPACE" && NODE_PATH="$RUNNER_TEMP/pw/node_modules" node scripts/windows-compare/shots.cjs 2>&1 | tee -a out/shots.log
       - name: Keep the result on this branch
         shell: bash
         run: |
           git config user.name ATOM63 && git config user.email 25135269+atom63@users.noreply.github.com
-          mkdir -p compare-out && cp -r out/* compare-out/ && git add compare-out && git commit -m "chore: Windows comparison output" && git push
+          rm -rf compare-out && mkdir -p compare-out && cp -r out/* compare-out/ && git add compare-out && git commit -m "chore: Windows comparison output" && git push
