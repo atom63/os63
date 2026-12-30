@@ -1,0 +1,7 @@
+﻿(skipped Shell_TrayWnd | )
+(skipped CASCADIA_HOSTING_WINDOW_CLASS | C:\Windows\system32\wsl.exe)
+(skipped CabinetWClass | Users - File Explorer)
+(skipped ConsoleWindowClass | C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent)
+(skipped Progman | Program Manager)
+column 512 : fffef9*5 fffefa*3 fffefc*4 fefffa*5 202020*38 2c2c2c*8 383838*14 e2e2e2*5 383838*4 373737*3 363636*3 333333*39 0c0c0c*11 838383*5 0c0c0c*30 0c0c0c*30 0c0c0c*30 0c0c0c*386 1c1c1c*12 1c1c1c*7 1c1c1c*13
+column 40 : 0091e6*4 0091e6*3 040d67*3 000000*29 000000*8 000066*4 2ac2d1*5 0e539a*9 1c1c1c*15 1c1c1c*16

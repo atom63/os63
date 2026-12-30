@@ -1,0 +1,6 @@
+﻿(skipped Shell_TrayWnd | )
+(skipped ConsoleWindowClass | C:\Windows\system32\wsl.exe)
+(skipped ConsoleWindowClass | C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent)
+(skipped Progman | Program Manager)
+column 512 : fffef9*5 fffefa*3 fffefc*4 fefffa*5 eeeeee*12 eeeeee*7 eeeeee*13
+column 40 : 0091e6*4 0091e6*3 040d67*3 000000*29 000000*8 000066*4 2ac2d1*5 0e539a*9 eeeeee*15 eeeeee*16
