@@ -21,7 +21,7 @@
     "@atom63/ui-foundation": "^0.2.0-beta.55",
     "@atom63/ui-react": "^0.2.0-beta.78",
     "@os63/app": "workspace:*",
-    "lucide-react": "^1.88.0",
+    "lucide-react": "^1.96.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-hook-form": "^7.93.0"
@@ -39,7 +39,7 @@
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "catalog:",
     "eslint": "10.16.0",
-    "geist": "1.9.2",
+    "geist": "1.10.0",
     "storybook": "^11.0.2",
     "tailwindcss": "catalog:",
     "vite": "catalog:"

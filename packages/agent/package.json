@@ -36,7 +36,7 @@
     "@atom63/mdx": "^0.4.0-beta.65",
     "@atom63/ui-react": "^0.2.0-beta.78",
     "clsx": "^2.1.1",
-    "lucide-react": "^1.88.0",
+    "lucide-react": "^1.96.0",
     "motion": "^15.0.1",
     "react-markdown": "^10.1.0",
     "remark-gfm": "^4.0.1",
