@@ -40,20 +40,20 @@
     "@use-gesture/react": "^10.3.1",
     "@vercel/analytics": "2.0.1",
     "clsx": "^2.1.1",
-    "immer": "^11.2.14",
+    "immer": "^11.2.26",
     "lucide-react": "^1.88.0",
     "motion": "^15.0.1",
     "pdfjs-dist": "5.4.296",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-hook-form": "^7.93.0",
+    "react-hook-form": "^7.94.0",
     "react-markdown": "^10.1.0",
     "react-pdf": "^10.5.0",
     "remark-gfm": "^4.0.1",
     "sonner": "^2.0.8",
     "swiper": "^14.4.0",
     "tailwind-merge": "^3.7.3",
-    "zustand": "^5.1.0"
+    "zustand": "^5.1.1"
   },
   "devDependencies": {
     "@atom63/eslint-config": "workspace:*",
