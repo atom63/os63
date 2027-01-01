@@ -1,0 +1,158 @@
+diff --git a/apps/web/src/os/apps/finder/components/explorer-bars.tsx b/apps/web/src/os/apps/finder/components/explorer-bars.tsx
+index d061fcc..28b7698 100644
+--- a/apps/web/src/os/apps/finder/components/explorer-bars.tsx
++++ b/apps/web/src/os/apps/finder/components/explorer-bars.tsx
+@@ -71,7 +71,7 @@ export function ExplorerAddressRow({
+           <CommandButton command={up} icon={<Icons.arrowUp aria-hidden />} />
+         </ToolbarGroup>
+       </Toolbar>
+-      <InputGroup className="min-w-0 flex-1" size="sm">
++      <InputGroup className="min-w-0 flex-1">
+         <Breadcrumb aria-label="Address" className="min-w-0 flex-1 px-0.5">
+           <BreadcrumbList className="flex-nowrap">
+             {hidden.length > 0 && (
+@@ -160,7 +160,7 @@ export function ExplorerCommandBar({
+     />
+   )
+   return (
+-    <div className="border-b [border-color:var(--a63-border-subtle)] px-2 pb-1.5 in-data-window-phone:px-0">
++    <div className="border-b [border-color:var(--a63-border-subtle)] [background-color:var(--a63-surface-document)] px-2 py-1.5 in-data-window-phone:px-0">
+       <Toolbar aria-label="Commands" className="w-full">
+         {/* A button with a name is wider around its icon, so it moves out to the arrow above it. */}
+         <ToolbarGroup
+diff --git a/apps/web/src/os/apps/finder/components/finder-search.tsx b/apps/web/src/os/apps/finder/components/finder-search.tsx
+index 9337b06..441d278 100644
+--- a/apps/web/src/os/apps/finder/components/finder-search.tsx
++++ b/apps/web/src/os/apps/finder/components/finder-search.tsx
+@@ -10,6 +10,7 @@ interface FinderSearchFieldProps {
+   /** Escape in an empty field. */
+   onLeave: () => void
+   query: string
++  size?: SearchFieldProps['size']
+   variant?: SearchFieldProps['variant']
+ }
+ 
+@@ -19,6 +20,7 @@ export function FinderSearchField({
+   onChange,
+   onLeave,
+   query,
++  size,
+   variant,
+ }: FinderSearchFieldProps) {
+   return (
+@@ -35,7 +37,7 @@ export function FinderSearchField({
+       onValueChange={onChange}
+       placeholder="Search"
+       ref={fieldRef}
+-      size="sm"
++      size={size}
+       value={query}
+       variant={variant}
+     />
+diff --git a/apps/web/src/os/apps/finder/components/finder-sidebar.tsx b/apps/web/src/os/apps/finder/components/finder-sidebar.tsx
+index 45353ea..3499de8 100644
+--- a/apps/web/src/os/apps/finder/components/finder-sidebar.tsx
++++ b/apps/web/src/os/apps/finder/components/finder-sidebar.tsx
+@@ -64,7 +64,13 @@ export function FinderSidebar({ currentPath, onNavigate }: FinderSidebarProps) {
+ 
+   return (
+     <SidebarProvider className="h-full min-h-0!" keyboardShortcut={false}>
+-      <Sidebar aria-label="Places" className="w-full!" collapsible="none" role="navigation">
++      <Sidebar
++        aria-label="Places"
++        // File Explorer's places stand on the ground of its files.
++        className={cn('w-full!', !isMac && '[background-color:var(--a63-surface-document)]!')}
++        collapsible="none"
++        role="navigation"
++      >
+         <SidebarContent className="in-data-window-phone:pb-(--os63-window-end)">
+           {isMac ? (
+             <>
+diff --git a/apps/web/src/os/apps/finder/finder-app.tsx b/apps/web/src/os/apps/finder/finder-app.tsx
+index 4fee297..fd0322e 100644
+--- a/apps/web/src/os/apps/finder/finder-app.tsx
++++ b/apps/web/src/os/apps/finder/finder-app.tsx
+@@ -578,6 +578,8 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
+       onChange={handleSearch}
+       onLeave={closeSearch}
+       query={query}
++      // On Windows it stands beside the address, as tall as that.
++      size={isMac ? 'sm' : 'md'}
+       variant={isMac ? 'filled' : 'default'}
+     />
+   )
+@@ -716,7 +718,12 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
+       )}
+ 
+       {/* Main Content Area */}
+-      <div className="flex min-w-0 flex-1 flex-col">
++      <div
++        className={cn(
++          'flex min-w-0 flex-1 flex-col',
++          !isMac && '[background-color:var(--a63-surface-document)]'
++        )}
++      >
+         {isSearchBarVisible && (
+           <FinderScopeBar
+             folder={getFolderByPath(currentPath)}
+diff --git a/apps/web/src/os/apps/settings/index.tsx b/apps/web/src/os/apps/settings/index.tsx
+index 53c9d53..902a217 100644
+--- a/apps/web/src/os/apps/settings/index.tsx
++++ b/apps/web/src/os/apps/settings/index.tsx
+@@ -166,7 +166,7 @@ export function SettingsApp({ windowId }: SettingsAppProps) {
+         <WindowScrollArea viewportRef={scrollRef}>
+           <div className="gap-section p-inset mx-auto flex max-w-2xl flex-col">
+             {/* Windows names the page over its settings, not in the title bar. */}
+-            {isWindows && <h2 className="text-foreground text-2xl font-semibold">{label}</h2>}
++            {isWindows && <h2 className="text-foreground text-5xl font-semibold">{label}</h2>}
+             <Page />
+           </div>
+         </WindowScrollArea>
+diff --git a/apps/web/src/os/apps/settings/settings-group.tsx b/apps/web/src/os/apps/settings/settings-group.tsx
+index 44fba1e..69690ba 100644
+--- a/apps/web/src/os/apps/settings/settings-group.tsx
++++ b/apps/web/src/os/apps/settings/settings-group.tsx
+@@ -51,13 +51,27 @@ export function SettingsRow({ children, description, isWide = false, label }: Se
+   const controlId = useId()
+   const descriptionId = useId()
+   const isControl = typeof children === 'function'
++  const isWindows = usePersonalizationStore(state => state.osSystem === 'windows')
+   return (
+-    <div className="gap-x-group gap-y-item flex min-h-11 flex-wrap items-center justify-between px-3 py-2 in-data-window-phone:py-3">
++    <div
++      className={cn(
++        'gap-x-group gap-y-item flex flex-wrap items-center justify-between in-data-window-phone:py-3',
++        isWindows ? 'min-h-14.5 px-4 py-3' : 'min-h-11 px-3 py-2'
++      )}
++    >
+       <div className="gap-tight flex min-w-0 flex-1 basis-40 flex-col">
+         {isControl ? (
+-          <Label htmlFor={controlId}>{label}</Label>
++          <Label
++            // eslint-disable-next-line atom63/no-component-override -- gap: a Label has no prop for its weight, and a setting's name is regular text on Windows.
++            className={isWindows ? 'font-normal' : undefined}
++            htmlFor={controlId}
++          >
++            {label}
++          </Label>
+         ) : (
+-          <span className="text-foreground text-sm font-medium">{label}</span>
++          <span className={cn('text-foreground text-sm', !isWindows && 'font-medium')}>
++            {label}
++          </span>
+         )}
+         {description && (
+           <span className="text-muted-foreground text-xs" id={descriptionId}>
+diff --git a/packages/os63/src/components/desktop/dock/taskbar/search.tsx b/packages/os63/src/components/desktop/dock/taskbar/search.tsx
+index 8e97612..d3ecec8 100644
+--- a/packages/os63/src/components/desktop/dock/taskbar/search.tsx
++++ b/packages/os63/src/components/desktop/dock/taskbar/search.tsx
+@@ -13,7 +13,7 @@ export function TaskbarSearch({ isAppsLauncherOpen, onToggleAppsLauncher }: Task
+       aria-label="Search apps"
+       aria-pressed={isAppsLauncherOpen}
+       className={cn(
+-        'border-border/50 bg-background/45 text-muted-foreground hover:bg-background/70 hover:text-foreground focus-visible:outline-primary duration-fast hidden h-[var(--os-launcher-item-size,2.5rem)] min-w-36 shrink-0 items-center gap-2 border px-3 text-sm leading-none transition-[background,border-color,color] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-solid md:inline-flex',
++        'border-border/50 bg-background/70 text-muted-foreground hover:bg-background hover:text-foreground focus-visible:outline-primary duration-fast hidden h-8 w-36 shrink-0 items-center gap-2 border px-3 text-sm leading-none transition-[background,border-color,color] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-solid md:inline-flex lg:w-55',
+         ROUND
+       )}
+       data-active={isAppsLauncherOpen ? '' : undefined}
