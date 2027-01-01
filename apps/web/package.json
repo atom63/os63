@@ -43,7 +43,7 @@
     "immer": "^11.2.14",
     "lucide-react": "^1.88.0",
     "motion": "^15.0.1",
-    "pdfjs-dist": "5.4.296",
+    "pdfjs-dist": "6.5.438",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-hook-form": "^7.93.0",
