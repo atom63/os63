@@ -33,8 +33,8 @@
   },
   "dependencies": {
     "@atom63/agent": "^0.3.0-beta.4",
-    "@atom63/mdx": "^0.4.0-beta.65",
-    "@atom63/ui-react": "^0.2.0-beta.78",
+    "@atom63/mdx": "^0.4.0-beta.66",
+    "@atom63/ui-react": "^0.2.0-beta.79",
     "clsx": "^2.1.1",
     "lucide-react": "^1.88.0",
     "motion": "^15.0.1",
