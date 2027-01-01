@@ -578,6 +578,8 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
       onChange={handleSearch}
       onLeave={closeSearch}
       query={query}
+      // On Windows it stands beside the address, as tall as that.
+      size={isMac ? 'sm' : 'md'}
       variant={isMac ? 'filled' : 'default'}
     />
   )
@@ -716,7 +718,12 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
       )}
 
       {/* Main Content Area */}
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div
+        className={cn(
+          'flex min-w-0 flex-1 flex-col',
+          !isMac && '[background-color:var(--a63-surface-document)]'
+        )}
+      >
         {isSearchBarVisible && (
           <FinderScopeBar
             folder={getFolderByPath(currentPath)}

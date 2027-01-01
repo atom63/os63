@@ -51,13 +51,27 @@ export function SettingsRow({ children, description, isWide = false, label }: Se
   const controlId = useId()
   const descriptionId = useId()
   const isControl = typeof children === 'function'
+  const isWindows = usePersonalizationStore(state => state.osSystem === 'windows')
   return (
-    <div className="gap-x-group gap-y-item flex min-h-11 flex-wrap items-center justify-between px-3 py-2 in-data-window-phone:py-3">
+    <div
+      className={cn(
+        'gap-x-group gap-y-item flex flex-wrap items-center justify-between in-data-window-phone:py-3',
+        isWindows ? 'min-h-14.5 px-4 py-3' : 'min-h-11 px-3 py-2'
+      )}
+    >
       <div className="gap-tight flex min-w-0 flex-1 basis-40 flex-col">
         {isControl ? (
-          <Label htmlFor={controlId}>{label}</Label>
+          <Label
+            // eslint-disable-next-line atom63/no-component-override -- gap: a Label has no prop for its weight, and a setting's name is regular text on Windows.
+            className={isWindows ? 'font-normal' : undefined}
+            htmlFor={controlId}
+          >
+            {label}
+          </Label>
         ) : (
-          <span className="text-foreground text-sm font-medium">{label}</span>
+          <span className={cn('text-foreground text-sm', !isWindows && 'font-medium')}>
+            {label}
+          </span>
         )}
         {description && (
           <span className="text-muted-foreground text-xs" id={descriptionId}>

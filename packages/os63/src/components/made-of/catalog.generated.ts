@@ -151,6 +151,7 @@ export const TOKEN_TYPES: Readonly<Record<string, TokenType>> = {
   '--a63-surface-backdrop': 'blur',
   '--a63-surface-control': 'color',
   '--a63-surface-control-hover': 'color',
+  '--a63-surface-document': 'color',
   '--a63-surface-inner-shadow': 'shadow',
   '--a63-surface-muted': 'color',
   '--a63-surface-overlay': 'color',

@@ -27,14 +27,7 @@ const ROLES = {
   window: ['window', 'quick-look'],
 }
 /** What waits for the design system. An entry that no longer happens fails, so it can't outlive its fix. */
-const WAITING = new Set([
-  // These two themes fill the plates of a phone's toolbar, and the plates stand closer than their icons need.
-  'retro on a phone: crowded, toolbar-group 2px to the line under it, 13px inside it',
-  'terminal on a phone: crowded, toolbar-group "History" 4px to the line under it, 13px inside it',
-  'terminal on a phone: crowded, toolbar-group "Sidebar" 4px to the next button, 13px inside it',
-  'terminal on a phone: crowded, toolbar-group "View as" 4px to the line under it, 13px inside it',
-  'terminal on a phone: crowded, toolbar-group "View as" 4px to the next button, 13px inside it',
-])
+const WAITING = new Set([])
 
 /** Runs in the page. */
 function measure(roles) {
@@ -237,8 +230,6 @@ async function check({ system, theme }, size) {
       for (const line of await page.evaluate(measureMargins)) found.add(`${theme}: ${line}`)
     const front = await page.evaluate(markFront)
     const misses = await page.evaluate(measureOptical, {
-      // The names under the tiles are centred by their column, which @atom63/cli reads from the next beta on.
-      ignore: '[data-slot="os-quick-settings"] button + span',
       margin: size === 'phone' && front === 'window' ? 16 : undefined,
       scope: front && '[data-optical-front]',
     })

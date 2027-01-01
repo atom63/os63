@@ -91,6 +91,11 @@ interface PersonalizationActions {
 
 type PersonalizationStore = PersonalizationState & PersonalizationActions
 
+/** A visitor starts on the system of their own computer. Phones and everything else get the Mac. */
+const ownSystem: OSSystem = /\bWindows NT\b/.test(globalThis.navigator?.userAgent ?? '')
+  ? 'windows'
+  : 'macos'
+
 const defaultSettings: PersonalizationSettings = {
   pickedAccent: 'blue',
   primary: AUTO_PRIMARY_ID,
@@ -100,8 +105,8 @@ const defaultSettings: PersonalizationSettings = {
   typographyScale: 'normal',
   radiusScale: 'theme',
   wallpaper: WALLPAPER_CATALOG[0]?.id ?? 'none',
-  uiTheme: 'macos',
-  osSystem: 'macos',
+  uiTheme: ownSystem,
+  osSystem: ownSystem,
   iconStyle: 'vivid',
 }
 
