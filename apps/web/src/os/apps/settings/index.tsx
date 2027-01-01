@@ -166,7 +166,7 @@ export function SettingsApp({ windowId }: SettingsAppProps) {
         <WindowScrollArea viewportRef={scrollRef}>
           <div className="gap-section p-inset mx-auto flex max-w-2xl flex-col">
             {/* Windows names the page over its settings, not in the title bar. */}
-            {isWindows && <h2 className="text-foreground text-2xl font-semibold">{label}</h2>}
+            {isWindows && <h2 className="text-foreground text-5xl font-semibold">{label}</h2>}
             <Page />
           </div>
         </WindowScrollArea>

@@ -32,7 +32,8 @@ export const WeatherMiniView = memo(
     >
       <div
         className={cn(
-          'flex size-7 shrink-0 items-center justify-center text-(--a63-text-accent)',
+          // A cloud is white, and so is a light bar: the shade around it draws its edge.
+          'flex size-7 shrink-0 items-center justify-center text-(--a63-text-accent) [filter:drop-shadow(0_0_1px_var(--a63-text-tertiary))]',
           iconClassName
         )}
         data-slot="weather-mini-icon"

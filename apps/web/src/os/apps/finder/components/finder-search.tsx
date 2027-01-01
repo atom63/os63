@@ -10,6 +10,7 @@ interface FinderSearchFieldProps {
   /** Escape in an empty field. */
   onLeave: () => void
   query: string
+  size?: SearchFieldProps['size']
   variant?: SearchFieldProps['variant']
 }
 
@@ -19,6 +20,7 @@ export function FinderSearchField({
   onChange,
   onLeave,
   query,
+  size,
   variant,
 }: FinderSearchFieldProps) {
   return (
@@ -35,7 +37,7 @@ export function FinderSearchField({
       onValueChange={onChange}
       placeholder="Search"
       ref={fieldRef}
-      size="sm"
+      size={size}
       value={query}
       variant={variant}
     />
