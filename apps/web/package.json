@@ -41,7 +41,7 @@
     "@vercel/analytics": "2.0.1",
     "clsx": "^2.1.1",
     "immer": "^11.2.14",
-    "lucide-react": "^1.88.0",
+    "lucide-react": "^1.96.0",
     "motion": "^15.0.1",
     "pdfjs-dist": "5.4.296",
     "react": "^19.3.1",
