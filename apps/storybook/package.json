@@ -19,7 +19,7 @@
     "@os63/widgets": "workspace:*",
     "@atom63/styles": "^0.1.0-beta.62",
     "@atom63/ui-foundation": "^0.2.0-beta.56",
-    "@atom63/ui-react": "^0.2.0-beta.79",
+    "@atom63/ui-react": "^0.2.0-beta.80",
     "@os63/app": "workspace:*",
     "lucide-react": "^1.88.0",
     "react": "^19.3.1",

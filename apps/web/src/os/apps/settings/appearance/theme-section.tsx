@@ -3,24 +3,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import {
   AppearanceSection as AppearanceGroup,
   type PersonalizationController,
-  THEME_OPTIONS,
+  THEME_CHOICES,
 } from '@atom63/ui-react/theme'
 
-/** The system's own look, under one name that reads the same on both. */
-const MATCH_SYSTEM = 'system' as const
-
 /** The same list on either system: what the desktop is drawn in does not depend on how it works. */
-const THEMES = [
-  { label: 'Match system', value: MATCH_SYSTEM },
-  ...THEME_OPTIONS.filter(({ id }) => !isOsSystemId(id)).map(({ id, name }) => ({
-    label: name,
-    value: id,
-  })),
-]
+const THEMES = THEME_CHOICES.map(({ id, name }) => ({ label: name, value: id }))
 
 /** Picks the theme from a pop-up menu, at the end of the title line, where the other options say their value. */
 export function ThemeSection({ controller }: { controller: PersonalizationController }) {
-  const { os, theme } = controller.state
+  const { theme } = controller.state
   return (
     <AppearanceGroup
       title="Theme"
@@ -28,9 +19,9 @@ export function ThemeSection({ controller }: { controller: PersonalizationContro
         <Select
           items={THEMES}
           onValueChange={picked => {
-            if (picked) controller.setTheme(picked === MATCH_SYSTEM ? os : picked)
+            if (picked) controller.setTheme(picked)
           }}
-          value={isOsSystemId(theme) ? MATCH_SYSTEM : theme}
+          value={isOsSystemId(theme) ? 'system' : theme}
         >
           <SelectTrigger aria-label="Theme" size="sm">
             <SelectValue />
