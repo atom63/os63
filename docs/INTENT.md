@@ -17,7 +17,7 @@ matches the craft of a real Mac or a real Windows PC, built from components desi
 | When does the first version ship? | When the Mac look is thorough. Windows follows right after. |
 
 The first version is the macOS look with four apps: Finder, Settings, Notes and Preview. The other apps leave the desktop until
-they reach the same bar, Agent Chat included. Windows visitors see the Mac until the Windows look is ready.
+they reach the same bar, Agent Chat included.
 
 ## Inferred
 
@@ -28,7 +28,8 @@ they reach the same bar, Agent Chat included. Windows visitors see the Mac until
 - **Two looks are missing from the design system:** today's macOS and Windows 11. Modern, Aqua, Retro and Terminal stay as they
   are, as looks to switch to.
 - **Our own drawings, never copies.** No Apple or Microsoft icon, wallpaper, font file or logo enters this repository.
-- **After the Windows look ships, visitors start on the system of their own computer.**
+- **Visitors start on the system of their own computer.** Phones and other systems get the Mac. A choice in Settings wins, and
+  nobody with a saved desktop is moved.
 - **React stays.** The flagship uses the packages designers can install.
 - **No accounts, sync or real file storage.** The behaviour is real; replacing your computer is not the goal. What people already
   saved in OS63 still survives every update.

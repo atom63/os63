@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { usePersonalizationStore } from './personalization-store'
 
 function nextFrame() {
@@ -394,5 +394,41 @@ describe('personalization OS themes', () => {
     expect(icons({ iconTheme: 'neutral', uiTheme: 'terminal' })).toMatchObject({
       iconStyle: 'vivid',
     })
+  })
+})
+
+describe("a visitor's own system", () => {
+  const WINDOWS = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/143.0.0.0'
+  const MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Safari/605.1.15'
+  const PHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile'
+
+  const visit = async (userAgent: string, stored?: object) => {
+    localStorage.clear()
+    if (stored) {
+      localStorage.setItem(
+        'personalization-settings',
+        JSON.stringify({ state: stored, version: 15 })
+      )
+    }
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(userAgent)
+    vi.resetModules()
+    const { usePersonalizationStore: store } = await import('./personalization-store')
+    vi.restoreAllMocks()
+    return store
+  }
+
+  it('starts a first visit there, and a phone on the Mac', async () => {
+    const pick = async (userAgent: string) => {
+      const { osSystem, uiTheme } = (await visit(userAgent)).getState()
+      return [osSystem, uiTheme]
+    }
+    expect(await pick(WINDOWS)).toEqual(['windows', 'windows'])
+    expect(await pick(MAC)).toEqual(['macos', 'macos'])
+    expect(await pick(PHONE)).toEqual(['macos', 'macos'])
+  })
+
+  it('leaves a saved desktop where it is', async () => {
+    const store = await visit(WINDOWS, { osSystem: 'macos', uiTheme: 'aqua' })
+    expect(store.getState()).toMatchObject({ osSystem: 'macos', uiTheme: 'aqua' })
   })
 })
