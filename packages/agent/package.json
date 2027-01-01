@@ -56,7 +56,7 @@
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "catalog:",
-    "eslint": "10.16.0",
+    "eslint": "10.17.0",
     "fast-check": "catalog:",
     "gray-matter": "^4.0.3",
     "jsdom": "catalog:",

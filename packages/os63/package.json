@@ -126,7 +126,7 @@
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "catalog:",
     "date-fns": "^4.4.0",
-    "eslint": "10.16.0",
+    "eslint": "10.17.0",
     "fast-check": "catalog:",
     "jsdom": "catalog:",
     "motion": "^15.0.1",
