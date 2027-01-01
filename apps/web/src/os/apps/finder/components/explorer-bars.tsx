@@ -71,7 +71,7 @@ export function ExplorerAddressRow({
           <CommandButton command={up} icon={<Icons.arrowUp aria-hidden />} />
         </ToolbarGroup>
       </Toolbar>
-      <InputGroup className="min-w-0 flex-1" size="sm">
+      <InputGroup className="min-w-0 flex-1">
         <Breadcrumb aria-label="Address" className="min-w-0 flex-1 px-0.5">
           <BreadcrumbList className="flex-nowrap">
             {hidden.length > 0 && (
@@ -160,7 +160,7 @@ export function ExplorerCommandBar({
     />
   )
   return (
-    <div className="border-b [border-color:var(--a63-border-subtle)] px-2 pb-1.5 in-data-window-phone:px-0">
+    <div className="border-b [border-color:var(--a63-border-subtle)] [background-color:var(--a63-surface-document)] px-2 py-1.5 in-data-window-phone:px-0">
       <Toolbar aria-label="Commands" className="w-full">
         {/* A button with a name is wider around its icon, so it moves out to the arrow above it. */}
         <ToolbarGroup

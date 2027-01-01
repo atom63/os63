@@ -13,7 +13,7 @@ export function TaskbarSearch({ isAppsLauncherOpen, onToggleAppsLauncher }: Task
       aria-label="Search apps"
       aria-pressed={isAppsLauncherOpen}
       className={cn(
-        'border-border/50 bg-background/45 text-muted-foreground hover:bg-background/70 hover:text-foreground focus-visible:outline-primary duration-fast hidden h-[var(--os-launcher-item-size,2.5rem)] min-w-36 shrink-0 items-center gap-2 border px-3 text-sm leading-none transition-[background,border-color,color] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-solid md:inline-flex',
+        'border-border/50 text-muted-foreground hover:text-foreground focus-visible:outline-primary duration-fast hidden h-8 w-36 shrink-0 items-center gap-2 border [background-color:color-mix(in_oklab,var(--a63-surface-control)_90%,var(--a63-on-media-foreground))] px-3 text-sm leading-none transition-[background,border-color,color] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-solid md:inline-flex lg:w-55',
         ROUND
       )}
       data-active={isAppsLauncherOpen ? '' : undefined}
