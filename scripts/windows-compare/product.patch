@@ -144,7 +144,7 @@ index 44fba1e..69690ba 100644
          {description && (
            <span className="text-muted-foreground text-xs" id={descriptionId}>
 diff --git a/packages/os63/src/components/desktop/dock/taskbar/search.tsx b/packages/os63/src/components/desktop/dock/taskbar/search.tsx
-index 8e97612..25bbdd6 100644
+index 8e97612..6441802 100644
 --- a/packages/os63/src/components/desktop/dock/taskbar/search.tsx
 +++ b/packages/os63/src/components/desktop/dock/taskbar/search.tsx
 @@ -13,7 +13,7 @@ export function TaskbarSearch({ isAppsLauncherOpen, onToggleAppsLauncher }: Task
@@ -152,7 +152,7 @@ index 8e97612..25bbdd6 100644
        aria-pressed={isAppsLauncherOpen}
        className={cn(
 -        'border-border/50 bg-background/45 text-muted-foreground hover:bg-background/70 hover:text-foreground focus-visible:outline-primary duration-fast hidden h-[var(--os-launcher-item-size,2.5rem)] min-w-36 shrink-0 items-center gap-2 border px-3 text-sm leading-none transition-[background,border-color,color] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-solid md:inline-flex',
-+        'border-border/50 text-muted-foreground hover:text-foreground focus-visible:outline-primary duration-fast hidden h-8 w-36 shrink-0 items-center gap-2 border [background-color:var(--a63-surface-control)] px-3 text-sm leading-none transition-[background,border-color,color] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-solid md:inline-flex lg:w-55',
++        'border-border/50 text-muted-foreground hover:text-foreground focus-visible:outline-primary duration-fast hidden h-8 w-36 shrink-0 items-center gap-2 border [background-color:color-mix(in_oklab,var(--a63-surface-control)_90%,var(--a63-on-media-foreground))] px-3 text-sm leading-none transition-[background,border-color,color] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-solid md:inline-flex lg:w-55',
          ROUND
        )}
        data-active={isAppsLauncherOpen ? '' : undefined}
