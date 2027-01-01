@@ -11,6 +11,7 @@ import type {
   BrandId as PrimaryPalette,
   PersonalizationController,
   SurfaceId as SurfacePalette,
+  ThemeChoice,
   ThemeMode,
 } from '@atom63/ui-react/theme'
 import { toDsPersonalizationState } from './to-ds-personalization'
@@ -61,10 +62,13 @@ export function createOs63PersonalizationController({
   mode,
   setMode,
 }: CreateOptions): PersonalizationController {
+  // The store keeps the look of the chosen system by its name.
+  const setTheme = (theme: ThemeChoice) =>
+    store.setUITheme(theme === 'system' ? store.osSystem : theme)
   return {
     state: toDsPersonalizationState(store, mode),
     setMode: nextMode => setMode(nextMode),
-    setTheme: theme => store.setUITheme(theme),
+    setTheme,
     setBrand: brand => store.setPrimary(brand),
     setSurface: surface => store.setSurface(surface),
     setSurfaceTint: tint => store.setSurfaceTint(tint),
@@ -81,7 +85,7 @@ export function createOs63PersonalizationController({
     setWallpaper: wallpaper => store.setWallpaper(wallpaper ?? 'none'),
     update: partial => {
       if (partial.mode !== undefined) setMode(partial.mode)
-      if (partial.theme !== undefined) store.setUITheme(partial.theme)
+      if (partial.theme !== undefined) setTheme(partial.theme)
       if (partial.brand !== undefined) store.setPrimary(partial.brand)
       if (partial.surface !== undefined) store.setSurface(partial.surface)
       if (partial.surfaceTint !== undefined) store.setSurfaceTint(partial.surfaceTint)
