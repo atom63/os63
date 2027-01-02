@@ -31,7 +31,11 @@ export function useDesktopMenus(): WindowMenus {
       {
         id: 'file',
         items: [
-          { id: 'new-window', label: `New ${app.name} Window`, run: () => void launchApp(app.id) },
+          {
+            id: 'new-window',
+            label: `New ${app.name} Window`,
+            run: () => void launchApp(app.id, {}, { isNewWindow: true }),
+          },
         ],
         label: 'File',
       },

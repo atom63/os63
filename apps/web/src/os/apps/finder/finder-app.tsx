@@ -119,7 +119,7 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
   const contentScrollRef = useWindowScroll<HTMLDivElement>(windowId, isFocused)
 
   // Get window manager for launching apps
-  const { launchApp } = useWindowManager()
+  const { launchApp, setShownDocument } = useWindowManager()
   const words = useFileWords()
   const isMac = usePersonalizationStore(state => state.osSystem === 'macos')
   const [sort, setSort] = useState<FileSort | null>(null)
@@ -139,6 +139,11 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
 
   // Get current folder and its contents
   const currentPath = findPath(navigation)
+  // Opening this folder from elsewhere then comes back to this window, until it forgets its place.
+  useEffect(() => {
+    setShownDocument(windowId, currentPath)
+    return () => setShownDocument(windowId)
+  }, [currentPath, setShownDocument, windowId])
   const isSearching = query.trim() !== ''
   // Results come from many folders, so there is no one folder for new files.
   const folderId = isSearching ? null : (getVfsFolderByPath(currentPath)?.id ?? null)
@@ -517,7 +522,7 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
           id: 'new-window',
           label: 'New Window',
           keys: 'Mod+N',
-          run: () => void launchApp('finder'),
+          run: () => void launchApp('finder', {}, { isNewWindow: true }),
         },
         commands.newFolder,
         commands.open,

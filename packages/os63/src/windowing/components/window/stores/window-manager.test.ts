@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { AppDefinition } from '../../../core/types'
+import type { AppDefinition, LaunchAppOptions } from '../../../core/types'
 import { getStateBeforeMinimize } from '../../../core/window-behavior'
 import { useWindowManager } from './window-manager'
 import {
@@ -21,6 +21,7 @@ function resetWindowManager() {
     recentApps: [],
     recentAppSnapshots: [],
     recentDocuments: [],
+    shownDocuments: new Map(),
     windows: new Map(),
   })
 }
@@ -455,5 +456,55 @@ describe('a window opened on a phone', () => {
     setWidth(1440)
     manager.adjustWindowsToViewport()
     expect(useWindowManager.getState().windows.get(id)?.position.x).toBe(520)
+  })
+})
+
+describe('opening what is already open', () => {
+  const start = () => {
+    resetWindowManager()
+    const manager = useWindowManager.getState()
+    manager.registerApp({
+      ...createFixedSizeApp('files'),
+      getDocumentId: props => (typeof props.path === 'string' ? props.path : '/'),
+      isSingleton: false,
+    })
+    const open = (props?: Record<string, unknown>, options?: LaunchAppOptions) =>
+      manager.launchApp('files', props, options)?.id ?? ''
+    return { manager, open }
+  }
+  const countWindows = () => useWindowManager.getState().windows.size
+
+  it('brings the window of a folder back, also from the Dock', () => {
+    const { manager, open } = start()
+    const trash = open({ path: '/Trash' })
+    const documents = open({ path: '/Documents' })
+    expect(documents).not.toBe(trash)
+    manager.minimizeWindow(trash)
+    for (let press = 0; press < 3; press++) expect(open({ path: '/Trash' })).toBe(trash)
+    expect(countWindows()).toBe(2)
+    expect(useWindowManager.getState().focusedWindowId).toBe(trash)
+    expect(useWindowManager.getState().windows.get(trash)?.state).toBe('normal')
+  })
+
+  it('goes by what a window shows now, not by what it was opened with', () => {
+    const { manager, open } = start()
+    const first = open({ path: '/Trash' })
+    manager.setShownDocument(first, '/Documents')
+    expect(open({ path: '/Documents' })).toBe(first)
+    const second = open({ path: '/Trash' })
+    expect(second).not.toBe(first)
+    manager.setShownDocument(first)
+    manager.closeWindow(second)
+    expect(open({ path: '/Trash' })).toBe(first)
+  })
+
+  it('opens an app in its front window, and one more only when asked', () => {
+    const { open } = start()
+    open({ path: '/Trash' })
+    const front = open({ path: '/Documents' })
+    expect(open()).toBe(front)
+    expect(countWindows()).toBe(2)
+    expect(open({}, { isNewWindow: true })).not.toBe(front)
+    expect(countWindows()).toBe(3)
   })
 })

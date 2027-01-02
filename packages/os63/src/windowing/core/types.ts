@@ -27,6 +27,8 @@ export interface LaunchOriginRect extends Bounds {
 }
 
 export interface LaunchAppOptions {
+  /** The person asked for one more window. Otherwise one that is already open comes to the front. */
+  isNewWindow?: boolean
   launchOrigin?: LaunchOriginRect
 }
 
@@ -131,6 +133,12 @@ export interface AppDefinition {
   description: string
   icon: IconName | React.ReactNode
   id: string
+
+  /**
+   * What a window opened with these props shows, such as a folder's path. Opening the same thing again
+   * brings that window back. An app that goes elsewhere in its window tells `setShownDocument`.
+   */
+  getDocumentId?: (props: Record<string, unknown>) => string | undefined
 
   // Dock behavior
   isClosable?: boolean
