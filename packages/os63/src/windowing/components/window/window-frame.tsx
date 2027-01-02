@@ -8,6 +8,7 @@ import { cn } from '../../core/cn'
 import { BREAKPOINTS } from '../../core/constants/layout'
 import { useWindowConstraintArea } from '../../core/hooks/use-window-constraint-area'
 import { getDockFlight } from '../../core/dock-flight'
+import { useGenie } from '../../core/genie-store'
 import { getAppLaunchOrigin } from '../../core/launch-origin'
 import type { PhoneStand } from '../../core/phone-window'
 import type { Position, Size, Window } from '../../core/types'
@@ -137,7 +138,8 @@ const WindowFrameComponent = ({
     getLaunchTransformOrigin(win, useTaskbarOrigin)
   )
   // A window comes out of its place in the Dock and goes back into it.
-  const getFlight = () => (prefersReducedMotion ? null : getDockFlight(win))
+  const isPoured = useGenie(state => state.flights.get(win.id)?.hasLanded === false)
+  const getFlight = () => (prefersReducedMotion || isPoured ? null : getDockFlight(win))
   const [arrival, setArrival] = useState(getFlight)
   // Some apps stay mounted while their window is minimized. Their window makes the same way.
   const isAway = win.state === 'minimized' && win.mountPolicy === 'preserve-minimized'
@@ -353,7 +355,7 @@ const WindowFrameComponent = ({
           }),
           contain: isInOverview || isDragging || isResizing ? 'layout style paint' : undefined,
           display: isHidden ? 'none' : undefined,
-          pointerEvents: isAway || exit || isSetAside || isBehind ? 'none' : undefined,
+          pointerEvents: isAway || isPoured || exit || isSetAside || isBehind ? 'none' : undefined,
           transformOrigin: (!growsFromMiddle && homeFlight?.transformOrigin) || 'center center',
         }}
         tabIndex={isInOverview ? undefined : -1}
@@ -383,13 +385,24 @@ const WindowFrameComponent = ({
               ? { opacity: 0 }
               : intoDock
                 ? intoDock
-                : launchTransformOrigin
-                  ? { opacity: 0, scale: 0 }
+                : launchTransformOrigin && exit === 'minimize'
+                  ? {
+                      opacity: 0,
+                      scale: 0,
+                      transition: {
+                        type: 'tween' as const,
+                        ...WINDOW_TRANSITION.taskbar,
+                        // Solid until it is small, so the eye can follow it to its button.
+                        opacity: { delay: WINDOW_TRANSITION.taskbar.duration * 0.5, duration: 0.1 },
+                      },
+                    }
                   : { opacity: 0, scale: 0.96 }
           }
           initial={false}
           style={{
             transformOrigin: flight?.transformOrigin ?? launchTransformOrigin,
+            // The genie draws it until it is back in its place.
+            visibility: isPoured ? 'hidden' : undefined,
           }}
           transition={{
             type: 'tween',

@@ -4,7 +4,15 @@ import {
   DOCK_SIZE_RANGE,
   useDockSettings,
 } from '@atom63/os63'
-import { Slider, Switch } from '@atom63/ui-react'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Slider,
+  Switch,
+} from '@atom63/ui-react'
 import { SettingsGroup, SettingsRow } from './settings-group'
 
 const SWITCHES = [
@@ -19,6 +27,11 @@ const SWITCHES = [
   },
   { key: 'animatesOpening', label: 'Animate opening applications' },
   { key: 'showsIndicators', label: 'Show indicators for open applications' },
+] as const
+
+const MINIMIZE_EFFECTS = [
+  { label: 'Genie effect', value: 'genie' },
+  { label: 'Scale effect', value: 'scale' },
 ] as const
 
 const toNumber = (value: number | readonly number[]) =>
@@ -78,6 +91,31 @@ export function DockSection() {
         />
       </SettingsGroup>
       <SettingsGroup>
+        <SettingsRow
+          description="Hold Shift as you minimize to watch it in slow motion."
+          label="Minimize windows using"
+        >
+          {({ controlId, descriptionId }) => (
+            <Select
+              items={MINIMIZE_EFFECTS}
+              onValueChange={minimizeEffect => {
+                if (minimizeEffect) changeDockSettings({ minimizeEffect })
+              }}
+              value={settings.minimizeEffect}
+            >
+              <SelectTrigger aria-describedby={descriptionId} id={controlId} size="sm">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {MINIMIZE_EFFECTS.map(({ label, value }) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        </SettingsRow>
         {SWITCHES.map(({ key, label, ...rest }) => (
           <SettingsRow
             description={'description' in rest ? rest.description : undefined}

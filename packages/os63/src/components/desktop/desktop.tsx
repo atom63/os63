@@ -8,6 +8,7 @@ import { selectIsDesktopReady, useShellSession } from '../../stores/shell-sessio
 import { registerWidgets } from '../../widgets/registry'
 import {
   FocusedWindowShortcuts,
+  GenieLayer,
   inferOsSystemId,
   type LaunchOriginRect,
   useFocusedWindowId,
@@ -406,6 +407,7 @@ export function Desktop() {
             />
           </DockShelf>
 
+          {isMacShell && !isPhone && <GenieLayer />}
           <Spotlight
             isMac={isMacShell}
             isOpen={isSpotlightOpen}

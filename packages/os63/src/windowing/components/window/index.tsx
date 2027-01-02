@@ -29,6 +29,7 @@ export { DEFAULT_SIDEBAR_WIDTH, useWindowUIStore } from './stores/window-ui-stor
 export { WindowBanner } from './window-banner'
 
 // Core
+export { GenieLayer } from './genie-layer'
 export { FocusedWindowShortcuts } from './focused-window-shortcuts'
 export { WindowAlertDialog } from './window-alert-dialog'
 export { useWindowSurface, WindowChrome } from './window-chrome'

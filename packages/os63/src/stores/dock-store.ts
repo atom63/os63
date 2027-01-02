@@ -1,6 +1,8 @@
 import { create } from 'zustand'
 import { createOs63Storage } from '../core/storage'
 
+export type MinimizeEffect = 'genie' | 'scale'
+
 export interface DockSettings {
   /** Icons jump once when their app opens. */
   animatesOpening: boolean
@@ -8,6 +10,8 @@ export interface DockSettings {
   autoHides: boolean
   /** How much bigger than `size` an icon under the pointer gets, in px. 0 turns it off. */
   magnification: number
+  /** How a window gets into the Dock: poured through a neck, or shrunk. */
+  minimizeEffect: MinimizeEffect
   /** Minimized windows go into the icon of their app, not into places of their own. */
   minimizesIntoAppIcon: boolean
   showsIndicators: boolean
@@ -22,6 +26,7 @@ const DEFAULT_SETTINGS: DockSettings = {
   animatesOpening: true,
   autoHides: false,
   magnification: 24,
+  minimizeEffect: 'genie',
   minimizesIntoAppIcon: false,
   showsIndicators: true,
   size: 48,
@@ -48,6 +53,7 @@ function readSettings(): DockSettings {
       DOCK_MAGNIFICATION_RANGE,
       DEFAULT_SETTINGS.magnification
     ),
+    minimizeEffect: saved.minimizeEffect === 'scale' ? 'scale' : DEFAULT_SETTINGS.minimizeEffect,
     minimizesIntoAppIcon: pick('minimizesIntoAppIcon'),
     showsIndicators: pick('showsIndicators'),
     size: clamp(saved.size, DOCK_SIZE_RANGE, DEFAULT_SETTINGS.size),

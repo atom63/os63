@@ -21,12 +21,14 @@ describe('Dock settings', () => {
     first.changeDockSettings({
       autoHides: 'yes' as unknown as boolean,
       magnification: Number.NaN,
+      minimizeEffect: 'suck' as unknown as 'genie',
       size: 5000,
     })
     const second = await load()
     expect(second.useDockSettings.getState()).toMatchObject({
       autoHides: false,
       magnification: 24,
+      minimizeEffect: 'genie',
       size: second.DOCK_SIZE_RANGE.max,
     })
   })
