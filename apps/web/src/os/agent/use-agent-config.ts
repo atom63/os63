@@ -1,6 +1,13 @@
 import { useTheme } from '@/contexts/theme-context'
 import { pickSettings, usePersonalizationStore } from '@/stores/personalization-store'
 import { useMadeWidgetsStore } from '@/stores/made-widgets-store'
+import {
+  getVfsItemById,
+  getVfsPlacements,
+  restoreVfsPlacements,
+  type VfsItem,
+  type VfsPlacement,
+} from '@/services/vfs'
 import type { AgentLedgerSource, DesktopAgentConfig } from '@atom63/os63'
 import type { OsSystemId } from '@atom63/os63/windowing'
 import { useEffect, useMemo, useRef } from 'react'
@@ -19,6 +26,25 @@ const madeWidgetsLedger: AgentLedgerSource = {
   write: () => {},
 }
 
+const listIds = ({ children = [] }: VfsItem): string[] =>
+  children.flatMap(item => [item.id, ...listIds(item)])
+
+/** Files and folders by where they are and what they are called. What is in them stays as it is. */
+export const filesLedger: AgentLedgerSource = {
+  // A new folder stays once the person has put something in it.
+  getLinks: value => {
+    const { folderId, name } = value as VfsPlacement
+    const folder = getVfsItemById(folderId)?.children?.find(item => item.name === name)
+    return folder ? listIds(folder) : []
+  },
+  isSame: (a, b) => {
+    const [place, other] = [a, b] as (VfsPlacement | undefined)[]
+    return place?.folderId === other?.folderId && place?.name === other?.name
+  },
+  read: getVfsPlacements,
+  write: values => restoreVfsPlacements(values as Map<string, VfsPlacement | undefined>),
+}
+
 /** What OS63 gives its agent. A model only thinks where the build turns it on, as it costs money. */
 export function useAgentConfig(system: OsSystemId): DesktopAgentConfig {
   const mode = useTheme()
@@ -35,7 +61,7 @@ export function useAgentConfig(system: OsSystemId): DesktopAgentConfig {
         modeRef.current.setTheme(values.get('mode') as ReturnType<typeof useTheme>['theme']),
     }
     return {
-      ledger: [settingsLedger, modeLedger, madeWidgetsLedger],
+      ledger: [settingsLedger, modeLedger, madeWidgetsLedger, filesLedger],
       suggestions: getAgentSuggestions(system),
       think: import.meta.env.VITE_OS63_AGENT_MODEL === 'true' ? think : undefined,
       tools: hands => [createWidgetTool(hands)],

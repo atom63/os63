@@ -8,6 +8,7 @@ import {
 } from './controls'
 import type { AgentGate } from './gate'
 import type { AgentHands, AgentTool, AgentToolArgs, ScreenPoint } from './types'
+import { findWords } from './words'
 
 interface DesktopToolsOptions {
   /** Asks the person. False when they say no. */
@@ -27,6 +28,7 @@ const CHOOSABLE: ReadonlySet<AgentControlKind> = new Set(['choice', 'checkbox', 
 /** How long a window takes to settle after it moved. */
 const SETTLE_MS = 420
 const MAX_TEXT = 1500
+const REFUSAL = 'The person said no. Leave it as it is, and do not ask again'
 
 const wm = () => useWindowManager.getState()
 
@@ -82,10 +84,42 @@ const getPopups = () =>
     element => !element.closest('[data-window-id], [data-agent-hidden], [data-slot="desktop-root"]')
   )
 
+const describeControl = ({ element: _element, ...control }: AgentControl) => control
+
+/** The menus of the app in front, on a system that has them at the top of the screen. */
+const getMenuBar = () =>
+  [...document.querySelectorAll<HTMLElement>('[role="menubar"]')].filter(
+    element => !element.closest('[data-window-id], [data-agent-hidden]')
+  )
+
 const readFrontControls = (): AgentControl[] => {
   const front = getWindowElement(wm().focusedWindowId)
-  return readControls([...getPopups(), ...(front ? [front] : [])])
+  return readControls([...getPopups(), ...(front ? [front] : []), ...getMenuBar()])
 }
+
+/** What is on the desktop now, as the agent gets to know it. */
+function readDesktop() {
+  const { apps, focusedWindowId, windows } = wm()
+  const element = getWindowElement(focusedWindowId)
+  return {
+    apps: [...apps.values()].filter(app => !app.isHelper).map(app => app.name),
+    controls: readFrontControls().map(describeControl),
+    front: windows.get(focusedWindowId ?? '')?.title ?? 'the desktop',
+    text: (element?.innerText ?? '')
+      .replace(/[^\S\n]+/g, ' ')
+      .replace(/ ?\n\s*/g, '\n')
+      .trim()
+      .slice(0, MAX_TEXT),
+    windows: listWindows().map(window => ({
+      app: apps.get(window.appId)?.name ?? window.appId,
+      state: window.state,
+      title: window.title,
+    })),
+  }
+}
+
+/** Saves the agent a look: nearly everything it does changes what it can do next. */
+const withDesktop = (result: string) => ({ desktop: readDesktop(), result })
 
 const interactive = 'button, a, input, textarea, [role="button"], [contenteditable="true"]'
 
@@ -108,14 +142,18 @@ const readChosen = () =>
     .map(({ name }) => name.slice(0, 40))
     .join(', ')
 
-const describeControl = ({ element: _element, ...control }: AgentControl) => control
-
 /** What the agent can do on any OS63 desktop, with the same controls a person has. */
 export function createDesktopTools({ approve, gate, hands }: DesktopToolsOptions): AgentTool[] {
+  /** What opened the menu in front, to open it again when asking the person has closed it. */
+  let opener: AgentControl | null = null
+  /** What the person said no to. A model may try again, but they are asked once. */
+  const refused = new Set<string>()
+
   const press = async (control: AgentControl) => {
     if (control.isDisabled) throw new Error(`"${control.name}" cannot be used now`)
     let isStillThat: (() => void) | undefined
     if (needsApproval(control)) {
+      const isInMenu = control.element.closest('[role="menu"]') !== null
       await hands.point(control.element)
       const where = wm().windows.get(wm().focusedWindowId ?? '')
       const app = where && wm().apps.get(where.appId)?.name
@@ -123,6 +161,7 @@ export function createDesktopTools({ approve, gate, hands }: DesktopToolsOptions
       const question = `${control.name}${app ? ` in ${app}` : ''}?`
       // The yes is for this one. The person may choose another before or after it.
       const asked = `${wm().focusedWindowId} ${chosen}`
+      if (refused.has(`${control.name} ${asked}`)) throw new Error(REFUSAL)
       const isAllowed = await approve(chosen ? `${question} “${chosen}” is selected.` : question)
       isStillThat = () => {
         if (`${wm().focusedWindowId} ${readChosen()}` !== asked) {
@@ -130,10 +169,27 @@ export function createDesktopTools({ approve, gate, hands }: DesktopToolsOptions
         }
       }
       if (!isAllowed) {
-        throw new Error('The person said no')
+        refused.add(`${control.name} ${asked}`)
+        throw new Error(REFUSAL)
+      }
+      if (isInMenu) {
+        // Answering was a press outside the menu, which closes it.
+        await gate.wait(SETTLE_MS)
+        if (!control.element.isConnected && opener) {
+          await hands.click(opener.element, isStillThat)
+          const again = await gate.until(() =>
+            findControl(readControls(getPopups()), control.name, control.group)
+          )
+          if (!again || again.isDisabled) throw new Error(`"${control.name}" cannot be used now`)
+          await gate.wait(SETTLE_MS / 2)
+          await hands.click(again.element, isStillThat)
+          return
+        }
       }
     }
+    const isOpening = control.element.closest('[role="menu"]') === null
     await hands.click(control.element, isStillThat)
+    if (isOpening) opener = control
   }
 
   const waitForControl = async (args: AgentToolArgs) => {
@@ -172,24 +228,12 @@ export function createDesktopTools({ approve, gate, hands }: DesktopToolsOptions
   return [
     {
       description:
-        'Reads the desktop: its apps, its windows from front to back, and the controls and text of the window in front. Call it before acting and again whenever something changed.',
+        'Reads the desktop: its apps, its windows from front to back, and the controls and text of the window in front. Call it once before acting. The other tools read it again when they are done.',
       name: 'look',
       parameters: { additionalProperties: false, properties: {}, type: 'object' },
       run: async () => {
         await gate.pass()
-        const { apps, focusedWindowId, windows } = wm()
-        const element = getWindowElement(focusedWindowId)
-        return {
-          apps: [...apps.values()].filter(app => !app.isHelper).map(app => app.name),
-          controls: readFrontControls().map(describeControl),
-          front: windows.get(focusedWindowId ?? '')?.title ?? 'the desktop',
-          text: (element?.innerText ?? '').replace(/\s+/g, ' ').slice(0, MAX_TEXT),
-          windows: listWindows().map(window => ({
-            app: apps.get(window.appId)?.name ?? window.appId,
-            state: window.state,
-            title: window.title,
-          })),
-        }
+        return readDesktop()
       },
     },
     {
@@ -204,7 +248,7 @@ export function createDesktopTools({ approve, gate, hands }: DesktopToolsOptions
       },
       run: async args => {
         await openApp(readString(args, 'app'))
-        return 'It is in front'
+        return withDesktop('It is in front')
       },
     },
     {
@@ -247,7 +291,7 @@ export function createDesktopTools({ approve, gate, hands }: DesktopToolsOptions
         // The person may come in while it is on its way. It then starts over from where the window is.
         while (!(await move()));
         await gate.wait(SETTLE_MS)
-        return `It is ${wm().windows.get(id)?.state ?? 'closed'}`
+        return withDesktop(`It is ${wm().windows.get(id)?.state ?? 'closed'}`)
       },
     },
     {
@@ -279,12 +323,12 @@ export function createDesktopTools({ approve, gate, hands }: DesktopToolsOptions
         if (!button) throw new Error(`The window of ${app} has no ${WINDOW_BUTTONS[action]} button`)
         await hands.click(button)
         await gate.wait(SETTLE_MS)
-        return 'Done'
+        return withDesktop('Done')
       },
     },
     {
       description:
-        'Presses a control of the window in front, or chooses it when it is one of several. Give its name exactly as look reads it, and its group when names repeat.',
+        'Presses a control of the window in front, or chooses it when it is one of several. A menu in the menu bar opens, and its items are then controls too. Give its name exactly as look reads it, and its group when names repeat.',
       describe: args => `Choosing ${String(args.control)}`,
       name: 'press',
       parameters: {
@@ -317,7 +361,7 @@ export function createDesktopTools({ approve, gate, hands }: DesktopToolsOptions
           )
         }
         await gate.wait(260)
-        return 'Done'
+        return withDesktop('Done')
       },
     },
     {
@@ -356,16 +400,18 @@ export function createDesktopTools({ approve, gate, hands }: DesktopToolsOptions
           await press(control)
           field.select()
           await hands.type(value, field)
+          // A name being changed is kept once the person goes on.
+          field.blur()
         } else {
           throw new Error(`"${control.name}" is a ${control.kind}, which has no value to set`)
         }
         await gate.wait(260)
-        return 'Done'
+        return withDesktop('Done')
       },
     },
     {
       description:
-        'Writes at the end of the text in the window in front, such as a note. A line break starts a new line. The first line of a new note is its title.',
+        'Writes at the end of the text in the window in front, such as a note. In a new note, the first line is its title. In one that has text, start with a line break to add a line.',
       describe: () => 'Writing',
       name: 'write',
       parameters: {
@@ -386,7 +432,55 @@ export function createDesktopTools({ approve, gate, hands }: DesktopToolsOptions
         selection?.collapseToEnd()
         await hands.type(text, editor.element)
         await gate.wait(260)
-        return 'It is written'
+        return withDesktop('It is written')
+      },
+    },
+    {
+      description:
+        'Changes words in the text of the window in front, such as a note, and leaves the rest. They have to be in one line, and there only once: give more of the line when they repeat.',
+      describe: args => `Changing “${String(args.words).slice(0, 24)}”`,
+      name: 'replace',
+      parameters: {
+        additionalProperties: false,
+        properties: {
+          by: { description: 'The new words', type: 'string' },
+          words: {
+            description: 'The words to change, exactly as they are written',
+            type: 'string',
+          },
+        },
+        required: ['words', 'by'],
+        type: 'object',
+      },
+      run: async args => {
+        const words = readString(args, 'words')
+        const by = readString(args, 'by')
+        const editor = await gate.until(() =>
+          readFrontControls().find(({ kind }) => kind === 'editor')
+        )
+        if (!editor) throw new Error('There is no text to change in this window')
+        const find = () => {
+          const places = findWords(editor.element, words)
+          const [place] = places
+          if (!place) throw new Error(`The text has no “${words}”`)
+          if (places.length > 1) throw new Error(`“${words}” is there ${places.length} times`)
+          return place
+        }
+        const line = find().startContainer.parentElement
+        await hands.click(line ?? editor.element)
+        const select = () => {
+          const place = find()
+          const selection = document.getSelection()
+          selection?.removeAllRanges()
+          selection?.addRange(place)
+        }
+        select()
+        // Long enough to see which words it is about. The person may come in, so it chooses them again.
+        await gate.wait(SETTLE_MS)
+        select()
+        await hands.type(by, editor.element)
+        await gate.wait(260)
+        return withDesktop('It is changed')
       },
     },
   ]

@@ -5,6 +5,7 @@
 //
 // It costs money, so no CI job runs it. `--budget` is the most that all runs into one `--out` may spend, in dollars.
 // `--task` takes names from tasks.mjs, `--times` repeats each, `--shots` saves a picture of how each one ended.
+import { isDeepStrictEqual } from 'node:util'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
@@ -79,22 +80,32 @@ async function answerCall(route, model, run) {
     run.problems.push('the budget is spent')
     return route.fulfill({ json: {}, status: 402 })
   }
-  const startedAt = Date.now()
-  const response = await fetch(`${GATEWAY}/chat/completions`, {
-    body: JSON.stringify({
-      max_completion_tokens: MAX_OUTPUT_TOKENS,
-      messages,
-      model,
-      providerOptions: { gateway: { caching: 'auto' } },
-      tools,
-    }),
-    headers: {
-      // Where a proxy adds the key, it replaces this.
-      Authorization: `Bearer ${process.env.AI_GATEWAY_API_KEY ?? 'set-by-the-proxy'}`,
-      'Content-Type': 'application/json',
-    },
-    method: 'POST',
-  })
+  let startedAt = Date.now()
+  const askGateway = () =>
+    fetch(`${GATEWAY}/chat/completions`, {
+      body: JSON.stringify({
+        max_completion_tokens: MAX_OUTPUT_TOKENS,
+        messages,
+        model,
+        providerOptions: { gateway: { caching: 'auto' } },
+        tools,
+      }),
+      headers: {
+        // Where a proxy adds the key, it replaces this.
+        Authorization: `Bearer ${process.env.AI_GATEWAY_API_KEY ?? 'set-by-the-proxy'}`,
+        'Content-Type': 'application/json',
+      },
+      method: 'POST',
+    })
+  let response = await askGateway()
+  // The gateway's own limit says nothing about the model, so the wait is not counted.
+  for (let tries = 0; response.status === 429 && tries < 8; tries += 1) {
+    const waitMs = 15_000
+    await new Promise(done => setTimeout(done, waitMs))
+    run.waitedMs += waitMs
+    startedAt = Date.now()
+    response = await askGateway()
+  }
   const text = await response.text()
   if (!response.ok) {
     run.problems.push(`the gateway said ${response.status}: ${text.slice(0, 200)}`)
@@ -136,12 +147,16 @@ async function readDesktop({ root, screen }) {
     [...items.useDesktopItemsStore.getState().items.values()].map(({ widgetId }) => widgetId)
   )
   const { useWindowManager } = await import(`${shell}/windowing/index.ts`)
+  const { getVfsFolderByPath } = await import('/src/services/vfs.ts')
   return {
+    folders: (getVfsFolderByPath('/Documents')?.children ?? []).map(({ name }) => name),
     isDark: document.documentElement.classList.contains('dark'),
     notes: useNotesStore
       .getState()
       .notes.filter(({ deletedAt }) => !deletedAt)
-      .map(({ doc, id }) => ({ id, text: getNoteText(doc).trim() })),
+      .map(({ doc, id }) => ({ id, text: getNoteText(doc).trim() }))
+      // The list shows them by date, so their place in the store says nothing.
+      .sort((a, b) => a.id.localeCompare(b.id)),
     screen,
     settings: { osSystem, primary },
     widgets: Object.entries(specs)
@@ -156,7 +171,16 @@ async function readDesktop({ root, screen }) {
 }
 
 async function runTask(browser, model, task) {
-  const run = { calls: 0, cost: 0, messages: [], model, problems: [], task: task.id, thinkingMs: 0 }
+  const run = {
+    calls: 0,
+    cost: 0,
+    messages: [],
+    model,
+    problems: [],
+    task: task.id,
+    thinkingMs: 0,
+    waitedMs: 0,
+  }
   const context = await browser.newContext({
     colorScheme: 'light',
     locale: 'en-US',
@@ -180,6 +204,7 @@ async function runTask(browser, model, task) {
   const getStatus = () =>
     page.locator('[data-agent-status]').first().getAttribute('data-agent-status')
   const asked = []
+  let before
   const startedAt = Date.now()
   try {
     await page.goto(DESKTOP)
@@ -191,12 +216,18 @@ async function runTask(browser, model, task) {
       }, task.system)
       await page.waitForTimeout(1200)
     }
+    if (task.folder) {
+      await page.evaluate(async name => {
+        const { createVfsFolder, renameVfsItem } = await import('/src/services/vfs.ts')
+        renameVfsItem(createVfsFolder('documents').id, name)
+      }, task.folder)
+    }
     for (const name of task.open ?? []) {
       await page.locator(`[data-slot="os-launcher-item"][aria-label^="${name}"]`).first().click()
       await page.waitForTimeout(900)
     }
     await page.waitForTimeout(800)
-    const before = await read()
+    before = await read()
     await page.locator('[data-agent-status]').first().click()
     await page.getByRole('textbox', { name: 'Ask OS63' }).fill(task.request)
     await page.keyboard.press('Enter')
@@ -204,7 +235,7 @@ async function runTask(browser, model, task) {
     let status = await getStatus()
     while (
       !['done', 'failed', 'stopped'].includes(status) &&
-      Date.now() - startedAt < TASK_LIMIT_MS
+      Date.now() - startedAt - run.waitedMs < TASK_LIMIT_MS
     ) {
       if (status === 'asking') {
         await page.waitForTimeout(400)
@@ -223,11 +254,28 @@ async function runTask(browser, model, task) {
   } catch (error) {
     run.problems.push(String(error))
   }
-  run.seconds = Math.round((Date.now() - startedAt) / 1000)
+  run.seconds = Math.round((Date.now() - startedAt - run.waitedMs) / 1000)
   if (options.shots) {
     await page.screenshot({
       path: join(options.out, `${model.replaceAll('/', '-')}-${task.id}.png`),
     })
+  }
+  if (before) {
+    const putBack = page.getByRole('button', { name: 'Put it back' })
+    if (await putBack.isVisible()) await putBack.click()
+    const first = before
+    let last
+    // Windows close with an animation, which takes longer on a busy machine.
+    for (let tries = 0; tries < 12; tries += 1) {
+      await page.waitForTimeout(500)
+      last = await read()
+      if (isDeepStrictEqual(first, last)) break
+    }
+    for (const key of Object.keys(first)) {
+      if (!isDeepStrictEqual(first[key], last[key])) {
+        run.problems.push(`${key} not put back: ${JSON.stringify(last[key]).slice(0, 200)}`)
+      }
+    }
   }
   await context.close()
   return run

@@ -48,13 +48,13 @@ function send(target: EventTarget, type: string, { x, y }: ScreenPoint, buttons 
   target.dispatchEvent(isPointer ? new PointerEvent(type, init) : new MouseEvent(type, init))
 }
 
-/** Where the next letter goes. A range follows its place while the person edits around it. */
+/** Where the next letter goes, or what it will replace. A range follows its place while the person edits around it. */
 function readCaret(element: HTMLElement): { restore: () => void } {
   if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) {
-    const place = element.selectionStart
+    const { selectionEnd: end, selectionStart: start } = element
     return {
       restore: () => {
-        if (place !== null) element.setSelectionRange(place, place)
+        if (start !== null) element.setSelectionRange(start, end)
       },
     }
   }
@@ -63,7 +63,8 @@ function readCaret(element: HTMLElement): { restore: () => void } {
   return {
     restore: () => {
       if (range && element.contains(range.startContainer)) {
-        selection?.collapse(range.startContainer, range.startOffset)
+        const { endContainer, endOffset, startContainer, startOffset } = range
+        selection?.setBaseAndExtent(startContainer, startOffset, endContainer, endOffset)
         return
       }
       selection?.selectAllChildren(element)

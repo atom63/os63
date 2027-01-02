@@ -75,3 +75,26 @@ it('keeps its pointer under the end of what it writes, off the words', async () 
   expect(agentPointer.y.get()).toBeGreaterThan(getCaret().bottom)
   expect(agentPointer.x.get()).toBeGreaterThan(getCaret().right - 24)
 })
+
+it('still replaces the chosen words when the person came in before the first letter', async () => {
+  const page = document.body.appendChild(document.createElement('div'))
+  page.tabIndex = 0
+  const text = page.appendChild(document.createTextNode('Milk and bread'))
+  document.execCommand = (_, __, part = '') => {
+    const range = document.getSelection()?.getRangeAt(0)
+    if (!range) return false
+    const { startOffset } = range
+    text.replaceData(startOffset, range.endOffset - startOffset, part)
+    document.getSelection()?.collapse(text, startOffset + part.length)
+    return true
+  }
+  page.focus()
+  document.getSelection()?.setBaseAndExtent(text, 0, text, 4)
+  const gate = new AgentGate()
+  const typed = createHands(gate).type('Tea', page)
+  gate.hold()
+  document.getSelection()?.collapse(text, 9)
+  gate.release()
+  await typed
+  expect(text.data).toBe('Tea and bread')
+})

@@ -48,13 +48,16 @@ const DESTRUCTIVE =
 
 const clean = (text: string | null | undefined) => (text ?? '').replace(/\s+/g, ' ').trim()
 
+/** A drawing, and the keys of a menu item, which say nothing about what it does. */
+const UNREAD = '[aria-hidden="true"], [data-slot$="menu-shortcut"]'
+
 /** The text a screen reader reads out: each piece on its own, without drawings that are hidden from it. */
 function readText(element: Element): string {
   const walker = element.ownerDocument.createTreeWalker(element, NodeFilter.SHOW_TEXT)
   const parts: string[] = []
   while (walker.nextNode()) {
     const { parentElement, textContent } = walker.currentNode
-    if (!parentElement?.closest('[aria-hidden="true"]')) parts.push(textContent ?? '')
+    if (!parentElement?.closest(UNREAD)) parts.push(textContent ?? '')
   }
   return clean(parts.join(' '))
 }
@@ -159,8 +162,19 @@ export function readControls(roots: readonly Element[]): AgentControl[] {
 
 const fold = (text: string) => clean(text).toLowerCase()
 
-/** A control by the name it was read with, or by the start of it when only one begins so. */
+/**
+ * A control by the name it was read with, or by the start of it when only one begins so. A group that has
+ * no such control counts for nothing: the name alone may still say which one.
+ */
 export function findControl(
+  controls: readonly AgentControl[],
+  name: string,
+  group?: string
+): AgentControl | null {
+  return (group ? findNamed(controls, name, group) : null) ?? findNamed(controls, name)
+}
+
+function findNamed(
   controls: readonly AgentControl[],
   name: string,
   group?: string

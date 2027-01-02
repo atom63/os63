@@ -9,6 +9,7 @@ import {
   emptyVfsTrash,
   getSystemFiles,
   getVfsItemById,
+  getVfsPlacements,
   getVfsMoveConflicts,
   getVfsSnapshot,
   getVfsFolderByPath,
@@ -21,6 +22,7 @@ import {
   redoVfsChange,
   renameVfsItem,
   resetVfs,
+  restoreVfsPlacements,
   trashVfsItems,
   undoVfsChange,
 } from './vfs'
@@ -29,6 +31,43 @@ describe('OS63 VFS', () => {
   beforeEach(() => {
     localStorage.clear()
     resetVfs()
+  })
+
+  it('puts items back where they were, and a new one in the Trash', () => {
+    const note = createVfsTextFile({
+      content: 'x',
+      folderPath: '/Documents',
+      name: 'Plan.md',
+      type: 'markdown',
+    })
+    const before = getVfsPlacements()
+    const folder = createVfsFolder('documents')
+    if (!folder) throw new Error('no folder')
+    renameVfsItem(folder.id, 'Trip')
+    moveVfsItems([note.id], folder.id)
+
+    restoreVfsPlacements(
+      new Map([
+        [note.id, before.get(note.id)],
+        [folder.id, before.get(folder.id)],
+      ])
+    )
+    expect(getVfsItemById(note.id)?.path).toBe('/Documents/Plan.md')
+    expect(getVfsItemById(folder.id)?.path).toBe('/Trash/Trip')
+  })
+
+  it('gives two items back the names they had, whatever took those since', () => {
+    const create = (name: string) =>
+      createVfsTextFile({ content: 'x', folderPath: '/Documents', name, type: 'markdown' })
+    const [one, two] = [create('One.md'), create('Two.md')]
+    const before = getVfsPlacements()
+    renameVfsItem(one.id, 'Spare.md')
+    renameVfsItem(two.id, 'One.md')
+    renameVfsItem(one.id, 'Two.md')
+
+    restoreVfsPlacements(before)
+    expect(getVfsItemById(one.id)?.name).toBe('One.md')
+    expect(getVfsItemById(two.id)?.name).toBe('Two.md')
   })
 
   it('seeds first-party folders for system and creative apps', () => {

@@ -46,6 +46,22 @@ it('uses the tools the model asks for, tells it how each went, and ends with its
   expect(sent(fetchMock, 2).messages.at(-1)?.content).toBe('{"front":"Notes"}')
 })
 
+it('sends the controls of the last look only, and the text of them all', async () => {
+  const fetchMock = vi.fn()
+  for (let turn = 0; turn < 2; turn += 1) {
+    fetchMock.mockResolvedValueOnce(answer(askFor('open_app', '{}')))
+  }
+  fetchMock.mockResolvedValueOnce(answer({ content: 'Done.' }))
+  vi.stubGlobal('fetch', fetchMock)
+  const desktop = { controls: [{ name: 'Bold' }], text: 'Milk' }
+  await think('Open')(createContext(vi.fn().mockResolvedValue({ desktop, result: 'Done' })))
+  const results = sent(fetchMock, 2).messages.filter(({ role }) => role === 'tool')
+  expect(results.map(({ content }) => JSON.parse(content))).toEqual([
+    { result: 'Done', text: 'Milk' },
+    { desktop, result: 'Done' },
+  ])
+})
+
 it('ends when the person stops it, instead of telling the model', async () => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(answer(askFor('open_app', '{}'))))
   const call = vi.fn().mockRejectedValue(new DOMException('The agent was stopped', 'AbortError'))

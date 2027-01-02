@@ -59,3 +59,12 @@ it('leaves it to the person to throw something away', () => {
     'Send',
   ])
 })
+
+it('names a menu item without its keys, and finds a control whose group was told wrong', () => {
+  const controls = read(`
+    <div role="menu"><div role="menuitem">Move to Trash<span data-slot="dropdown-menu-shortcut">Ctrl Backspace</span></div></div>
+    <div role="group" aria-label="Appearance"><button>Dark</button></div>
+  `)
+  expect(controls[0]?.name).toBe('Move to Trash')
+  expect(findControl(controls, 'Dark', 'Mode')?.name).toBe('Dark')
+})
