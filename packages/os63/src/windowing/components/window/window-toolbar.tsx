@@ -32,7 +32,8 @@ const WindowToolbarComponent = ({ left, middle, right, className }: WindowToolba
     <div
       className={cn(
         'z-sticky relative flex h-11 shrink-0 items-center justify-between gap-2 [border-bottom-width:1px] [border-bottom-style:solid] px-3',
-        '[border-color:color-mix(in_oklch,var(--a63-border-subtle)_64%,transparent)] [background-color:color-mix(in_oklch,var(--a63-surface-muted)_38%,transparent)] [background-image:var(--a63-overlay-gloss),var(--a63-overlay-texture-image)] [color:var(--a63-text-primary)] [background-blend-mode:normal,var(--a63-overlay-texture-blend)]',
+        // It lies on the window's ground, like every bar, with the window's one line under it.
+        '[border-color:var(--a63-border-subtle)] [color:var(--a63-text-primary)]',
         className
       )}
       data-slot="window-toolbar"

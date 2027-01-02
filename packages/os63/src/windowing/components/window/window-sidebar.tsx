@@ -115,10 +115,8 @@ export function WindowSidebar({
             : { width: 0, transitionEnd: { visibility: 'hidden' } }
         }
         className={cn(
-          // Pane fill must read as chrome, not glass-over-content: the old 30%
-          // muted mix let Finder icons bleed through. Use muted→panel + surface
-          // backdrop so Aqua can still frost without transparency ghosts.
-          'relative flex flex-shrink-0 flex-col overflow-hidden [border-color:color-mix(in_oklch,var(--a63-border-subtle)_70%,transparent)] [background-color:color-mix(in_oklch,var(--a63-surface-muted)_88%,var(--a63-surface-panel))] [background-image:var(--a63-overlay-gloss),var(--a63-overlay-texture-image)] [background-blend-mode:normal,var(--a63-overlay-texture-blend)] [backdrop-filter:var(--a63-surface-backdrop)]',
+          // The same ground and line as the design system's Window gives its sidebar.
+          'bg-sidebar relative flex flex-shrink-0 flex-col overflow-hidden [border-color:var(--a63-border-subtle)]',
           isVisible &&
             (side === 'right'
               ? '[border-left-width:1px] [border-left-style:solid]'

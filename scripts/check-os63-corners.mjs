@@ -27,7 +27,11 @@ const ROLES = {
   window: ['window', 'quick-look'],
 }
 /** What waits for the design system. An entry that no longer happens fails, so it can't outlive its fix. */
-const WAITING = new Set([])
+const WAITING = new Set([
+  // The `window` rule takes the track of a classic scrollbar for a pane. Fixed in the design system after cli beta.53.
+  'aqua on a phone: window, scroll-area-scrollbar lies on a ground that is not the content’s or the sidebar’s',
+  'retro on a phone: window, scroll-area-scrollbar lies on a ground that is not the content’s or the sidebar’s',
+])
 
 /** Runs in the page. */
 function measure(roles) {

@@ -50,6 +50,7 @@ function Frame({ children, onDragStart }: { children?: React.ReactNode; onDragSt
         {shape?.hasTools && <div ref={setTools} />}
       </WindowTitleBar>
       {shape?.hasBars && <div data-testid="bars" ref={setBars} />}
+      {!shape?.hasBars && (shape?.hasMenus ?? true) && <div data-testid="menus" />}
       {shape?.hasSidebar && <WindowSideColumn slotRef={setSidebar} windowId="w1" />}
       <WindowChromeProvider value={slots}>{children}</WindowChromeProvider>
     </Window>
@@ -144,5 +145,16 @@ describe('WindowChrome', () => {
       </Frame>
     )
     expect(screen.queryByTestId('bars')).toBeNull()
+  })
+
+  it('leaves nothing under the title, no empty row and no menus, when the app asks for no rows', () => {
+    // The window finds its line by what follows the title bar, so an empty row would put it back.
+    render(
+      <Frame onDragStart={vi.fn()}>
+        <WindowChrome bars={null} title="Settings" />
+      </Frame>
+    )
+    expect(screen.queryByTestId('bars')).toBeNull()
+    expect(screen.queryByTestId('menus')).toBeNull()
   })
 })

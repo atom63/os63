@@ -448,7 +448,7 @@ const WindowFrameComponent = ({
               // The window lays its parts out in rows once it has a sidebar; this is the second one.
               <div className="col-span-full row-start-2 min-w-0 shrink-0" ref={setBars} />
             ) : (
-              <WindowMenubar menus={win.menus} />
+              (shape?.hasMenus ?? true) && <WindowMenubar menus={win.menus} />
             )}
             <AnimatePresence>
               {shape?.hasSidebar && (

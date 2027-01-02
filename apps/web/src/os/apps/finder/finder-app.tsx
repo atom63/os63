@@ -23,6 +23,7 @@ import { type FileWords, useFileWords } from '@/os/files/file-words'
 import { startFileDrag, useFileDrop } from '@/os/files/file-drag'
 import { useVfs } from '@/services/use-vfs'
 import { getVfsFolderByPath, getVfsItemById, VFS_TRASH_ID } from '@/services/vfs'
+import { CONTENT_GROUND } from '@/os/apps/common/narrow-page'
 import { cn } from '@atom63/os63/windowing'
 import { SIDEBAR_OVERLAY_BREAKPOINT } from '@atom63/os63/windowing/constants'
 import type { WindowMenus } from '@atom63/os63/windowing/types'
@@ -723,12 +724,7 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
       )}
 
       {/* Main Content Area */}
-      <div
-        className={cn(
-          'flex min-w-0 flex-1 flex-col',
-          !isMac && '[background-color:var(--a63-surface-document)]'
-        )}
-      >
+      <div className="flex min-w-0 flex-1 flex-col">
         {isSearchBarVisible && (
           <FinderScopeBar
             folder={getFolderByPath(currentPath)}
@@ -791,10 +787,10 @@ export function FinderApp({ appId: _appId, path = '/', windowId }: FinderAppProp
             <aside
               aria-label="Preview"
               className={cn(
-                'bg-background flex flex-col',
+                'flex flex-col',
                 // A narrow window has room for the files or the preview, not both.
                 isOverlay
-                  ? 'absolute inset-0 z-10'
+                  ? cn('absolute inset-0 z-10', CONTENT_GROUND)
                   : 'w-60 shrink-0 border-s [border-color:var(--a63-border-subtle)]'
               )}
             >

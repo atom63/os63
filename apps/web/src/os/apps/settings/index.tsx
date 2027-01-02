@@ -3,6 +3,7 @@ import { NarrowPage } from '@/os/apps/common/narrow-page'
 import { useIsNarrowWindow } from '@/os/apps/common/use-is-narrow-window'
 import { usePersonalizationStore } from '@/stores/personalization-store'
 import { Icons } from '@atom63/icons/icons'
+import { cn } from '@atom63/os63/windowing'
 import {
   useWindowManager,
   useWindowMenu,
@@ -160,7 +161,13 @@ export function SettingsApp({ windowId }: SettingsAppProps) {
           <SettingsSidebar isPage onSelect={goTo} section={section} />
         </div>
       )}
-      <NarrowPage canSlide={canSlide} isNarrow={isNarrow === true} isOpen={isPageOpen}>
+      <NarrowPage
+        canSlide={canSlide}
+        // Windows keeps its settings on the ground of the window, and only their cards are lighter.
+        className={cn(isWindows && '[background-color:var(--a63-surface-page)]!')}
+        isNarrow={isNarrow === true}
+        isOpen={isPageOpen}
+      >
         <WindowScrollArea viewportRef={scrollRef}>
           <div className="gap-section p-inset mx-auto flex max-w-2xl flex-col">
             {/* Windows names the page over its settings, not in the title bar. */}

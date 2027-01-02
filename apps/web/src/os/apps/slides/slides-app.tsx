@@ -234,7 +234,7 @@ function SlidesAppPicker({
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
-      <div className="border-border/70 border-b px-3 py-2">
+      <div className="border-b [border-color:var(--a63-border-subtle)] px-3 py-2">
         <div className="relative">
           <Icons.search
             aria-hidden
@@ -274,7 +274,7 @@ function SlidesAppPicker({
         </div>
       </div>
 
-      <div className="border-border/70 text-muted-foreground flex items-center gap-3 border-b px-3 py-1.5">
+      <div className="text-muted-foreground flex items-center gap-3 border-b [border-color:var(--a63-border-subtle)] px-3 py-1.5">
         <span className="w-4 shrink-0" />
         <button
           className="hover:text-foreground flex flex-1 items-center gap-1 text-xs font-medium tracking-wide transition-colors"

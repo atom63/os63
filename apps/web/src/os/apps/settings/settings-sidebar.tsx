@@ -44,11 +44,15 @@ export function SettingsSidebar({ isPage = false, onSelect, section }: SettingsS
       <Sidebar
         aria-label="Settings pages"
         // eslint-disable-next-line atom63/no-component-override -- gap: a Sidebar always has the sidebar's ground, and as a page the list is the content.
-        className={cn('w-full!', isPage && 'bg-background!')}
+        className={cn('w-full!', isPage && 'bg-transparent!')}
         collapsible="none"
         role="navigation"
       >
-        <SidebarHeader className={isPage ? 'px-inset' : undefined}>
+        <SidebarHeader
+          className={isPage ? 'px-inset' : undefined}
+          // As a page the list lies on the content's ground, and its field takes the fill for that one.
+          data-a63-ground={isPage ? 'base' : undefined}
+        >
           <SearchField
             aria-label="Search settings"
             onValueChange={setQuery}

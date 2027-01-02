@@ -42,7 +42,7 @@
     "*": "prettier --write --cache --ignore-unknown"
   },
   "devDependencies": {
-    "@atom63/cli": "0.1.0-beta.52",
+    "@atom63/cli": "0.1.0-beta.53",
     "husky": "^9.1.7",
     "lint-staged": "17.7.0",
     "playwright": "1.65.2",
