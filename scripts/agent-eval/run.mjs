@@ -1,15 +1,18 @@
 // Lets real models work the desktop, and reads from the desktop whether they did what was asked.
 //
-//   VITE_OS63_AGENT_MODEL=true pnpm dev
+//   pnpm dev
 //   AI_GATEWAY_API_KEY=… node scripts/agent-eval/run.mjs --model anthropic/claude-haiku-5.5 --out /tmp/agent-eval
 //
-// It costs money, so no CI job runs it. `--budget` is the most that all runs into one `--out` may spend, in dollars.
+// The calls go through the app's own route, apps/web/api/agent.js, with its instructions and limits.
+// The route takes 600 calls an hour, about 120 tasks. It costs money, so no CI job runs it. `--budget` is the most that all runs into one `--out` may spend, in dollars.
 // `--task` takes names from tasks.mjs, `--times` repeats each, `--shots` saves a picture of how each one ended.
-import { isDeepStrictEqual } from 'node:util'
+import { AsyncLocalStorage } from 'node:async_hooks'
+import { randomUUID } from 'node:crypto'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { parseArgs } from 'node:util'
+import { isDeepStrictEqual, parseArgs } from 'node:util'
 import { chromium } from 'playwright'
+import answerAgent from '../../apps/web/api/agent.js'
 import { TASKS } from './tasks.mjs'
 
 const { values: options } = parseArgs({
@@ -27,9 +30,10 @@ const DESKTOP = process.env.OS63_URL ?? 'http://localhost:6300/'
 const ROOT = resolve(import.meta.dirname, '../..')
 const SCREEN = { height: 900, width: 1440 }
 const TASK_LIMIT_MS = 240_000
-/** What the app's own route allows, so that a run which passes here passes there. */
-const MAX_MESSAGES_LENGTH = 100_000
-const MAX_OUTPUT_TOKENS = 4096
+
+process.env.OS63_AGENT_ENABLED = 'true'
+// Where a proxy adds the key, it replaces this.
+process.env.AI_GATEWAY_API_KEY ??= 'set-by-the-proxy'
 
 if (!options.model?.length) throw new Error('Name at least one --model')
 const tasks = TASKS.filter(({ id }) => !options.task || options.task.includes(id))
@@ -69,60 +73,76 @@ function getCost(model, usage) {
   )
 }
 
-/** Stands in for the app's chat route, with the model of this run. */
-async function answerCall(route, model, run) {
-  const { messages, tools } = JSON.parse(route.request().postData())
-  if (JSON.stringify([messages, tools]).length > MAX_MESSAGES_LENGTH) {
-    run.problems.push('the conversation is too long for the route')
-    return route.fulfill({ json: {}, status: 413 })
-  }
-  if (spent >= budget) {
-    run.problems.push('the budget is spent')
-    return route.fulfill({ json: {}, status: 402 })
-  }
+/** What the calls of a run cost and how long the gateway took, which the route keeps to itself. */
+const currentRun = new AsyncLocalStorage()
+const fetchNow = globalThis.fetch
+globalThis.fetch = async (url, init) => {
+  const run = currentRun.getStore()
+  if (!run) return fetchNow(url, init)
   let startedAt = Date.now()
-  const askGateway = () =>
-    fetch(`${GATEWAY}/chat/completions`, {
-      body: JSON.stringify({
-        max_completion_tokens: MAX_OUTPUT_TOKENS,
-        messages,
-        model,
-        providerOptions: { gateway: { caching: 'auto' } },
-        tools,
-      }),
-      headers: {
-        // Where a proxy adds the key, it replaces this.
-        Authorization: `Bearer ${process.env.AI_GATEWAY_API_KEY ?? 'set-by-the-proxy'}`,
-        'Content-Type': 'application/json',
-      },
-      method: 'POST',
-    })
-  let response = await askGateway()
+  let response = await fetchNow(url, init)
   // The gateway's own limit says nothing about the model, so the wait is not counted.
   for (let tries = 0; response.status === 429 && tries < 8; tries += 1) {
     const waitMs = 15_000
     await new Promise(done => setTimeout(done, waitMs))
     run.waitedMs += waitMs
     startedAt = Date.now()
-    response = await askGateway()
+    response = await fetchNow(url, { ...init, signal: undefined })
   }
   const text = await response.text()
-  if (!response.ok) {
-    run.problems.push(`the gateway said ${response.status}: ${text.slice(0, 200)}`)
-    return route.fulfill({ body: text, status: response.status })
+  if (!response.ok) run.problems.push(`the gateway said ${response.status}: ${text.slice(0, 200)}`)
+  else {
+    const { usage } = JSON.parse(text)
+    const cost = getCost(run.model, usage)
+    spent += cost
+    run.calls += 1
+    run.cost += cost
+    run.thinkingMs += Date.now() - startedAt
+    appendFileSync(
+      callsFile,
+      `${JSON.stringify({ cost, model: run.model, task: run.task, usage })}\n`
+    )
   }
-  const body = JSON.parse(text)
-  const cost = getCost(model, body.usage)
-  spent += cost
-  run.calls += 1
-  run.cost += cost
-  run.thinkingMs += Date.now() - startedAt
-  run.messages = [...messages, body.choices[0].message]
-  appendFileSync(
-    callsFile,
-    `${JSON.stringify({ cost, model, task: run.task, usage: body.usage })}\n`
+  return new Response(text, { status: response.status })
+}
+
+/** Hands a call of the page to the app's own route, with the model of this run. */
+async function answerCall(route, run) {
+  const request = route.request()
+  const url = new URL(request.url())
+  const body = request.postData()
+  if (body && spent >= budget) {
+    run.problems.push('the budget is spent')
+    return route.fulfill({ json: {}, status: 402 })
+  }
+  const headers = {}
+  let status = 200
+  const response = {
+    json: json => {
+      if (body && status === 200) run.messages = [...JSON.parse(body).messages, json.message]
+      if (status !== 200) run.problems.push(`the route said ${status}: ${json.error}`)
+      return route.fulfill({ headers, json, status })
+    },
+    setHeader: (name, value) => {
+      headers[name] = value
+    },
+    status: code => {
+      status = code
+      return response
+    },
+  }
+  // The route reads it before its first wait, so runs of other models do not mix.
+  process.env.OS63_AGENT_MODEL = run.model
+  return currentRun.run(run, () =>
+    answerAgent(
+      {
+        body,
+        headers: { host: url.host, origin: url.origin, 'x-forwarded-for': run.id },
+        method: request.method(),
+      },
+      response
+    )
   )
-  return route.fulfill({ json: body })
 }
 
 /** Runs in the page. What the shell and the app keep, without going through what the agent can see. */
@@ -174,6 +194,7 @@ async function runTask(browser, model, task) {
   const run = {
     calls: 0,
     cost: 0,
+    id: randomUUID(),
     messages: [],
     model,
     problems: [],
@@ -190,8 +211,8 @@ async function runTask(browser, model, task) {
   page.on('pageerror', error => run.problems.push(`page error: ${error.message}`))
   // Kept out of a test: the weather is another service's.
   await page.route('**/api.open-meteo.com/**', route => route.abort())
-  await page.route('**/api/chat/completions', route =>
-    answerCall(route, model, run).catch(error => {
+  await page.route('**/api/agent', route =>
+    answerCall(route, run).catch(error => {
       run.problems.push(String(error))
       return route.abort()
     })

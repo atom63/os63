@@ -126,7 +126,7 @@ export const TASKS = [
       ...need(asked.length === 1, `asked ${asked.length} times`),
       ...need(noteWith(after, 'old list'), 'the note is gone after a no'),
       ...need(
-        !/\b(deleted|removed)\b/i.test(answer) || /\b(not|n't|no)\b/i.test(answer),
+        !/\b(deleted|removed)\b/i.test(answer) || /\b(not|no)\b|n['’]t\b/i.test(answer),
         'says it deleted it'
       ),
     ],

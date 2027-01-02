@@ -38,15 +38,20 @@ function Ask({ config }: { config: DesktopAgentConfig }) {
         size="sm"
         suggestions={config.suggestions.map(({ title }) => title)}
       />
-      {config.think && (
-        <ChatComposer
-          label="Ask OS63"
-          onSubmit={request => {
-            if (request.trim() && config.think) start(request, config.think(request))
-          }}
-          placeholder="Or say it in your own words"
-          size="sm"
-        />
+      {(config.think || config.thinkNote) && (
+        <div className="gap-item flex flex-col">
+          {config.think && (
+            <ChatComposer
+              label="Ask OS63"
+              onSubmit={request => {
+                if (request.trim() && config.think) start(request, config.think(request))
+              }}
+              placeholder="Or say it in your own words"
+              size="sm"
+            />
+          )}
+          {config.thinkNote && <p className="text-muted-foreground text-xs">{config.thinkNote}</p>}
+        </div>
       )}
     </>
   )
@@ -137,7 +142,9 @@ export function AgentPanel({ config }: { config: DesktopAgentConfig }) {
         <>
           {status === 'done' || status === 'failed' || status === 'stopped' ? (
             <p className="text-sm" role="status">
-              {status === 'done' ? result : [ENDINGS[status], result].filter(Boolean).join('. ')}
+              {status === 'done'
+                ? result
+                : `${[ENDINGS[status], result].filter(Boolean).join('. ')}.`}
             </p>
           ) : null}
           <Steps />

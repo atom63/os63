@@ -134,26 +134,3 @@ it('the OS63 chat proxy limits each visitor and all visitors together, then star
   await send('198.51.100.1')
   expect(provider).toHaveBeenCalledTimes(201)
 })
-
-// The desktop agent's tools make one request many, so they stay off until the owner turns them on.
-it('the OS63 chat proxy forwards tools only where the agent is turned on', async () => {
-  vi.stubEnv('OPENAI_API_KEY', 'test-key')
-  const provider = vi.fn().mockImplementation(async () => new Response('', { status: 200 }))
-  vi.stubGlobal('fetch', provider)
-  const body = { messages: [{ content: 'Hi', role: 'user' }], tools: [{ type: 'function' }] }
-
-  for (const enabled of [undefined, 'false', 'true']) {
-    vi.stubEnv('OS63_AGENT_ENABLED', enabled)
-    await handler({ body, headers, method: 'POST' }, createResponse())
-  }
-  const sent = provider.mock.calls.map(([, { body: json }]) => JSON.parse(json).tools)
-  expect(sent).toEqual([undefined, undefined, body.tools])
-
-  // They count towards the same limit as the messages.
-  for (const tools of [Array(33).fill({}), [{ description: 'x'.repeat(100_001) }]]) {
-    const response = createResponse()
-    await handler({ body: { ...body, tools }, headers, method: 'POST' }, response)
-    expect(response.status).toHaveBeenCalledWith(413)
-  }
-  expect(provider).toHaveBeenCalledTimes(3)
-})

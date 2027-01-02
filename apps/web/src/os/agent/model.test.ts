@@ -1,9 +1,10 @@
 import type { AgentTaskContext } from '@atom63/os63'
 import { afterEach, expect, it, vi } from 'vitest'
 import { think } from './model'
+import { loadModelStatus, useModelStatus } from './model-status'
 
 const answer = (message: object) =>
-  new Response(JSON.stringify({ choices: [{ message: { role: 'assistant', ...message } }] }))
+  new Response(JSON.stringify({ message: { role: 'assistant', ...message } }))
 const askFor = (name: string, args: string) => ({
   content: null,
   tool_calls: [{ function: { arguments: args, name }, id: name, type: 'function' }],
@@ -69,7 +70,34 @@ it('ends when the person stops it, instead of telling the model', async () => {
   expect(fetch).toHaveBeenCalledOnce()
 })
 
-it('says when the limit for everyone is reached', async () => {
-  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('', { status: 429 })))
-  await expect(think('Open')(createContext(vi.fn()))).rejects.toThrow('Too many requests for now')
+it('says how long to wait after many requests, and when the day is used up', async () => {
+  const refuse = (status: number, headers = {}) =>
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('', { headers, status })))
+  refuse(429, { 'Retry-After': '601' })
+  await expect(think('Open')(createContext(vi.fn()))).rejects.toThrow('Try again in 11 minutes')
+  refuse(413)
+  await expect(think('Open')(createContext(vi.fn()))).rejects.toThrow('too much text')
+  refuse(402)
+  await expect(think('Open')(createContext(vi.fn()))).rejects.toThrow('used up for today')
+  expect(useModelStatus.getState().status).toBe('used-up')
+})
+
+it('takes requests only where the server says so', async () => {
+  const load = async (response: Response | Error) => {
+    useModelStatus.setState({ status: 'off' })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        response instanceof Error ? Promise.reject(response) : Promise.resolve(response)
+      )
+    )
+    await loadModelStatus()
+    return useModelStatus.getState().status
+  }
+  expect(await load(new Response('{"status":"on"}'))).toBe('on')
+  expect(await load(new Response('{"status":"used-up"}'))).toBe('used-up')
+  expect(await load(new Response('{"error":"The agent is off"}', { status: 404 }))).toBe('off')
+  // A static host answers with the page.
+  expect(await load(new Response('<!doctype html>'))).toBe('off')
+  expect(await load(new Error('Offline'))).toBe('off')
 })

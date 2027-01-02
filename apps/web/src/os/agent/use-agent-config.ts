@@ -12,6 +12,7 @@ import type { AgentLedgerSource, DesktopAgentConfig } from '@atom63/os63'
 import type { OsSystemId } from '@atom63/os63/windowing'
 import { useEffect, useMemo, useRef } from 'react'
 import { think } from './model'
+import { loadModelStatus, useModelStatus } from './model-status'
 import { getAgentSuggestions } from './suggestions'
 import { createWidgetTool } from './widget-tool'
 
@@ -45,9 +46,25 @@ export const filesLedger: AgentLedgerSource = {
   write: values => restoreVfsPlacements(values as Map<string, VfsPlacement | undefined>),
 }
 
-/** What OS63 gives its agent. A model only thinks where the build turns it on, as it costs money. */
+const THINK_NOTES = {
+  off: undefined,
+  on: 'For this, Claude reads what is on this desktop.',
+  'used-up': 'Free requests are used up for today. The tasks above always work.',
+}
+
+/** What OS63 gives its agent. A model only thinks where the server turns it on, as it costs money. */
 export function useAgentConfig(system: OsSystemId): DesktopAgentConfig {
   const mode = useTheme()
+  const status = useModelStatus(state => state.status)
+  useEffect(() => {
+    void loadModelStatus()
+    // The next day may have begun in a tab that stayed open.
+    const reload = () => {
+      if (!document.hidden && useModelStatus.getState().status === 'used-up') void loadModelStatus()
+    }
+    document.addEventListener('visibilitychange', reload)
+    return () => document.removeEventListener('visibilitychange', reload)
+  }, [])
   // A task outlives a change of mode, and the setter of an old render ignores the mode it was made in.
   const modeRef = useRef(mode)
   useEffect(() => {
@@ -63,8 +80,9 @@ export function useAgentConfig(system: OsSystemId): DesktopAgentConfig {
     return {
       ledger: [settingsLedger, modeLedger, madeWidgetsLedger, filesLedger],
       suggestions: getAgentSuggestions(system),
-      think: import.meta.env.VITE_OS63_AGENT_MODEL === 'true' ? think : undefined,
+      think: status === 'on' ? think : undefined,
+      thinkNote: THINK_NOTES[status],
       tools: hands => [createWidgetTool(hands)],
     }
-  }, [system])
+  }, [status, system])
 }

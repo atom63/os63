@@ -48,6 +48,8 @@ export interface DesktopAgentConfig {
   suggestions: readonly AgentSuggestion[]
   /** Works out the steps for a request in the person's own words. Without it only the suggestions are offered. */
   think?: (request: string) => AgentTask
+  /** One line under the field for the person's own words, or in its place: what it does with them, or why it is not there. */
+  thinkNote?: string
   /** Tools of the host, next to those of the desktop. */
   tools?: (hands: AgentHands) => readonly AgentTool[]
 }
