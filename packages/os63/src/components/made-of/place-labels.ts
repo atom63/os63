@@ -4,14 +4,23 @@ import type { Part, PartRect } from './find-parts'
 const LABEL_HEIGHT = 18
 const LETTER_WIDTH = 7
 
-/** Under the menu bar there is no room above a part, and above a tall one stand the parts before it. */
-export const isLabelInside = ({ name, rect }: Part) =>
-  rect.y < 56 || (rect.height > 200 && name !== 'Window')
+/**
+ * The window has its name under it, clear of the toolbar, and a toolbar has it clear of its buttons. Right under the menu bar there is no room above
+ * a part, and above a tall one stand the parts before it.
+ */
+export const getLabelPlace = ({ name, rect }: Part): 'above' | 'below' | 'inside' => {
+  if (name === 'Window' || name === 'Toolbar') return 'below'
+  return rect.y < 56 || rect.height > 200 ? 'inside' : 'above'
+}
 
 function getLabelRect(part: Part): PartRect {
   const { name, rect } = part
   const width = (COMPONENT_CATALOG[name]?.label.length ?? 0) * LETTER_WIDTH + 8
-  const y = isLabelInside(part) ? rect.y : rect.y - LABEL_HEIGHT - 2
+  const y = {
+    above: rect.y - LABEL_HEIGHT - 2,
+    below: rect.y + rect.height + 2,
+    inside: rect.y,
+  }[getLabelPlace(part)]
   return { height: LABEL_HEIGHT, width, x: rect.x, y }
 }
 

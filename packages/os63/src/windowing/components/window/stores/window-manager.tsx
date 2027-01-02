@@ -3,11 +3,7 @@ import type { StoreApi, UseBoundStore } from 'zustand'
 import { create } from 'zustand'
 import { immer } from 'zustand/middleware/immer'
 import { readWindowConstraintArea } from '../../../core/constants/layout'
-import {
-  getMinimizeTarget,
-  getRestoreOrigin,
-  hasMinimizedWindowPlaces,
-} from '../../../core/dock-flight'
+import { getMinimizeTarget, getRestoreOrigin } from '../../../core/dock-flight'
 import { getAppLaunchOrigin } from '../../../core/launch-origin'
 import type {
   AppDefinition,
@@ -35,6 +31,7 @@ import {
   WINDOW_Z_CEILING,
 } from '../../../core/window-layers'
 import { resolveAppPreview } from '../../../core/window-preview'
+import { startGenie } from '../../../core/genie-store'
 import { captureWindowSnapshot, dropWindowSnapshot } from '../../../core/window-snapshot'
 import {
   DEFAULT_MAX_SIZE,
@@ -577,6 +574,7 @@ export const useWindowManager: UseBoundStore<StoreApi<WindowManagerStore>> =
         const current = get().windows.get(windowId)
         const isInDock = current?.state === 'minimized' && !isWindowHidden(current)
         const origin = isInDock ? getRestoreOrigin(current) : undefined
+        if (isInDock) startGenie(current, origin, 'window')
 
         set(state => {
           const window = state.windows.get(windowId)
@@ -607,7 +605,8 @@ export const useWindowManager: UseBoundStore<StoreApi<WindowManagerStore>> =
         if (!current || current.state === 'minimized') return
         // Both read the page as it is before the window leaves it.
         const target = getMinimizeTarget(current)
-        if (hasMinimizedWindowPlaces()) captureWindowSnapshot(windowId)
+        if (target) captureWindowSnapshot(windowId)
+        startGenie(current, target, 'dock')
 
         set(state => {
           const window = state.windows.get(windowId)

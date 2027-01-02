@@ -8,6 +8,7 @@ import { selectIsDesktopReady, useShellSession } from '../../stores/shell-sessio
 import { registerWidgets } from '../../widgets/registry'
 import {
   FocusedWindowShortcuts,
+  GenieLayer,
   inferOsSystemId,
   type LaunchOriginRect,
   useFocusedWindowId,
@@ -29,6 +30,7 @@ import {
 import { TitleBar } from '../title-bar/index'
 import { useAppMenus } from '../title-bar/use-menu-bar-menus'
 import { MadeOf } from '../made-of/made-of'
+import { useMadeOf } from '../made-of/made-of-store'
 import { AppsLauncher } from './apps'
 import { ControlCenter } from './control-center'
 import { DesktopBrightnessOverlay } from './desktop-brightness-overlay'
@@ -235,6 +237,9 @@ export function Desktop() {
   }, [adjustWindowsToViewport, isPhone, repositionOutOfBoundsItems])
 
   const windows = useVisibleWindows()
+  // What a window is made of is shown on the bare wallpaper.
+  const takenApartId = useMadeOf(state => state.windowId)
+  const isBare = isOverviewOpen || takenApartId !== null
   const overviewPlacements = useWindowOverviewLayout(useOverviewWindows(), isOverviewOpen)
   const showMenuBar = themeBehavior.appCenter.triggerPlacement === 'dock'
   const reduceMotion = useReducedMotion()
@@ -298,10 +303,10 @@ export function Desktop() {
               </div>
               {/* Only the wallpaper stays behind the overview. */}
               <motion.div
-                animate={{ opacity: isOverviewOpen ? 0 : 1 }}
+                animate={{ opacity: isBare ? 0 : 1 }}
                 className="relative size-full min-h-0 min-w-0"
                 // On a phone an app in front covers all of it.
-                inert={isOverviewOpen || (isPhone && focusedWindowId !== null)}
+                inert={isBare || (isPhone && focusedWindowId !== null)}
                 initial={false}
                 transition={{ duration: reduceMotion ? 0 : 0.22 }}
               >
@@ -374,7 +379,11 @@ export function Desktop() {
               {windows.map(window => (
                 <WindowFrameContainer
                   focusedWindowId={focusedWindowId}
-                  isSetAside={isOverviewOpen && !overviewPlacements.has(window.id)}
+                  isSetAside={
+                    isOverviewOpen
+                      ? !overviewPlacements.has(window.id)
+                      : takenApartId !== null && takenApartId !== window.id
+                  }
                   key={window.id}
                   overviewPlacement={overviewPlacements.get(window.id) ?? null}
                   windowId={window.id}
@@ -406,6 +415,7 @@ export function Desktop() {
             />
           </DockShelf>
 
+          {isMacShell && !isPhone && <GenieLayer />}
           <Spotlight
             isMac={isMacShell}
             isOpen={isSpotlightOpen}

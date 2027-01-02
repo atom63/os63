@@ -12,6 +12,12 @@ export const WINDOW_TRANSITION = {
     duration: 0.36,
     ease: [0.32, 0.08, 0.16, 1],
   },
+  /** The same way, poured through a neck. Longer, because people watch it. */
+  genie: {
+    duration: 0.56,
+    /** How much slower it goes with Shift held. */
+    slowMotion: 6,
+  },
   fast: {
     duration: 0.12,
     ease: WINDOW_EASE,
@@ -27,6 +33,11 @@ export const WINDOW_TRANSITION = {
   overview: {
     duration: 0.22,
     ease: WINDOW_EASE,
+  },
+  /** Into its button in the taskbar. Windows is quicker about it than a Mac. */
+  taskbar: {
+    duration: 0.26,
+    ease: [0.4, 0, 0.2, 1],
   },
   layoutSpring: MOTION_SPRING.springy,
 } as const

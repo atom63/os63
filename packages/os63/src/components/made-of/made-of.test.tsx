@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useWindowManager } from '../../windowing'
 import { getDockItemMenu } from '../desktop/dock/items/dock-item-menu'
 import { getWindowMenu } from '../title-bar/menu-bar-menus'
+import { buildLayers } from './build-layers'
 import { countComponents, findParts } from './find-parts'
 import { MadeOf } from './made-of'
 import { useMadeOf } from './made-of-store'
@@ -95,6 +96,41 @@ describe('placeLabels', () => {
   })
 })
 
+describe('buildLayers', () => {
+  it('shows each part in the layer of its depth, and nowhere else', () => {
+    const frame = createFrame(
+      'a',
+      `<div class="a63-Window" data-slot="window" data-box="0,0,400,300">
+        <div class="a63-Toolbar" data-box="0,80,400,40">
+          <button class="a63-Button" data-box="10,90,30,30"></button>
+        </div>
+        <i data-slot="window-controls"></i>
+      </div>`
+    )
+    const source = frame.querySelector<HTMLElement>('[data-slot="window"]')
+    if (!source) throw new Error('no window')
+    const layers = buildLayers(source, findParts(frame))
+    const read = (element: HTMLElement) =>
+      [element, ...element.querySelectorAll<HTMLElement>('[class]')].map(
+        part => part.style.visibility
+      )
+    expect(layers.map(layer => read(layer.element))).toEqual([
+      // What lies in a hidden part is left out.
+      ['visible', 'hidden'],
+      ['hidden', 'visible', 'hidden'],
+      ['hidden', 'hidden', 'visible'],
+    ])
+    // A sidebar of full height would hide them in the layer of the window.
+    expect(
+      layers.map(
+        ({ element }) =>
+          element.querySelector<HTMLElement>('[data-slot="window-controls"]')?.style.visibility
+      )
+    ).toEqual(['hidden', 'hidden', 'visible'])
+    expect(source.style.visibility).toBe('')
+  })
+})
+
 describe('readTokens', () => {
   const sheet = document.createElement('style')
   beforeEach(() => {
@@ -159,6 +195,16 @@ describe('MadeOf', () => {
   })
   afterEach(() => vi.unstubAllGlobals())
 
+  /** A window that can be taken apart: one component in another. */
+  function fillWindow() {
+    const frame = document.querySelector<HTMLElement>('[data-window-frame]')
+    if (!frame) throw new Error('no window')
+    frame.innerHTML =
+      '<div data-slot="window" class="a63-Window"><button class="a63-Button"></button></div>'
+    for (const element of frame.querySelectorAll('*')) place(element, [0, 0, 400, 300])
+    return frame
+  }
+
   /** Through the Window menu, as a person does. */
   async function openFromMenu() {
     render(<MadeOf />)
@@ -217,6 +263,30 @@ describe('MadeOf', () => {
     const row = find('taskbar')
     if (row && row !== 'separator' && !('items' in row)) row.run?.()
     expect(useMadeOf.getState().windowId).toBe(windowId)
+  })
+
+  it('takes the window apart again only when something in it changes', async () => {
+    const frame = fillWindow()
+    await openFromMenu()
+    const readLayer = () =>
+      document.querySelector('[data-slot="made-of-layer"] > [aria-hidden] > *')
+    const layer = readLayer()
+    expect(layer).not.toBeNull()
+    // It measures once more when the window has settled.
+    await new Promise(resolve => setTimeout(resolve, 500))
+    expect(readLayer()).toBe(layer)
+    act(() => frame.querySelector('button')?.append('Save'))
+    await waitFor(() => expect(readLayer()).not.toBe(layer))
+  })
+
+  it('names the parts when the slider is used before they have come apart', async () => {
+    fillWindow()
+    await openFromMenu()
+    const readName = () => document.querySelector('[data-made-of-part="Button"] > span')?.className
+    expect(readName()).toContain('opacity-0')
+    act(() => screen.getByRole('slider').focus())
+    await userEvent.keyboard('{Home}{ArrowRight}')
+    expect(readName()).not.toContain('opacity-0')
   })
 
   it('goes away when another window comes to the front', async () => {

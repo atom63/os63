@@ -7,6 +7,11 @@ import {
 } from 'motion/react'
 import { memo, useLayoutEffect, useRef, useState } from 'react'
 import { useWindowManager } from '../../../../windowing'
+import {
+  getFlightTime,
+  MINIMIZED_PICTURE_FILL,
+  useGenie,
+} from '../../../../windowing/core/genie-store'
 import { getWindowSnapshot, type WindowSnapshot } from '../../../../windowing/core/window-snapshot'
 import { WINDOW_TRANSITION } from '../../../../windowing/core/window-transitions'
 import type { Window } from '../../../../windowing/core/types'
@@ -17,13 +22,13 @@ import { showWindow } from './dock-item-menu'
 import { LauncherItemButton } from './launcher-item-button'
 import { useOverviewLauncherAction } from './use-overview-launcher-action'
 
-/** How much of its place the picture takes, like the art of an app icon. */
-const FILL = 0.92
-
 function Picture({ size, snapshot }: { size: MotionValue<number>; snapshot: WindowSnapshot }) {
   const hostRef = useRef<HTMLDivElement>(null)
   const { element, height, restoreScroll, width } = snapshot
-  const scale = useTransform(size, value => (value * FILL) / Math.max(width, height))
+  const scale = useTransform(
+    size,
+    value => (value * MINIMIZED_PICTURE_FILL) / Math.max(width, height)
+  )
 
   useLayoutEffect(() => {
     hostRef.current?.replaceChildren(element)
@@ -49,8 +54,8 @@ function BlankWindow({ window: { size } }: { window: Window }) {
       className="bg-card border-border shadow-elevation-1 flex flex-col overflow-hidden rounded-sm border"
       // eslint-disable-next-line atom63/no-inline-style -- the shape of the window
       style={{
-        height: `${(ratio > 1 ? FILL / ratio : FILL) * 100}%`,
-        width: `${(ratio > 1 ? FILL : FILL * ratio) * 100}%`,
+        height: `${(ratio > 1 ? MINIMIZED_PICTURE_FILL / ratio : MINIMIZED_PICTURE_FILL) * 100}%`,
+        width: `${(ratio > 1 ? MINIMIZED_PICTURE_FILL : MINIMIZED_PICTURE_FILL * ratio) * 100}%`,
       }}
     >
       <span className="bg-muted h-1/5 w-full" />
@@ -80,13 +85,15 @@ function MinimizedWindowComponent({ windowId }: { windowId: string }) {
     focusFrame(windowId)
   })
 
+  const flight = useGenie(state => state.flights.get(windowId))
+
   const window = lastWindow.current
   if (!window) return null
 
   const { duration, ease } = WINDOW_TRANSITION.dock
   return (
     <motion.div
-      animate={{ opacity: 1, width: 'auto' }}
+      animate={{ opacity: flight && !flight.hasLanded ? 0 : 1, width: 'auto' }}
       className="flex items-end justify-center"
       exit={{ opacity: 0, width: 0 }}
       inert={!isPresent}
@@ -97,8 +104,13 @@ function MinimizedWindowComponent({ windowId }: { windowId: string }) {
           : {
               duration,
               ease,
+              // A window that is poured out of its place needs it until it is gone.
+              delay: flight && !isPresent ? getFlightTime(flight) : 0,
               // The picture takes over as the window lands on it, and goes at once when it leaves.
-              opacity: isPresent ? { delay: duration * 0.75, duration: 0.1 } : { duration: 0.06 },
+              opacity:
+                isPresent && !flight
+                  ? { delay: duration * 0.75, duration: 0.1 }
+                  : { duration: flight ? 0 : 0.06 },
             }
       }
     >
