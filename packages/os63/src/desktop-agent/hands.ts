@@ -72,6 +72,18 @@ function readCaret(element: HTMLElement): { restore: () => void } {
   }
 }
 
+/** Under the end of what is written, where the pointer and its label cover none of it. */
+function getPlaceUnderCaret(element: HTMLElement): ScreenPoint | null {
+  const selection = document.getSelection()
+  if (!selection?.rangeCount || !element.contains(selection.focusNode)) return null
+  const caret = selection.getRangeAt(0).getBoundingClientRect?.()
+  // An empty line has no caret to measure, only its own box.
+  const line =
+    selection.focusNode instanceof Element ? selection.focusNode.getBoundingClientRect() : null
+  const box = caret?.height ? caret : line
+  return box ? { x: (caret?.height ? box.right : box.left) + 6, y: box.bottom + 2 } : null
+}
+
 export function createHands(gate: AgentGate): AgentHands {
   let hovered: Element | null = null
 
@@ -223,6 +235,15 @@ export function createHands(gate: AgentGate): AgentHands {
       const letters = [...text]
       const size = Math.max(1, Math.ceil((letters.length * KEY_MS) / MAX_WRITING_MS))
       const isField = element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement
+      const followCaret = () => {
+        const place = isField ? null : getPlaceUnderCaret(element)
+        if (!place) return
+        // It trails a little, so a new line is a move and not a jump.
+        const share = prefersStillness() ? 1 : 0.4
+        const x = agentPointer.x.get()
+        const y = agentPointer.y.get()
+        placeAgentPointer({ x: x + (place.x - x) * share, y: y + (place.y - y) * share })
+      }
       let { holds } = gate
       let caret = readCaret(element)
       for (let index = 0; index < letters.length;) {
@@ -259,6 +280,7 @@ export function createHands(gate: AgentGate): AgentHands {
           index += [...part].length
         }
         caret = readCaret(element)
+        followCaret()
         await gate.wait(prefersStillness() ? 0 : KEY_MS)
       }
     },
