@@ -35,6 +35,10 @@ export const isSmall = ({ rect }: Part) => rect.height < 64
 /** What has no corners of its own only holds others. */
 const hasGround = (part: Part) => isSmall(part) && part.radius !== '0px'
 
+/** Names are still to be read when the window has become small. */
+const getLabelScale = (apart: number, fit: number) =>
+  Math.min(MAX_LABEL_SCALE, 1 / (1 + (fit - 1) * apart))
+
 const clamp = (value: number, limit: number) => Math.min(limit, Math.max(-limit, value))
 
 function hideWindow(frame: HTMLElement): (() => void) | undefined {
@@ -160,9 +164,7 @@ export function WindowStage({
   )
 
   const vars = {
-    // Still to be read when the window has become small. It stays the same on the way, or the layers
-    // would be drawn again for each frame.
-    '--made-of-label-scale': Math.min(MAX_LABEL_SCALE, 1 / fit),
+    '--made-of-label-scale': getLabelScale(1, fit),
     // What is in the window asks its frame for these.
     '--os63-window-end': frame.style.getPropertyValue('--os63-window-end'),
     '--os63-window-start': frame.style.getPropertyValue('--os63-window-start'),
@@ -171,7 +173,12 @@ export function WindowStage({
   const stageRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     let rest: ReturnType<typeof setTimeout> | undefined
-    const settle = () => stageRef.current?.removeAttribute('data-moving')
+    const settle = () => {
+      stageRef.current?.removeAttribute('data-moving')
+      // Only now, as another size on the way would have the layers drawn again for each frame.
+      const scale = getLabelScale(apart.get(), fit)
+      stageRef.current?.style.setProperty('--made-of-label-scale', `${scale}`)
+    }
     const stop = transform.on('change', () => {
       stageRef.current?.setAttribute('data-moving', '')
       clearTimeout(rest)
@@ -181,7 +188,7 @@ export function WindowStage({
       stop()
       clearTimeout(rest)
     }
-  }, [transform])
+  }, [apart, fit, transform])
 
   const markedDepths = parts.filter(part => part.name === marked).map(part => part.depth)
   const getQuiet = (depth: number) => {

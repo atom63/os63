@@ -195,6 +195,16 @@ describe('MadeOf', () => {
   })
   afterEach(() => vi.unstubAllGlobals())
 
+  /** A window that can be taken apart: one component in another. */
+  function fillWindow() {
+    const frame = document.querySelector<HTMLElement>('[data-window-frame]')
+    if (!frame) throw new Error('no window')
+    frame.innerHTML =
+      '<div data-slot="window" class="a63-Window"><button class="a63-Button"></button></div>'
+    for (const element of frame.querySelectorAll('*')) place(element, [0, 0, 400, 300])
+    return frame
+  }
+
   /** Through the Window menu, as a person does. */
   async function openFromMenu() {
     render(<MadeOf />)
@@ -256,11 +266,7 @@ describe('MadeOf', () => {
   })
 
   it('takes the window apart again only when something in it changes', async () => {
-    const frame = document.querySelector<HTMLElement>('[data-window-frame]')
-    if (!frame) throw new Error('no window')
-    frame.innerHTML =
-      '<div data-slot="window" class="a63-Window"><button class="a63-Button"></button></div>'
-    for (const element of frame.querySelectorAll('*')) place(element, [0, 0, 400, 300])
+    const frame = fillWindow()
     await openFromMenu()
     const readLayer = () =>
       document.querySelector('[data-slot="made-of-layer"] > [aria-hidden] > *')
@@ -271,6 +277,16 @@ describe('MadeOf', () => {
     expect(readLayer()).toBe(layer)
     act(() => frame.querySelector('button')?.append('Save'))
     await waitFor(() => expect(readLayer()).not.toBe(layer))
+  })
+
+  it('names the parts when the slider is used before they have come apart', async () => {
+    fillWindow()
+    await openFromMenu()
+    const readName = () => document.querySelector('[data-made-of-part="Button"] > span')?.className
+    expect(readName()).toContain('opacity-0')
+    act(() => screen.getByRole('slider').focus())
+    await userEvent.keyboard('{Home}{ArrowRight}')
+    expect(readName()).not.toContain('opacity-0')
   })
 
   it('goes away when another window comes to the front', async () => {

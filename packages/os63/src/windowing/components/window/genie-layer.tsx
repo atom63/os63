@@ -20,6 +20,8 @@ const CUTS = 5
 const MARGIN = 64
 /** Each strip reaches under the next, or a gap would show where they are small. */
 const OVERLAP = 16
+/** A strip with less of the window than this is only shadow to the eye. */
+const SHADOW_EDGE = 8
 /** How long the last frame stays over what takes over, which may still have pictures to draw. */
 const HANDOVER_MS = 120
 
@@ -85,8 +87,8 @@ function draw(strips: readonly Strip[], from: GenieRect, to: GenieRect, time: nu
   const width = from.width + MARGIN * 2
   for (const { element, height, top } of strips) {
     element.style.transform = getStripMatrix({ height, width }, getRow(top), getRow(top + height))
-    // The shadow under the window would hang out of the Dock.
-    if (top + height / 2 > from.height) element.style.opacity = `${Math.max(0, 1 - time * 4)}`
+    // The shadow under the window would hang out of the Dock. A strip with more than an edge of the window stays.
+    if (from.height - top < SHADOW_EDGE) element.style.opacity = `${Math.max(0, 1 - time * 4)}`
   }
 }
 

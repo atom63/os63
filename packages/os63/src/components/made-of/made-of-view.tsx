@@ -269,7 +269,7 @@ function ComponentDetail({ name, part }: { name: string; part: Part | undefined 
 }
 
 /** Follows the parts on their way by itself, so nothing else is rendered for each frame. */
-function SpreadSlider({ apart }: { apart: MotionValue<number> }) {
+function SpreadSlider({ apart, onUse }: { apart: MotionValue<number>; onUse: () => void }) {
   const [spread, setSpread] = useState(() => Math.round(apart.get() * 100))
   useMotionValueEvent(apart, 'change', value => setSpread(Math.round(value * 100)))
   return (
@@ -277,7 +277,10 @@ function SpreadSlider({ apart }: { apart: MotionValue<number> }) {
       aria-label="Distance between the parts"
       max={100}
       min={0}
-      onValueChange={next => apart.jump((typeof next === 'number' ? next : (next[0] ?? 0)) / 100)}
+      onValueChange={next => {
+        onUse()
+        apart.jump((typeof next === 'number' ? next : (next[0] ?? 0)) / 100)
+      }}
       value={spread}
     />
   )
@@ -568,7 +571,8 @@ export function MadeOfView({ frame, onClose, title }: MadeOfViewProps) {
               )}
             </AnimatePresence>
             <footer className="px-inset border-border shrink-0 border-t py-3">
-              <SpreadSlider apart={apart} />
+              {/* It may be used while the parts are still on their way, which ends the way. */}
+              <SpreadSlider apart={apart} onUse={() => setHasOpened(true)} />
               <div aria-hidden className="text-muted-foreground flex justify-between text-xs">
                 <span>Together</span>
                 <span>Apart</span>
