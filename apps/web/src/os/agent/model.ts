@@ -36,7 +36,7 @@ async function ask(request: Ask, signal: AbortSignal) {
   })
   if (response.status === 402) {
     useModelStatus.setState({ status: 'used-up' })
-    throw new Error('Free requests are used up for today')
+    throw new Error('Free requests are used up for now')
   }
   if (response.status === 429) {
     const minutes = Math.ceil(Number(response.headers.get('Retry-After') ?? 60) / 60)

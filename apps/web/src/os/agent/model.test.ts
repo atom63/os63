@@ -78,7 +78,7 @@ it('says how long to wait after many requests, and when the day is used up', asy
   refuse(413)
   await expect(think('Open')(createContext(vi.fn()))).rejects.toThrow('too much text')
   refuse(402)
-  await expect(think('Open')(createContext(vi.fn()))).rejects.toThrow('used up for today')
+  await expect(think('Open')(createContext(vi.fn()))).rejects.toThrow('used up for now')
   expect(useModelStatus.getState().status).toBe('used-up')
 })
 

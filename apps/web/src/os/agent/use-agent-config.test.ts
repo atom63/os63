@@ -28,7 +28,7 @@ it('takes own words only while requests are left, and the suggested tasks always
 
   act(() => useModelStatus.setState({ status: 'used-up' }))
   expect(result.current.think).toBeUndefined()
-  expect(result.current.thinkNote).toContain('used up for today')
+  expect(result.current.thinkNote).toContain('used up for now')
   expect(result.current.suggestions).toHaveLength(4)
 
   // Back in the tab on the next day.

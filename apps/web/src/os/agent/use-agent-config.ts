@@ -49,7 +49,7 @@ export const filesLedger: AgentLedgerSource = {
 const THINK_NOTES = {
   off: undefined,
   on: 'For this, Claude reads what is on this desktop.',
-  'used-up': 'Free requests are used up for today. The tasks above always work.',
+  'used-up': 'Free requests are used up for now. The tasks above always work.',
 }
 
 /** What OS63 gives its agent. A model only thinks where the server turns it on, as it costs money. */

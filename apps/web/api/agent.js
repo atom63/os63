@@ -116,7 +116,7 @@ export default async function handler(req, res) {
   if (request.messages.some(isLong) || JSON.stringify(request).length > MAX_LENGTH) {
     return res.status(413).json({ error: 'The task is too long' })
   }
-  if (isUsedUp) return res.status(402).json({ error: 'The budget for today is used up' })
+  if (isUsedUp) return res.status(402).json({ error: 'The budget is used up' })
   const wait = secondsToWait(req)
   if (wait > 0) {
     res.setHeader('Retry-After', String(wait))
@@ -142,7 +142,7 @@ export default async function handler(req, res) {
     }
     if (response.status === 402) {
       usedUpUntil = Date.now() + USED_UP_MS
-      return res.status(402).json({ error: 'The budget for today is used up' })
+      return res.status(402).json({ error: 'The budget is used up' })
     }
     const message = response.ok ? (await response.json()).choices?.[0]?.message : undefined
     // What the gateway says about itself stays here.
