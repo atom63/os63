@@ -132,6 +132,8 @@ function useParts(frame: HTMLElement) {
 
 interface OutlineProps {
   hasLabel: boolean
+  /** The window comes together, and is to look like itself when it has. */
+  isLeaving: boolean
   isMarked: boolean
   isQuiet: boolean
   onChoose: (name: string) => void
@@ -148,20 +150,30 @@ const LABEL_PLACES = {
 }
 
 /** Lies over one part of the window. The list has the same choices for the keyboard. */
-function Outline({ hasLabel, isMarked, isQuiet, onChoose, onPoint, origin, part }: OutlineProps) {
+function Outline({
+  hasLabel,
+  isLeaving,
+  isMarked,
+  isQuiet,
+  onChoose,
+  onPoint,
+  origin,
+  part,
+}: OutlineProps) {
   const { name, rect } = part
   return (
     // eslint-disable-next-line atom63/no-raw-control -- an invisible cover, with no look to share with Button
     <button
       aria-hidden
       className={cn(
-        'duration-fast ease-standard pointer-events-auto absolute outline-1 -outline-offset-1 transition-[outline-color,background-color] outline-solid',
+        'duration-fast ease-standard pointer-events-auto absolute outline-1 -outline-offset-1 transition-[outline-color,background-color,opacity] outline-solid starting:opacity-0',
         isMarked
           ? 'bg-primary/10 outline-primary z-raised outline-2 -outline-offset-2'
           : isQuiet
             ? 'outline-transparent'
             : 'outline-primary/60',
-        !isMarked && !isSmall(part) && 'bg-primary/5'
+        !isMarked && !isSmall(part) && 'bg-primary/5',
+        isLeaving && 'opacity-0'
       )}
       data-made-of-part={name}
       onClick={() => onChoose(name)}
@@ -438,6 +450,7 @@ export function MadeOfView({ frame, onClose, title }: MadeOfViewProps) {
               isPresent &&
               (marked === null ? labels.has(part.element) : part.element === labelled)
             }
+            isLeaving={!isPresent}
             isMarked={part.name === marked}
             isQuiet={marked !== null || !isPresent}
             // The parts have no name of their own, only a place in the window.
