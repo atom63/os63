@@ -13,6 +13,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { startFileDrag } from '@/os/files/file-drag'
+import { appMetadata } from '@/config/apps.metadata'
 import { FinderApp } from './finder-app'
 
 let root: Root
@@ -277,5 +278,30 @@ describe('Finder', () => {
     await settle()
     await mouse('untitled folder', 'mousedown')
     expect(getPanel()).toBeNull()
+  })
+
+  it('says which folder it shows, until it goes away', async () => {
+    const getShown = () => useWindowManager.getState().shownDocuments.get(windowId)
+    expect(getShown()).toBe('/')
+    await mouse('Documents', 'dblclick')
+    expect(getShown()).toBe('/Documents')
+    act(() => root.render(null))
+    expect(getShown()).toBeUndefined()
+  })
+
+  it('opens one more window only from New Window', async () => {
+    const { apps, closeWindow, launchApp, registerApp } = useWindowManager.getState()
+    const finder = appMetadata.find(({ id }) => id === 'finder')
+    registerApp({ ...finder, component: () => null } as never)
+    const getIds = () =>
+      [...useWindowManager.getState().windows.values()]
+        .filter(({ appId }) => appId === 'finder')
+        .map(({ id }) => id)
+    for (let press = 0; press < 3; press++) launchApp('finder', { path: '/Trash' })
+    expect(getIds()).toHaveLength(1)
+    await run('new-window')
+    expect(getIds()).toHaveLength(2)
+    getIds().forEach(closeWindow)
+    useWindowManager.setState({ apps })
   })
 })

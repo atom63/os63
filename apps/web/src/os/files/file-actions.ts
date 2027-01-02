@@ -122,7 +122,7 @@ function open(appId: string, props: Record<string, unknown>): void {
   if (window) requestAnimationFrame(() => focusWindow(window.id))
 }
 
-/** Opens a file in the app for its kind, and a folder in a new Finder window. */
+/** Opens a file in the app for its kind, and a folder in a Finder window of its own. */
 export function openFile(item: VfsItem): void {
   const { name: title, type, url } = item
   if (type === 'folder') open('finder', { path: item.path })

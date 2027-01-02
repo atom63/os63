@@ -1,8 +1,8 @@
 import { existsSync } from 'node:fs'
 import { chromium } from 'playwright'
 
-// Opens the same app several times from the Apps panel, then the window overview, and holds what the page
-// costs to a budget. The app must allow more than one window (`isSingleton: false`) when windows > 1.
+// Opens an app from the Apps panel and more windows of it with its New Window shortcut, then the window overview,
+// and holds what the page costs to a budget. The app must have that command when windows > 1.
 const targetUrl = process.env.OS63_PERF_URL ?? 'http://localhost:6300/'
 const appName = process.env.OS63_PERF_APP ?? 'Finder'
 const windowCount = Number(process.env.OS63_PERF_WINDOWS ?? 8)
@@ -107,14 +107,20 @@ try {
 
   let launchDurationMs = 0
   for (let index = 0; index < windowCount; index += 1) {
-    await openApps.click()
-    await appTile.waitFor()
-    // The panel animates in; only the time from the click to the new window counts.
+    const isFirst = index === 0
+    if (isFirst) {
+      await openApps.click()
+      await appTile.waitFor()
+    }
+    // The panel animates in; only the time from the press to the new window counts.
     const launchStartedAt = performance.now()
-    await appTile.click()
+    if (isFirst) await appTile.click()
+    else await page.keyboard.press('ControlOrMeta+n')
     await frames.nth(index).waitFor()
     launchDurationMs += performance.now() - launchStartedAt
-    await appTile.waitFor({ state: 'hidden' })
+    if (isFirst) await appTile.waitFor({ state: 'hidden' })
+    // The new window takes the shortcut once its app is there.
+    await frames.nth(index).locator('[role="listbox"], [role="grid"]').first().waitFor()
   }
   launchDurationMs = Math.round(launchDurationMs)
 
