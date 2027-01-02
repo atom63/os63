@@ -512,6 +512,12 @@ export const COMPONENT_CATALOG: Readonly<Record<string, CatalogEntry>> = {
     summary:
       'Marquee loops arbitrary content horizontally or vertically with pause and direction controls.',
   },
+  MediaFrame: {
+    label: 'Media Frame',
+    route: '/components/media-frame',
+    summary:
+      'MediaFrame holds one picture or video at its own ratio, as large as its width and a largest height allow, before the file has loaded.',
+  },
   MediaTile: {
     label: 'Media Tile',
     route: '/components/media-tile',
