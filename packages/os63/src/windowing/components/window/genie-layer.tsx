@@ -11,7 +11,7 @@ import { type GenieRect, getGenieRow, getStripMatrix } from '../../core/genie-ge
 import { copyBand, type WindowSnapshot } from '../../core/window-snapshot'
 
 /** More of them make a smoother neck, and each one holds a copy of the window. */
-const STRIPS = 24
+const STRIPS = 40
 /** Room around the window for its shadow, which bends with it. */
 const MARGIN = 64
 /** Each strip reaches under the next, or a gap would show where they are small. */
@@ -71,6 +71,8 @@ function draw(strips: readonly Strip[], from: GenieRect, to: GenieRect, time: nu
   const width = from.width + MARGIN * 2
   for (const { element, height, top } of strips) {
     element.style.transform = getStripMatrix({ height, width }, getRow(top), getRow(top + height))
+    // The shadow under the window would hang out of the Dock.
+    if (top + height / 2 > from.height) element.style.opacity = `${Math.max(0, 1 - time * 4)}`
   }
 }
 

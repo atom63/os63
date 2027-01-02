@@ -14,6 +14,8 @@ export interface Part {
   element: HTMLElement
   /** The component, as the catalog names it. */
   name: string
+  /** The corners it is drawn with. */
+  radius: string
   rect: PartRect
 }
 
@@ -61,7 +63,13 @@ export function findParts(frame: HTMLElement): Part[] {
     if (component) {
       const isNew = component.isRoot || !around.includes(component.name)
       if (isNew && rect.width >= MIN_SIDE && rect.height >= MIN_SIDE) {
-        parts.push({ depth: around.length, element, name: component.name, rect })
+        parts.push({
+          depth: around.length,
+          element,
+          name: component.name,
+          radius: style.borderRadius,
+          rect,
+        })
       }
       names = [...around, component.name]
     }

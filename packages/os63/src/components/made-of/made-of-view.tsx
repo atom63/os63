@@ -28,7 +28,7 @@ import { COMPONENT_CATALOG, TOKEN_TYPES } from './catalog.generated'
 import { countComponents, findParts, type Part, type PartRect } from './find-parts'
 import { getLabelPlace, placeLabels } from './place-labels'
 import { readTokens } from './read-tokens'
-import { WindowStage } from './window-stage'
+import { isSmall, WindowStage } from './window-stage'
 
 const DOCS_URL = 'https://system.atom63.io'
 const PANEL_WIDTH = 288
@@ -109,7 +109,11 @@ interface OutlineProps {
   origin: { x: number; y: number }
 }
 
-const LABEL_PLACES = { above: 'bottom-full mb-0.5', below: 'top-full mt-0.5', inside: 'top-0' }
+const LABEL_PLACES = {
+  above: 'bottom-full mb-0.5 origin-bottom-left',
+  below: 'top-full mt-0.5 origin-top-left',
+  inside: 'top-0 origin-top-left',
+}
 
 /** Lies over one part of the window. The list has the same choices for the keyboard. */
 function Outline({ hasLabel, isMarked, isQuiet, onChoose, onPoint, origin, part }: OutlineProps) {
@@ -119,14 +123,13 @@ function Outline({ hasLabel, isMarked, isQuiet, onChoose, onPoint, origin, part 
     <button
       aria-hidden
       className={cn(
-        'duration-fast ease-standard pointer-events-auto absolute rounded-sm outline-1 -outline-offset-1 transition-[outline-color,background-color] outline-solid',
+        'duration-fast ease-standard pointer-events-auto absolute outline-1 -outline-offset-1 transition-[outline-color,background-color] outline-solid',
         isMarked
           ? 'bg-primary/10 outline-primary z-raised outline-2 -outline-offset-2'
           : isQuiet
             ? 'outline-transparent'
             : 'outline-primary/60',
-        // A small part with no ground of its own would be lost on the wallpaper.
-        !isMarked && (rect.height < 64 ? 'bg-background/30' : 'bg-primary/5')
+        !isMarked && !isSmall(part) && 'bg-primary/5'
       )}
       data-made-of-part={name}
       onClick={() => onChoose(name)}
@@ -134,6 +137,7 @@ function Outline({ hasLabel, isMarked, isQuiet, onChoose, onPoint, origin, part 
       onPointerLeave={() => onPoint(null)}
       // eslint-disable-next-line atom63/no-inline-style -- the part's own place, measured
       style={{
+        borderRadius: part.radius,
         height: rect.height,
         left: rect.x - origin.x,
         top: rect.y - origin.y,
@@ -144,7 +148,7 @@ function Outline({ hasLabel, isMarked, isQuiet, onChoose, onPoint, origin, part 
     >
       <span
         className={cn(
-          'bg-primary text-primary-foreground duration-fast pointer-events-none absolute start-0 rounded-sm px-1 text-xs font-medium whitespace-nowrap transition-opacity',
+          'bg-primary text-primary-foreground duration-fast pointer-events-none absolute start-0 scale-(--made-of-label-scale) rounded-sm px-1 text-xs font-medium whitespace-nowrap transition-opacity',
           LABEL_PLACES[getLabelPlace(part)],
           !hasLabel && 'opacity-0'
         )}
@@ -511,18 +515,15 @@ export function MadeOfView({ frame, onClose, title }: MadeOfViewProps) {
               )}
             </AnimatePresence>
             <footer className="px-inset border-border shrink-0 border-t py-3">
-              {/* Half the thumb stands past each end of the track. */}
-              <div className="px-2">
-                <Slider
-                  aria-label="Distance between the parts"
-                  max={100}
-                  min={0}
-                  onValueChange={next =>
-                    apart.jump((typeof next === 'number' ? next : (next[0] ?? 0)) / 100)
-                  }
-                  value={spread}
-                />
-              </div>
+              <Slider
+                aria-label="Distance between the parts"
+                max={100}
+                min={0}
+                onValueChange={next =>
+                  apart.jump((typeof next === 'number' ? next : (next[0] ?? 0)) / 100)
+                }
+                value={spread}
+              />
               <div aria-hidden className="text-muted-foreground flex justify-between text-xs">
                 <span>Together</span>
                 <span>Apart</span>

@@ -16,6 +16,9 @@ export function buildLayers(source: HTMLElement, parts: readonly Part[]): Layer[
     [source, ...source.querySelectorAll('*')].map((element, index) => [element, index])
   )
   const depths = [...new Set(parts.map(part => part.depth))].sort((a, b) => a - b)
+  // They belong to the window, whose layer lies behind a full-height sidebar. In front they still show.
+  const controls = source.querySelector('[data-slot="window-controls"]')
+  const front = depths.at(-1)
   return depths.map(depth => {
     const { element, restoreScroll } = copyWindow(source)
     const copies = [element, ...element.querySelectorAll<HTMLElement>('*')]
@@ -25,6 +28,8 @@ export function buildLayers(source: HTMLElement, parts: readonly Part[]): Layer[
       if (!copy || part.depth < depth) continue
       copy.style.visibility = part.depth === depth ? 'visible' : 'hidden'
     }
+    const controlsCopy = controls && copies[places.get(controls) ?? -1]
+    if (controlsCopy) controlsCopy.style.visibility = depth === front ? 'visible' : 'hidden'
     return { depth, element, restoreScroll }
   })
 }

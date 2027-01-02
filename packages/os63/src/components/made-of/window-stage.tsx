@@ -12,17 +12,25 @@ import type { Part, PartRect } from './find-parts'
 
 /** How far one depth stands in front of the last, and how the window turns to show it. */
 const GAP = 52
-const PITCH = 11
+const PITCH = 6
 const YAW = -34
 const PERSPECTIVE = 2400
 /** How much of the free room the turned window takes. */
-const FILL = 0.84
+const FILL = 0.88
 /** Degrees for each px the pointer moves, and how far it can turn. */
 const TURN = 0.25
 const MAX_PITCH = 60
 const MAX_YAW = 75
+/** Larger names would cover the parts of a small window. */
+const MAX_LABEL_SCALE = 1.6
 /** A press that moves less than this is a click. */
 const CLICK_DISTANCE = 4
+
+/** It has no ground of its own to speak of, and would be lost on the wallpaper. */
+export const isSmall = ({ rect }: Part) => rect.height < 64
+
+/** What has no corners of its own only holds others. */
+const hasGround = (part: Part) => isSmall(part) && part.radius !== '0px'
 
 const clamp = (value: number, limit: number) => Math.min(limit, Math.max(-limit, value))
 
@@ -38,13 +46,16 @@ function hideWindow(frame: HTMLElement): (() => void) | undefined {
 interface PlaneProps {
   apart: MotionValue<number>
   children: ReactNode
-  isQuiet: boolean
+  /** Where it stands from the parts that are pointed at. Those in front of them let them through. */
+  quiet: 'behind' | 'front' | null
   layer: Layer
+  origin: PartRect
+  parts: readonly Part[]
   /** How many layers it stands in front of the middle one. */
   step: number
 }
 
-function Plane({ apart, children, isQuiet, layer, step }: PlaneProps) {
+function Plane({ apart, children, layer, origin, parts, quiet, step }: PlaneProps) {
   const hostRef = useRef<HTMLDivElement>(null)
   const z = useTransform(apart, value => step * GAP * value)
   useLayoutEffect(() => {
@@ -58,14 +69,32 @@ function Plane({ apart, children, isQuiet, layer, step }: PlaneProps) {
       // eslint-disable-next-line atom63/no-inline-style -- how far it stands in front
       style={{ z }}
     >
+      {parts.filter(hasGround).map(({ radius, rect }, index) => (
+        <div
+          className={cn(
+            'bg-background duration-fast absolute transition-opacity',
+            quiet === null ? 'opacity-80' : 'opacity-20'
+          )}
+          key={index}
+          // eslint-disable-next-line atom63/no-inline-style -- the part's own place, measured
+          style={{
+            borderRadius: radius,
+            height: rect.height,
+            left: rect.x - origin.x,
+            top: rect.y - origin.y,
+            width: rect.width,
+          }}
+        />
+      ))}
       <div
         aria-hidden
         className={cn(
-          'duration-fast absolute inset-0 transition-opacity',
+          'duration-fast absolute inset-0 transition-[opacity,filter]',
           // It follows the shapes of the parts, which a box shadow cannot. The window has one of its own.
           layer.depth > 0 &&
             'filter-[drop-shadow(0_6px_10px_color-mix(in_oklch,var(--a63-shadow-color)_20%,transparent))]',
-          isQuiet && 'opacity-40'
+          quiet === 'front' && 'opacity-20',
+          quiet === 'behind' && 'brightness-60'
         )}
         inert
         ref={hostRef}
@@ -109,12 +138,6 @@ export function WindowStage({
     return layers.length === 0 ? undefined : hideWindow(frame)
   }, [frame, layers])
 
-  // What is in the window asks its frame for these.
-  const surroundings = {
-    '--os63-window-end': frame.style.getPropertyValue('--os63-window-end'),
-    '--os63-window-start': frame.style.getPropertyValue('--os63-window-start'),
-  }
-
   const turnX = useMotionValue(0)
   const turnY = useMotionValue(0)
   const turned = {
@@ -131,6 +154,23 @@ export function WindowStage({
       return `translate(${x}px, ${y}px) perspective(${PERSPECTIVE}px) scale(${scale}) rotateX(${(PITCH + pitch) * at}deg) rotateY(${(YAW + yaw) * at}deg)`
     }
   )
+
+  // Still to be read when the window has become small.
+  const labelScale = useTransform(apart, value =>
+    Math.min(MAX_LABEL_SCALE, 1 / (1 + (fit - 1) * value))
+  )
+  const vars = {
+    '--made-of-label-scale': labelScale,
+    // What is in the window asks its frame for these.
+    '--os63-window-end': frame.style.getPropertyValue('--os63-window-end'),
+    '--os63-window-start': frame.style.getPropertyValue('--os63-window-start'),
+  }
+
+  const markedDepths = parts.filter(part => part.name === marked).map(part => part.depth)
+  const getQuiet = (depth: number) => {
+    if (markedDepths.length === 0 || markedDepths.includes(depth)) return null
+    return depth < Math.min(...markedDepths) ? 'behind' : 'front'
+  }
 
   const drag = useRef<{ hasMoved: boolean; pitch: number; x: number; y: number; yaw: number }>(null)
   const startDrag = (event: ReactPointerEvent) => {
@@ -175,7 +215,7 @@ export function WindowStage({
         data-window-phone={frame.dataset.windowPhone}
         // eslint-disable-next-line atom63/no-inline-style -- the window's own place, measured
         style={{
-          ...surroundings,
+          ...vars,
           height: place.height,
           left: place.x,
           top: place.y,
@@ -188,9 +228,11 @@ export function WindowStage({
           return (
             <Plane
               apart={apart}
-              isQuiet={marked !== null && !own.some(part => part.name === marked)}
               key={layer.depth}
               layer={layer}
+              origin={place}
+              parts={own}
+              quiet={getQuiet(layer.depth)}
               step={index - (layers.length - 1) / 2}
             >
               {own.map(part => renderPart(part, parts.indexOf(part)))}

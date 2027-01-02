@@ -104,6 +104,7 @@ describe('buildLayers', () => {
         <div class="a63-Toolbar" data-box="0,80,400,40">
           <button class="a63-Button" data-box="10,90,30,30"></button>
         </div>
+        <i data-slot="window-controls"></i>
       </div>`
     )
     const source = frame.querySelector<HTMLElement>('[data-slot="window"]')
@@ -119,6 +120,13 @@ describe('buildLayers', () => {
       // The toolbar takes it from the window.
       ['hidden', '', 'visible'],
     ])
+    // A sidebar of full height would hide them in the layer of the window.
+    expect(
+      layers.map(
+        ({ element }) =>
+          element.querySelector<HTMLElement>('[data-slot="window-controls"]')?.style.visibility
+      )
+    ).toEqual(['hidden', 'hidden', 'visible'])
     expect(source.style.visibility).toBe('')
   })
 })
