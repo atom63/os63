@@ -1,13 +1,10 @@
 import { AnimatePresence } from 'motion/react'
-import { lazy, Suspense, useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useWindowManager } from '../../windowing'
 import { resolveWindowPreview } from '../../windowing/core/window-preview'
 import { useMadeOf } from './made-of-store'
 
-// With a list of every component, which only this view needs.
-const MadeOfView = lazy(() =>
-  import('./made-of-view').then(({ MadeOfView: component }) => ({ default: component }))
-)
+type View = typeof import('./made-of-view').MadeOfView
 
 /** "What is this window made of": the design system components in the window in front. */
 export function MadeOf() {
@@ -26,22 +23,33 @@ export function MadeOf() {
     if (windowId !== null && !isOpen) close()
   }, [close, isOpen, windowId])
 
+  // With a list of every component, which only this view needs. `lazy` would hold it back for 300ms the
+  // first time, as React waits that long between a fallback and what it stands for.
+  const [MadeOfView, setView] = useState<View | null>(null)
+  const isNeeded = isOpen && MadeOfView === null
+  useEffect(() => {
+    if (!isNeeded) return
+    import('./made-of-view').then(
+      module => setView(() => module.MadeOfView),
+      // Offline, or a new version is out. Another press tries again.
+      close
+    )
+  }, [close, isNeeded])
+
   const frame = isOpen
     ? document.querySelector<HTMLElement>(`[data-window-frame][data-window-id="${windowId}"]`)
     : null
 
   return (
-    <Suspense fallback={null}>
-      <AnimatePresence>
-        {frame && window && (
-          <MadeOfView
-            frame={frame}
-            key={windowId}
-            onClose={close}
-            title={resolveWindowPreview(app, window).title}
-          />
-        )}
-      </AnimatePresence>
-    </Suspense>
+    <AnimatePresence>
+      {MadeOfView && frame && window && (
+        <MadeOfView
+          frame={frame}
+          key={windowId}
+          onClose={close}
+          title={resolveWindowPreview(app, window).title}
+        />
+      )}
+    </AnimatePresence>
   )
 }

@@ -2,6 +2,7 @@ import { motion, type MotionValue, useMotionValue, useTransform } from 'motion/r
 import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -25,6 +26,8 @@ const MAX_YAW = 75
 const MAX_LABEL_SCALE = 1.6
 /** A press that moves less than this is a click. */
 const CLICK_DISTANCE = 4
+/** How long it stands still before it is drawn again at the size it has come to. */
+const REST_MS = 120
 
 /** It has no ground of its own to speak of, and would be lost on the wallpaper. */
 export const isSmall = ({ rect }: Part) => rect.height < 64
@@ -64,7 +67,8 @@ function Plane({ apart, children, layer, origin, parts, quiet, step }: PlaneProp
   }, [layer])
   return (
     <motion.div
-      className="pointer-events-none absolute inset-0"
+      // While it moves, its picture is kept. Drawing the text again for each frame is most of the work.
+      className="pointer-events-none absolute inset-0 group-data-moving/stage:will-change-transform"
       data-slot="made-of-layer"
       // eslint-disable-next-line atom63/no-inline-style -- how far it stands in front
       style={{ z }}
@@ -155,16 +159,29 @@ export function WindowStage({
     }
   )
 
-  // Still to be read when the window has become small.
-  const labelScale = useTransform(apart, value =>
-    Math.min(MAX_LABEL_SCALE, 1 / (1 + (fit - 1) * value))
-  )
   const vars = {
-    '--made-of-label-scale': labelScale,
+    // Still to be read when the window has become small. It stays the same on the way, or the layers
+    // would be drawn again for each frame.
+    '--made-of-label-scale': Math.min(MAX_LABEL_SCALE, 1 / fit),
     // What is in the window asks its frame for these.
     '--os63-window-end': frame.style.getPropertyValue('--os63-window-end'),
     '--os63-window-start': frame.style.getPropertyValue('--os63-window-start'),
   }
+
+  const stageRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    let rest: ReturnType<typeof setTimeout> | undefined
+    const settle = () => stageRef.current?.removeAttribute('data-moving')
+    const stop = transform.on('change', () => {
+      stageRef.current?.setAttribute('data-moving', '')
+      clearTimeout(rest)
+      rest = setTimeout(settle, REST_MS)
+    })
+    return () => {
+      stop()
+      clearTimeout(rest)
+    }
+  }, [transform])
 
   const markedDepths = parts.filter(part => part.name === marked).map(part => part.depth)
   const getQuiet = (depth: number) => {
@@ -211,8 +228,9 @@ export function WindowStage({
       role="presentation"
     >
       <motion.div
-        className="pointer-events-none absolute transform-3d"
+        className="group/stage pointer-events-none absolute transform-3d"
         data-window-phone={frame.dataset.windowPhone}
+        ref={stageRef}
         // eslint-disable-next-line atom63/no-inline-style -- the window's own place, measured
         style={{
           ...vars,

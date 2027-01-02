@@ -10,8 +10,12 @@ import {
 import { type GenieRect, getGenieRow, getStripMatrix } from '../../core/genie-geometry'
 import { copyBand, type WindowSnapshot } from '../../core/window-snapshot'
 
-/** More of them make a smoother neck, and each one holds a copy of the window. */
-const STRIPS = 40
+/**
+ * It starts with a few broad strips, which is enough while it hardly bends, and cuts one of them finer in
+ * each frame. All at once would hold up the first frame, as each strip holds a copy of a part of the window.
+ */
+const BROAD_STRIPS = 8
+const CUTS = 5
 /** Room around the window for its shadow, which bends with it. */
 const MARGIN = 64
 /** Each strip reaches under the next, or a gap would show where they are small. */
@@ -25,12 +29,20 @@ interface Strip {
   top: number
 }
 
-function buildStrips(host: HTMLElement, from: GenieRect, source: WindowSnapshot): Strip[] {
+/** Cuts a stretch of the window into strips of one height, and puts them where `add` says. */
+function buildStrips(
+  source: WindowSnapshot,
+  from: GenieRect,
+  stretch: { height: number; top: number },
+  count: number,
+  add: (elements: HTMLElement[]) => void
+): Strip[] {
   const strips: Strip[] = []
+  const restores: (() => void)[] = []
   const width = from.width + MARGIN * 2
-  const height = (from.height + MARGIN * 2) / STRIPS
-  for (let index = 0; index < STRIPS; index++) {
-    const top = index * height - MARGIN
+  const height = stretch.height / count
+  for (let index = 0; index < count; index++) {
+    const top = stretch.top + index * height
     const element = document.createElement('div')
     element.className = 'absolute top-0 left-0 origin-top-left overflow-hidden contain-strict'
     element.style.cssText = `width:${width}px;height:${height + OVERLAP}px;will-change:transform`
@@ -48,10 +60,12 @@ function buildStrips(host: HTMLElement, from: GenieRect, source: WindowSnapshot)
     shape.style.clipPath = `polygon(0 0,100% 0,100% ${height}px,${inner}px ${height}px,${inner}px ${bottom}px,${MARGIN}px ${bottom}px,${MARGIN}px ${height}px,0 ${height}px)`
     shape.append(place)
     element.append(shape)
-    host.append(element)
-    copy.restoreScroll()
+    restores.push(copy.restoreScroll)
     strips.push({ element, height, top })
   }
+  add(strips.map(({ element }) => element))
+  // Only what is on the page can be scrolled.
+  for (const restore of restores) restore()
   return strips
 }
 
@@ -81,7 +95,8 @@ function Flight({ flight, windowId }: { flight: GenieFlight; windowId: string })
   const isToDock = flight.towards === 'dock'
   const time = useMotionValue(isToDock ? 0 : 1)
   // Turning around goes on with the same strips.
-  const [{ from, to, ...firstFlight }] = useState(flight)
+  const [firstFlight] = useState(flight)
+  const { from, to } = firstFlight
   const duration = getGenieDuration(flight)
   const end = useGenie(state => state.end)
   const land = useGenie(state => state.land)
@@ -89,19 +104,29 @@ function Flight({ flight, windowId }: { flight: GenieFlight; windowId: string })
   useLayoutEffect(() => {
     const host = hostRef.current
     if (!host) return
-    const strips = buildStrips(host, from, firstFlight.source)
+    const { source } = firstFlight
+    const whole = { height: from.height + MARGIN * 2, top: -MARGIN }
+    const broad = buildStrips(source, from, whole, BROAD_STRIPS, all => host.append(...all))
+    const fine: Strip[] = []
     let picture = to
     const update = (value: number) => {
       picture = findPicture(windowId, from) ?? picture
-      draw(strips, from, picture, value)
+      draw([...broad, ...fine], from, picture, value)
     }
     update(time.get())
-    const stop = time.on('change', update)
+    const stop = time.on('change', value => {
+      // The lowest first, which is where it bends first.
+      const next = broad.pop()
+      if (next) {
+        fine.push(...buildStrips(source, from, next, CUTS, all => next.element.replaceWith(...all)))
+      }
+      update(value)
+    })
     return () => {
       stop()
       host.replaceChildren()
     }
-  }, [firstFlight.source, from, time, to, windowId])
+  }, [firstFlight, from, time, to, windowId])
 
   useEffect(() => {
     const target = isToDock ? 1 : 0

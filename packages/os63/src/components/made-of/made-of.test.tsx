@@ -115,10 +115,10 @@ describe('buildLayers', () => {
         part => part.style.visibility
       )
     expect(layers.map(layer => read(layer.element))).toEqual([
-      ['visible', 'hidden', 'hidden'],
+      // What lies in a hidden part is left out.
+      ['visible', 'hidden'],
       ['hidden', 'visible', 'hidden'],
-      // The toolbar takes it from the window.
-      ['hidden', '', 'visible'],
+      ['hidden', 'hidden', 'visible'],
     ])
     // A sidebar of full height would hide them in the layer of the window.
     expect(
@@ -253,6 +253,24 @@ describe('MadeOf', () => {
     const row = find('taskbar')
     if (row && row !== 'separator' && !('items' in row)) row.run?.()
     expect(useMadeOf.getState().windowId).toBe(windowId)
+  })
+
+  it('takes the window apart again only when something in it changes', async () => {
+    const frame = document.querySelector<HTMLElement>('[data-window-frame]')
+    if (!frame) throw new Error('no window')
+    frame.innerHTML =
+      '<div data-slot="window" class="a63-Window"><button class="a63-Button"></button></div>'
+    for (const element of frame.querySelectorAll('*')) place(element, [0, 0, 400, 300])
+    await openFromMenu()
+    const readLayer = () =>
+      document.querySelector('[data-slot="made-of-layer"] > [aria-hidden] > *')
+    const layer = readLayer()
+    expect(layer).not.toBeNull()
+    // It measures once more when the window has settled.
+    await new Promise(resolve => setTimeout(resolve, 500))
+    expect(readLayer()).toBe(layer)
+    act(() => frame.querySelector('button')?.append('Save'))
+    await waitFor(() => expect(readLayer()).not.toBe(layer))
   })
 
   it('goes away when another window comes to the front', async () => {

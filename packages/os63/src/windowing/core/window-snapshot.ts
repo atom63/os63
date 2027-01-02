@@ -120,23 +120,29 @@ export function copyWindow(source: HTMLElement): WindowSnapshot {
   }
 }
 
+export interface PartialCopy {
+  element: HTMLElement
+  restoreScroll: () => void
+}
+
 /**
- * A copy of what shows between two heights. The rest is left out, with empty boxes in its place, so
- * many bands of one window cost little more than the window.
+ * A copy without what is away, which leaves empty boxes in its place, so many copies of one window cost
+ * little more than the window. Elements are named by their place in the order of the page.
  */
-export function copyBand(
+export function copyWithout(
   { element: source, extents, offsets }: WindowSnapshot,
-  top: number,
-  bottom: number
-): { element: HTMLElement; restoreScroll: () => void } {
+  isAway: (index: number) => boolean,
+  onCopy?: (copy: HTMLElement | SVGElement, index: number) => void
+): PartialCopy {
   const scrolled: { copy: Element; left: number; top: number }[] = []
   let index = -1
   const visit = (original: Element): Element => {
     index += 1
     const extent = extents[index]
     const copy = original.cloneNode(false) as Element
-    const isAway = extent !== undefined && (extent.bottom < top || extent.top > bottom)
-    if (isAway && extent.isBox && (copy instanceof HTMLElement || copy instanceof SVGElement)) {
+    const isStyled = copy instanceof HTMLElement || copy instanceof SVGElement
+    if (isStyled) onCopy?.(copy, index)
+    if (isStyled && extent?.isBox && isAway(index)) {
       index += original.querySelectorAll('*').length
       copy.style.cssText += `;box-sizing:border-box;flex:none;width:${extent.width}px;height:${extent.height}px;min-width:0;min-height:0;max-width:none;max-height:none`
       return copy
@@ -160,6 +166,13 @@ export function copyBand(
     },
   }
 }
+
+/** A copy of what shows between two heights. */
+export const copyBand = (source: WindowSnapshot, top: number, bottom: number): PartialCopy =>
+  copyWithout(source, index => {
+    const extent = source.extents[index]
+    return extent !== undefined && (extent.bottom < top || extent.top > bottom)
+  })
 
 export function captureWindowSnapshot(windowId: string): void {
   const source = document.querySelector<HTMLElement>(

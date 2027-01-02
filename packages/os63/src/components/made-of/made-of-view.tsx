@@ -5,6 +5,7 @@ import {
   animate,
   AnimatePresence,
   motion,
+  type MotionValue,
   useMotionValue,
   useMotionValueEvent,
   usePresence,
@@ -65,9 +66,25 @@ function getRoom(isMobile: boolean): PartRect {
   }
 }
 
+interface Measured {
+  parts: readonly Part[]
+  place: PartRect
+}
+
+const isSameRect = (a: PartRect, b: PartRect) =>
+  a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height
+
+const isSame = (a: Measured, b: Measured) =>
+  isSameRect(a.place, b.place) &&
+  a.parts.length === b.parts.length &&
+  a.parts.every((part, index) => {
+    const other = b.parts[index]
+    return other && part.element === other.element && isSameRect(part.rect, other.rect)
+  })
+
 /** The window's place and its parts, measured again when the window changes. */
 function useParts(frame: HTMLElement) {
-  const measure = useCallback(() => {
+  const measure = useCallback((): Measured => {
     const { height, width, x, y } = frame.getBoundingClientRect()
     return { parts: findParts(frame), place: { height, width, x, y } }
   }, [frame])
@@ -75,15 +92,30 @@ function useParts(frame: HTMLElement) {
 
   useLayoutEffect(() => {
     let request = 0
+    let hasChanged = false
+    // Taking the window apart again is work, so it is done only when there is something new to show.
     const update = () => {
       cancelAnimationFrame(request)
-      request = requestAnimationFrame(() => setMeasured(measure()))
+      request = requestAnimationFrame(() => {
+        const next = measure()
+        const isNew = hasChanged
+        hasChanged = false
+        setMeasured(last => (!isNew && isSame(last, next) ? last : next))
+      })
     }
     // The window may still be on its way in.
     const settled = setTimeout(update, 400)
     const sizes = new ResizeObserver(update)
     sizes.observe(frame)
-    const changes = new MutationObserver(update)
+    const changes = new MutationObserver(records => {
+      // Where the window stands is measured. That the stage hides it is no change to what is in it.
+      const isPlace = records.every(
+        ({ attributeName, target }) =>
+          attributeName === 'style' && (target === frame || target === frame.firstElementChild)
+      )
+      if (!isPlace) hasChanged = true
+      update()
+    })
     changes.observe(frame, { attributes: true, childList: true, subtree: true })
     window.addEventListener('resize', update)
     return () => {
@@ -236,6 +268,21 @@ function ComponentDetail({ name, part }: { name: string; part: Part | undefined 
   )
 }
 
+/** Follows the parts on their way by itself, so nothing else is rendered for each frame. */
+function SpreadSlider({ apart }: { apart: MotionValue<number> }) {
+  const [spread, setSpread] = useState(() => Math.round(apart.get() * 100))
+  useMotionValueEvent(apart, 'change', value => setSpread(Math.round(value * 100)))
+  return (
+    <Slider
+      aria-label="Distance between the parts"
+      max={100}
+      min={0}
+      onValueChange={next => apart.jump((typeof next === 'number' ? next : (next[0] ?? 0)) / 100)}
+      value={spread}
+    />
+  )
+}
+
 const isWindowOpen = (windowId = '') => {
   const state = useWindowManager.getState().windows.get(windowId)?.state
   return state !== undefined && state !== 'minimized'
@@ -280,8 +327,10 @@ export function MadeOfView({ frame, onClose, title }: MadeOfViewProps) {
       : parts.find(part => part.name === marked)?.element
   const labels = useMemo(() => placeLabels(parts), [parts])
   const apart = useMotionValue(0)
-  const [spread, setSpread] = useState(0)
-  useMotionValueEvent(apart, 'change', value => setSpread(Math.round(value * 100)))
+  useMotionValueEvent(apart, 'change', value => {
+    // The spring takes a while to come to its very end, when nothing seems to move any more.
+    if (isPresent && value > 0.97) setHasOpened(true)
+  })
   useEffect(() => {
     // A window that is gone, or on its way into the Dock, has no place to come together in.
     const isHere = frame.isConnected && isWindowOpen(frame.dataset.windowId)
@@ -295,8 +344,7 @@ export function MadeOfView({ frame, onClose, title }: MadeOfViewProps) {
       ...MOTION_SPRING.smooth,
       visualDuration: isPresent ? OPENING : CLOSING,
       onComplete: () => {
-        if (isPresent) setHasOpened(true)
-        else safeToRemove()
+        if (!isPresent) safeToRemove()
       },
     })
     return () => controls.stop()
@@ -381,7 +429,12 @@ export function MadeOfView({ frame, onClose, title }: MadeOfViewProps) {
         place={place}
         renderPart={(part, index) => (
           <Outline
-            hasLabel={marked === null ? labels.has(part.element) : part.element === labelled}
+            // The names come once the parts stand in their places.
+            hasLabel={
+              hasOpened &&
+              isPresent &&
+              (marked === null ? labels.has(part.element) : part.element === labelled)
+            }
             isMarked={part.name === marked}
             isQuiet={marked !== null || !isPresent}
             // The parts have no name of their own, only a place in the window.
@@ -515,15 +568,7 @@ export function MadeOfView({ frame, onClose, title }: MadeOfViewProps) {
               )}
             </AnimatePresence>
             <footer className="px-inset border-border shrink-0 border-t py-3">
-              <Slider
-                aria-label="Distance between the parts"
-                max={100}
-                min={0}
-                onValueChange={next =>
-                  apart.jump((typeof next === 'number' ? next : (next[0] ?? 0)) / 100)
-                }
-                value={spread}
-              />
+              <SpreadSlider apart={apart} />
               <div aria-hidden className="text-muted-foreground flex justify-between text-xs">
                 <span>Together</span>
                 <span>Apart</span>
