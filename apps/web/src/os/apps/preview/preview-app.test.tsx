@@ -150,7 +150,7 @@ describe('Preview', () => {
     load('tall.webp', 300, 3000)
     const first = getWindow()
     cleanup()
-    windowId = useWindowManager.getState().launchApp('preview')?.id ?? ''
+    windowId = useWindowManager.getState().launchApp('preview', {}, { isNewWindow: true })?.id ?? ''
     open(['/wide.webp'])
     load('wide.webp', 1200, 200)
     expect(getWindow().size.width).toBeGreaterThan(first.size.width)

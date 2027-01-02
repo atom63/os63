@@ -71,6 +71,8 @@ export interface WindowManagerState {
   recentApps: RecentAppEntry[]
   recentDocuments: RecentDocumentEntry[]
   recentAppSnapshots: RecentAppSnapshot[]
+  /** What windows show now, by window id, where that is no longer what they were opened with. */
+  shownDocuments: Map<string, string>
   // State
   windows: Map<string, Window>
 }
@@ -128,6 +130,8 @@ interface WindowManagerActions {
   restoreWindow: (windowId: string) => void
   restoreWindowSession: () => void
   setAppPinned: (appId: string, isPinned: boolean) => void
+  /** Says what a window shows now. Without a document, it is what the window was opened with. */
+  setShownDocument: (windowId: string, documentId?: string) => void
   setWindowMenus: (windowId: string, menus: WindowMenus) => void
   selectOverviewWindow: (windowId: string) => void
   snapWindow: (windowId: string, direction: SnapDirection) => void
@@ -150,6 +154,7 @@ const defaultState: WindowManagerState = {
   recentApps: [],
   recentDocuments: persistedRecents.documents,
   recentAppSnapshots: persistedRecents.apps,
+  shownDocuments: new Map(),
 }
 
 const MAX_RECENT_APPS = 8
@@ -326,6 +331,27 @@ function getPrimaryDocumentUrl(appId: string, props: Record<string, unknown>): s
   }
 
   return undefined
+}
+
+/** The window that already shows what a launch asks for: any of the app's, when it asks for no more. */
+function findOpenWindow(
+  { shownDocuments, windows }: WindowManagerState,
+  app: AppDefinition,
+  props: Record<string, unknown>
+): Window | undefined {
+  const fromTheFront = [...windows.values()]
+    .filter(window => window.appId === app.id)
+    .sort((a, b) => b.zIndex - a.zIndex)
+  if (Object.keys(props).length === 0) return fromTheFront[0]
+
+  const getDocumentId = (from: Record<string, unknown>) =>
+    app.getDocumentId?.(from) ?? getPrimaryDocumentUrl(app.id, from)
+  const documentId = getDocumentId(props)
+  if (documentId === undefined) return undefined
+  return fromTheFront.find(({ id, metadata }) => {
+    const openedWith = (metadata.appProps ?? {}) as Record<string, unknown>
+    return (shownDocuments.get(id) ?? getDocumentId(openedWith)) === documentId
+  })
 }
 
 function recordRecentDocument(
@@ -843,6 +869,14 @@ export const useWindowManager: UseBoundStore<StoreApi<WindowManagerStore>> =
         })
       },
 
+      setShownDocument: (windowId: string, documentId?: string) => {
+        if (get().shownDocuments.get(windowId) === documentId) return
+        set(state => {
+          if (documentId === undefined) state.shownDocuments.delete(windowId)
+          else state.shownDocuments.set(windowId, documentId)
+        })
+      },
+
       setWindowMenus: (windowId: string, menus: WindowMenus) => {
         set(state => {
           const window = state.windows.get(windowId)
@@ -872,21 +906,7 @@ export const useWindowManager: UseBoundStore<StoreApi<WindowManagerStore>> =
           return null
         }
 
-        // Check if a window with the same app and content already exists
-        const existingWindow = Array.from(get().windows.values()).find(window => {
-          if (window.appId !== appId) return false
-
-          const windowProps = window.metadata.appProps as Record<string, unknown> | undefined
-          if (!windowProps) return false
-
-          // For Preview: same file = same window
-          if (appId === 'preview') {
-            const url = getPrimaryDocumentUrl(appId, props)
-            return url !== undefined && getPrimaryDocumentUrl(appId, windowProps) === url
-          }
-
-          return false
-        })
+        const existingWindow = options.isNewWindow ? undefined : findOpenWindow(get(), app, props)
 
         // If found, focus the existing window instead of creating a new one
         if (existingWindow) {

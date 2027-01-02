@@ -72,7 +72,13 @@ export function useDesktopFiles(): DesktopFilesConfig {
           {
             id: 'file',
             items: [
-              goTo('new-window', words.newWindow, '/', 'Mod+N'),
+              {
+                id: 'new-window',
+                keys: 'Mod+N',
+                label: words.newWindow,
+                run: () =>
+                  void useWindowManager.getState().launchApp('finder', {}, { isNewWindow: true }),
+              },
               commands.newFolder,
               commands.open,
               'separator',
