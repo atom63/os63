@@ -70,6 +70,8 @@ const iconMap = {
   search: materialSymbol('search'),
   searchOff: materialSymbol('search-off'),
   searchX: materialSymbol('search-off'),
+  /** The agent: a pointer that is not yours. */
+  agentPointer: materialSymbol('arrow-selector-tool'),
   settings: materialSymbol('settings'),
   settings2: materialSymbol('tune'),
   slidersHorizontal: materialSymbol('tune'),

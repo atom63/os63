@@ -1,6 +1,8 @@
 import { Icons } from '@atom63/icons/icons'
 import { Button } from '@atom63/ui-react'
+import { useIsMobile } from '../../core/hooks/use-mobile'
 import { useIsOnline } from '../../core/hooks/use-connection'
+import { AgentStatusItem } from '../../desktop-agent'
 
 interface MenuBarStatusProps {
   isControlCenterOpen?: boolean
@@ -15,10 +17,13 @@ export function MenuBarStatus({
   onToggleControlCenter,
 }: MenuBarStatusProps) {
   const isOnline = useIsOnline()
+  const isPhone = useIsMobile()
   const ConnectionIcon = isOnline ? Icons.wifiFull : Icons.wifiOff
 
   return (
     <>
+      {/* A finger would cover what it shows, so a phone has no agent yet. */}
+      {!isPhone && <AgentStatusItem place="menu-bar" />}
       <span
         aria-label={isOnline ? 'Online' : 'Offline'}
         className="hidden size-6 items-center justify-center sm:flex"

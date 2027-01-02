@@ -50,6 +50,8 @@ interface DesktopItemsStore {
   ) => boolean
   /** Moves a file to the free cell nearest to a position */
   placeFile: (fileId: string, near: DesktopItemPosition) => void
+  /** Gives items the place they had before, by id. One that was not there then goes. */
+  putItemsBack: (items: ReadonlyMap<string, DesktopItem | undefined>) => void
   removeItem: (itemId: string) => void
   /** Drop saved widgets the host no longer registers */
   removeUnregisteredWidgets: () => void
@@ -131,6 +133,15 @@ export const useDesktopItemsStore = create<DesktopItemsStore>()((set, get) => {
       }
       setItems(new Map(items).set(instance.id, instance))
       return instance
+    },
+
+    putItemsBack: before => {
+      const items = new Map(get().items)
+      for (const [id, item] of before) {
+        if (item) items.set(id, item)
+        else items.delete(id)
+      }
+      setItems(items)
     },
 
     removeItem: itemId => {

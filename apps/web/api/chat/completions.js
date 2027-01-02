@@ -1,6 +1,7 @@
 const MODEL = 'gpt-5.5'
 const MAX_OUTPUT_TOKENS = 4096
 const MAX_MESSAGES_LENGTH = 100_000
+const MAX_TOOLS = 32
 const RATE_WINDOW_MS = 10 * 60_000
 const MAX_PER_VISITOR = 30
 const MAX_IN_TOTAL = 200
@@ -72,7 +73,13 @@ export default async function handler(req, res) {
   if (!Array.isArray(body?.messages)) {
     return res.status(400).json({ error: 'messages must be an array' })
   }
-  if (JSON.stringify(body.messages).length > MAX_MESSAGES_LENGTH) {
+  // Tools are for the desktop agent, which stays off until the owner turns it on: each of its tasks is many calls.
+  const tools =
+    process.env.OS63_AGENT_ENABLED === 'true' && Array.isArray(body.tools) ? body.tools : undefined
+  if (tools && tools.length > MAX_TOOLS) {
+    return res.status(413).json({ error: 'Too many tools' })
+  }
+  if (JSON.stringify([body.messages, tools]).length > MAX_MESSAGES_LENGTH) {
     return res.status(413).json({ error: 'The conversation is too long' })
   }
 
@@ -101,6 +108,7 @@ export default async function handler(req, res) {
           body.max_completion_tokens ?? body.max_tokens ?? MAX_OUTPUT_TOKENS,
           MAX_OUTPUT_TOKENS
         ),
+        ...(tools ? { tools } : {}),
         ...(body.temperature === undefined ? {} : { temperature: body.temperature }),
       }),
     })

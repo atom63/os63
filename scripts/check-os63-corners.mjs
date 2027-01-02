@@ -173,8 +173,10 @@ function markFront() {
   const depth = element => Number(getComputedStyle(element).zIndex) || 0
   const front =
     inSight(
-      '[data-slot="command-dialog-popup"], [data-slot="quick-look"], [data-slot="os-flyout-panel-content"]'
-    ).at(-1) ?? inSight('[data-window-frame]').sort((a, b) => depth(b) - depth(a))[0]
+      '[data-slot="command-dialog-popup"], [data-slot="quick-look"], [data-slot="os-flyout-panel-content"], [data-slot="popover-content"]:has([data-slot="agent-panel"])'
+    ).at(-1) ??
+    inSight('[data-window-frame]').sort((a, b) => depth(b) - depth(a))[0] ??
+    inSight('[data-slot="composed-widget"]')[0]
   if (front) front.dataset.opticalFront = ''
   return front?.hasAttribute('data-window-frame') ? 'window' : front?.dataset.slot
 }
@@ -289,6 +291,21 @@ async function check({ system, theme }, size) {
     .first()
     .click()
   await look()
+  await dismiss()
+  // The agent is not on a phone. Its panel is measured with what to ask, and with a result and its steps.
+  if (size === 'desktop') {
+    const agent = page.locator('[data-agent-status]')
+    await agent.click()
+    await page.getByRole('button', { name: 'Plan a trip to Kyoto' }).click({ trial: true })
+    await look()
+    await page.getByRole('button', { name: 'Plan a trip to Kyoto' }).click()
+    await page.locator('[data-agent-status="done"]').waitFor({ timeout: 30_000 })
+    await page.getByRole('button', { name: '4 steps' }).click()
+    await look()
+    // Keeping it closes the panel, and leaves the widget it made in sight.
+    await page.getByRole('button', { name: 'Keep it' }).click()
+    await look()
+  }
   await context.close()
 
   for (const [role, parts] of Object.entries(drawn)) {

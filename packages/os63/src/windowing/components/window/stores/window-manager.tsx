@@ -77,6 +77,8 @@ export interface WindowManagerState {
 
 interface WindowManagerActions {
   adjustWindowsToViewport: () => void
+  /** Gives windows the state they had before, by id. One that was not there then is closed. */
+  putWindowsBack: (windows: ReadonlyMap<string, Window | undefined>) => void
   /** Move free-floating windows vertically, e.g. to hold their place on screen
    *  when the shell chrome above the window stage changes height. */
   offsetWindows: (deltaY: number) => void
@@ -559,6 +561,24 @@ export const useWindowManager: UseBoundStore<StoreApi<WindowManagerStore>> =
 
         // Clear scroll position for this window
         useWindowScrollStore.getState().clearScrollPosition(windowId)
+        queueSessionSave(get())
+      },
+
+      putWindowsBack: windows => {
+        for (const [id, before] of windows) {
+          if (!before) get().closeWindow(id)
+        }
+        set(state => {
+          for (const before of windows.values()) {
+            if (!before) continue
+            state.windows.set(before.id, castDraft(before))
+            state.nextZIndex = Math.max(state.nextZIndex, before.zIndex)
+          }
+          state.focusedWindowId = getTopWindowId(state)
+        })
+        for (const before of windows.values()) {
+          if (before) saveWindowState(before)
+        }
         queueSessionSave(get())
       },
 
