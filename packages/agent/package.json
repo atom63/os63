@@ -32,9 +32,9 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@atom63/agent": "^0.3.0-beta.4",
-    "@atom63/mdx": "^0.4.0-beta.68",
-    "@atom63/ui-react": "^0.2.0-beta.82",
+    "@atom63/agent": "^0.3.0-beta.5",
+    "@atom63/mdx": "^0.4.0-beta.69",
+    "@atom63/ui-react": "^0.2.0-beta.84",
     "clsx": "^2.1.1",
     "lucide-react": "^1.88.0",
     "motion": "^15.0.1",
