@@ -1,4 +1,5 @@
 export * from './agent'
+export type * from './desktop-agent/types'
 export { AssetPreloader } from './components/asset-preloader'
 export { DesktopWallpaperFallback } from './components/desktop/desktop-wallpaper-fallback'
 export { AppIconRealistic } from './components/desktop/items/icons'
@@ -23,6 +24,7 @@ export {
   type TaskbarSettings,
   useTaskbarSettings,
 } from './stores/taskbar-store'
+export { useDesktopItemsStore } from './stores/desktop-items-store'
 export { getNoteSummary, getNoteText, isPlainNote, type NoteDoc } from './stores/note-doc'
 export { isBlankSticky, selectStickyNote, useNotesStore, type Note } from './stores/notes-store'
 export {

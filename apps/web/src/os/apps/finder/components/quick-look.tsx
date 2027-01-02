@@ -114,10 +114,11 @@ export function QuickLook({
                   </ToolbarGroup>
                 </Toolbar>
               </WindowTitleBar>
-              {/* A text goes to the edges of the window, and so does its scrollbar. */}
+              {/* A text goes to the edges of the window, and so does its scrollbar. Its window has one size,
+                  which is right before the text has come. */}
               <WindowBody className="p-inset flex min-h-56 items-center justify-center has-data-file-text:items-stretch has-data-file-text:p-0">
                 <FilePicture
-                  className="max-h-[min(--spacing(112),60dvh)] data-file-text:max-h-[min(--spacing(120),70dvh)]"
+                  className="max-h-[min(--spacing(112),60dvh)] data-file-text:h-[min(--spacing(120),70dvh)] data-file-text:max-h-none data-file-text:w-[min(--spacing(160),90vw)]"
                   item={shown}
                 />
               </WindowBody>

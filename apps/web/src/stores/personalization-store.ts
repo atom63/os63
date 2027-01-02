@@ -123,7 +123,7 @@ const defaultState: PersonalizationState = {
 const MAX_UNDO_STEPS = 10
 
 /** What undo, reset and storage cover: every setting, and nothing else in the store. */
-function pickSettings(state: PersonalizationState): PersonalizationSettings {
+export function pickSettings(state: PersonalizationState): PersonalizationSettings {
   const keys = Object.keys(defaultSettings) as Array<keyof PersonalizationSettings>
   return Object.fromEntries(
     keys.map(key => [key, state[key]])

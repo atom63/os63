@@ -27,14 +27,18 @@ import {
   ToolbarButton,
   ToolbarGroup,
 } from '@atom63/ui-react'
-import { type Editor, useEditorState } from '@tiptap/react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import type { Editor } from '@tiptap/react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { canEdit, NoteEditor, UnknownNote } from './components/note-editor'
 import { NoteList } from './components/note-list'
+import { NoteSheetSkeleton } from './components/note-sheet'
 import { NoteTools } from './components/note-tools'
 import { NOTES_FOLDERS, type NotesFolderId, NotesSidebar } from './components/notes-sidebar'
 import { ALL_FORMATS, LINE_FORMATS, LIST_FORMATS, TEXT_FORMATS, write } from './note-formats'
+
+// The editor is large, so the window opens without it: the list, the tools and the sheet are there first.
+const loadNotePage = () => import('./components/note-editor')
+const NotePage = lazy(loadNotePage)
 
 /** Narrower than this, the list and the note do not fit side by side. */
 const LIST_AND_NOTE_WIDTH = 560
@@ -59,9 +63,13 @@ export function NotesApp({ windowId }: NotesAppProps) {
 
   const [query, setQuery] = useState('')
   const [editor, setEditor] = useState<Editor | null>(null)
+  const [caretFormats, setCaretFormats] = useState<readonly string[]>([])
   const [focusedNoteId, setFocusedNoteId] = useState<string | null>(null)
   const [eraseId, setEraseId] = useState<string | null>(null)
   const searchRef = useRef<HTMLInputElement>(null)
+
+  // Also with no note open, so that a new one can be written in at once.
+  useEffect(() => void loadNotePage(), [])
 
   const containerRef = useRef<HTMLDivElement>(null)
   const isNarrowOrUnknown = useIsNarrowWindow(containerRef, LIST_AND_NOTE_WIDTH)
@@ -114,14 +122,8 @@ export function NotesApp({ windowId }: NotesAppProps) {
     target?.focus()
   }, [isNarrow, isPageOpen])
 
-  const isReadable = useMemo(() => note !== null && canEdit(note.doc), [note])
   const editable = note && !isDeleted ? editor : null
-  const formats =
-    useEditorState({
-      editor: editable,
-      selector: ({ editor: current }) =>
-        current ? ALL_FORMATS.filter(({ isOn }) => isOn(current)).map(({ id }) => id) : [],
-    }) ?? []
+  const formats = editable ? caretFormats : []
 
   const selectNote = (id: string) => {
     setFocusedNoteId(null)
@@ -350,7 +352,10 @@ export function NotesApp({ windowId }: NotesAppProps) {
           onOpen={(id, withFocus) => {
             // In a narrow window the page is out of reach until it is open.
             flushSync(() => openNote(id))
-            if (withFocus) editable?.view.focus()
+            if (!withFocus) return
+            if (editable) editable.view.focus()
+            // The editor takes the focus when it comes.
+            else setFocusedNoteId(id)
           }}
           onSelect={selectNote}
           selectedId={note?.id ?? null}
@@ -368,16 +373,18 @@ export function NotesApp({ windowId }: NotesAppProps) {
             </Button>
           </div>
         )}
-        {note && !isReadable && <UnknownNote note={note} />}
-        {note && isReadable && (
-          <NoteEditor
-            startsFocused={focusedNoteId === note.id}
-            isEditable={!isDeleted}
-            key={note.id}
-            note={note}
-            onChange={doc => update(note.id, doc)}
-            onEditor={setEditor}
-          />
+        {note && (
+          <Suspense fallback={<NoteSheetSkeleton note={note} />}>
+            <NotePage
+              startsFocused={focusedNoteId === note.id}
+              isEditable={!isDeleted}
+              key={note.id}
+              note={note}
+              onChange={doc => update(note.id, doc)}
+              onEditor={setEditor}
+              onFormats={setCaretFormats}
+            />
+          </Suspense>
         )}
       </NarrowPage>
 

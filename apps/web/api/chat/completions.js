@@ -1,49 +1,10 @@
+import { createLimit, isSameOrigin } from '../_guard.js'
+
 const MODEL = 'gpt-5.5'
 const MAX_OUTPUT_TOKENS = 4096
 const MAX_MESSAGES_LENGTH = 100_000
-const RATE_WINDOW_MS = 10 * 60_000
-const MAX_PER_VISITOR = 30
-const MAX_IN_TOTAL = 200
 
-/** The calls sent to the provider in the current window, by visitor address. */
-const usage = { calls: new Map(), startedAt: 0, total: 0 }
-
-/**
- * True when the browser says the request comes from this deployment's own page. The route spends the owner's
- * provider balance, so no other site may call it. A script can forge the header: this stops other pages, and the
- * fixed model, the caps and the rate limit below bound what forged calls can spend.
- */
-function isSameOrigin(req) {
-  try {
-    return new URL(req.headers.origin).host === req.headers.host
-  } catch {
-    return false
-  }
-}
-
-/**
- * Counts a call and returns the seconds to wait, or 0 when it may go ahead. The counts live in this server
- * instance's memory, so they need no database, but each instance counts for itself and a new one starts at zero.
- * The total holds when one caller switches addresses. Vercel sets `x-forwarded-for` itself, so it can't be forged.
- */
-function secondsToWait(req) {
-  const now = Date.now()
-  if (now - usage.startedAt >= RATE_WINDOW_MS) {
-    usage.calls.clear()
-    usage.startedAt = now
-    usage.total = 0
-  }
-
-  const visitor = req.headers['x-forwarded-for'] ?? 'unknown'
-  const calls = usage.calls.get(visitor) ?? 0
-  if (calls >= MAX_PER_VISITOR || usage.total >= MAX_IN_TOTAL) {
-    return Math.ceil((usage.startedAt + RATE_WINDOW_MS - now) / 1000)
-  }
-
-  usage.calls.set(visitor, calls + 1)
-  usage.total += 1
-  return 0
-}
+const secondsToWait = createLimit({ perVisitor: 30, total: 200, windowMs: 10 * 60_000 })
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {

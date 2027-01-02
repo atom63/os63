@@ -2,10 +2,11 @@ import { WindowScrollArea } from '@atom63/os63/windowing/components'
 import { getNoteText, type Note, type NoteDoc } from '@atom63/os63'
 import { TaskItem, TaskList } from '@tiptap/extension-list'
 import { getSchema } from '@tiptap/core'
-import { type Editor, EditorContent, useEditor } from '@tiptap/react'
+import { type Editor, EditorContent, useEditor, useEditorState } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
-import { useEffect, useRef } from 'react'
-import { getLongDate } from '../note-dates'
+import { useEffect, useMemo, useRef } from 'react'
+import { ALL_FORMATS } from '../note-formats'
+import { NoteSheet } from './note-sheet'
 
 const EXTENSIONS = [
   StarterKit.configure({
@@ -23,7 +24,7 @@ const EXTENSIONS = [
 const SCHEMA = getSchema(EXTENSIONS)
 
 /** Whether the editor knows everything in a note. It would open any other as an empty one. */
-export function canEdit(doc: NoteDoc): boolean {
+function canEdit(doc: NoteDoc): boolean {
   try {
     SCHEMA.nodeFromJSON(doc).check()
     return true
@@ -33,7 +34,7 @@ export function canEdit(doc: NoteDoc): boolean {
 }
 
 /** The words of a note with something in it this version does not know. */
-export function UnknownNote({ note }: { note: Note }) {
+function UnknownNote({ note }: { note: Note }) {
   return (
     <WindowScrollArea>
       <p className="text-muted-foreground px-6 pt-3 text-xs in-data-window-phone:px-4">
@@ -54,15 +55,27 @@ interface NoteEditorProps {
   onChange: (doc: NoteDoc) => void
   /** The editor, for the format tools and the menus, and null once it is gone. */
   onEditor: (editor: Editor | null) => void
+  /** The formats at the caret, by id. */
+  onFormats: (formats: readonly string[]) => void
 }
 
-/** One note. Give it the note's id as `key`: another note has its own undo steps. */
-export function NoteEditor({
+/**
+ * One note, in the editor where it can be written in. Give it the note's id as `key`: another note
+ * has its own undo steps. The editor is large, so this file waits for a note to show.
+ */
+export default function NotePage(props: NoteEditorProps) {
+  const { doc } = props.note
+  const isReadable = useMemo(() => canEdit(doc), [doc])
+  return isReadable ? <NoteEditor {...props} /> : <UnknownNote note={props.note} />
+}
+
+function NoteEditor({
   startsFocused,
   isEditable,
   note,
   onChange,
   onEditor,
+  onFormats,
 }: NoteEditorProps) {
   const shownDoc = useRef(note.doc)
   const editor = useEditor({
@@ -84,6 +97,13 @@ export function NoteEditor({
     return () => onEditor(null)
   }, [editor, onEditor])
 
+  const formats = useEditorState({
+    editor,
+    selector: ({ editor: current }) =>
+      ALL_FORMATS.filter(({ isOn }) => isOn(current)).map(({ id }) => id),
+  })
+  useEffect(() => onFormats(formats), [formats, onFormats])
+
   useEffect(() => {
     editor.setEditable(isEditable, false)
   }, [editor, isEditable])
@@ -96,13 +116,8 @@ export function NoteEditor({
   }, [editor, note.doc])
 
   return (
-    <WindowScrollArea>
-      <div className="os63-note mx-auto flex min-h-full max-w-3xl flex-col px-6 pt-3 pb-6 in-data-window-phone:px-4">
-        <p className="text-muted-foreground mb-2 text-center text-xs">
-          {getLongDate(note.updatedAt)}
-        </p>
-        <EditorContent className="flex flex-1 flex-col" editor={editor} />
-      </div>
-    </WindowScrollArea>
+    <NoteSheet note={note}>
+      <EditorContent className="flex flex-1 flex-col" editor={editor} />
+    </NoteSheet>
   )
 }
