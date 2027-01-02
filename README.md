@@ -3,7 +3,8 @@
 A web operating system: a desktop with windows, apps, widgets and themes, in the manner of macOS or Windows. It runs at
 [os.atom63.io](https://os.atom63.io) and as an Electron app.
 
-It is the flagship of the Atom63 design system: designers come to see how close the web gets to a real desktop, and how
+It is the flagship of the [Atom63 design system](https://system.atom63.io), where one React app can take any look, with Mac or
+Windows habits. Its windows, controls and themes are the published `@atom63/ui-react` components: designers come to see how close the web gets to a real desktop, and how
 that is built. [docs/INTENT.md](docs/INTENT.md) says what it is for and what comes first. Personal content (a portfolio, a timeline, a resume) belongs to
 [atom63.io](https://www.atom63.io), not here.
 
