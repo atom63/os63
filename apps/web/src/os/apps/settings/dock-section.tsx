@@ -92,7 +92,7 @@ export function DockSection() {
       </SettingsGroup>
       <SettingsGroup>
         <SettingsRow
-          description="Hold Shift as you minimize to watch it in slow motion."
+          description="Hold Shift to watch it in slow motion."
           label="Minimize windows using"
         >
           {({ controlId, descriptionId }) => (

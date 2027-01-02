@@ -8,7 +8,7 @@ import {
 import { memo, useLayoutEffect, useRef, useState } from 'react'
 import { useWindowManager } from '../../../../windowing'
 import {
-  getGenieDuration,
+  getFlightTime,
   MINIMIZED_PICTURE_FILL,
   useGenie,
 } from '../../../../windowing/core/genie-store'
@@ -105,7 +105,7 @@ function MinimizedWindowComponent({ windowId }: { windowId: string }) {
               duration,
               ease,
               // A window that is poured out of its place needs it until it is gone.
-              delay: flight && !isPresent ? getGenieDuration(flight) : 0,
+              delay: flight && !isPresent ? getFlightTime(flight) : 0,
               // The picture takes over as the window lands on it, and goes at once when it leaves.
               opacity:
                 isPresent && !flight

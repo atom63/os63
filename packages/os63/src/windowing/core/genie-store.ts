@@ -6,9 +6,12 @@ import { getWindowSnapshot, type WindowSnapshot } from './window-snapshot'
 import { WINDOW_TRANSITION } from './window-transitions'
 
 export interface GenieFlight {
+  /** How much of the way is ahead of it, which is less once it has turned around. */
+  distance: number
   /** The window in its place, on the page. */
   from: GenieRect
   isSlow: boolean
+  startedAt: number
   /** It has arrived, and the real thing under it takes over. */
   hasLanded: boolean
   /** The picture in the Dock, on the page. */
@@ -86,6 +89,9 @@ const getStagePlace = ({ position, size }: Window): GenieRect => {
 export const getGenieDuration = ({ isSlow }: GenieFlight) =>
   WINDOW_TRANSITION.genie.duration * (isSlow ? WINDOW_TRANSITION.genie.slowMotion : 1)
 
+/** How long it still has to go from its start or its last turn, in seconds. */
+export const getFlightTime = (flight: GenieFlight) => getGenieDuration(flight) * flight.distance
+
 /** Starts the way of a window, or turns it around. Without one, the window shrinks as before. */
 export function startGenie(
   window: Window,
@@ -94,9 +100,19 @@ export function startGenie(
 ): void {
   const { flights } = useGenie.getState()
   const current = flights.get(window.id)
+  const now = performance.now()
   if (current) {
+    if (current.towards === towards) return
+    const travelled = (now - current.startedAt) / 1000 / getGenieDuration(current)
+    const distance = 1 - Math.max(0, current.distance - travelled)
     useGenie.setState({
-      flights: change(flights, window.id, { ...current, hasLanded: false, towards }),
+      flights: change(flights, window.id, {
+        ...current,
+        distance,
+        hasLanded: false,
+        startedAt: now,
+        towards,
+      }),
     })
     return
   }
@@ -110,10 +126,12 @@ export function startGenie(
   if (!canPour(from, to)) return
   useGenie.setState({
     flights: change(flights, window.id, {
+      distance: 1,
       from,
       hasLanded: false,
       isSlow: isShiftDown,
       source,
+      startedAt: now,
       to,
       towards,
     }),

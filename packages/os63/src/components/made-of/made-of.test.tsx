@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useWindowManager } from '../../windowing'
 import { getDockItemMenu } from '../desktop/dock/items/dock-item-menu'
 import { getWindowMenu } from '../title-bar/menu-bar-menus'
+import { buildLayers } from './build-layers'
 import { countComponents, findParts } from './find-parts'
 import { MadeOf } from './made-of'
 import { useMadeOf } from './made-of-store'
@@ -92,6 +93,33 @@ describe('placeLabels', () => {
     )
     const [card, , label] = findParts(frame)
     expect([...placeLabels(findParts(frame))]).toEqual([card?.element, label?.element])
+  })
+})
+
+describe('buildLayers', () => {
+  it('shows each part in the layer of its depth, and nowhere else', () => {
+    const frame = createFrame(
+      'a',
+      `<div class="a63-Window" data-slot="window" data-box="0,0,400,300">
+        <div class="a63-Toolbar" data-box="0,80,400,40">
+          <button class="a63-Button" data-box="10,90,30,30"></button>
+        </div>
+      </div>`
+    )
+    const source = frame.querySelector<HTMLElement>('[data-slot="window"]')
+    if (!source) throw new Error('no window')
+    const layers = buildLayers(source, findParts(frame))
+    const read = (element: HTMLElement) =>
+      [element, ...element.querySelectorAll<HTMLElement>('[class]')].map(
+        part => part.style.visibility
+      )
+    expect(layers.map(layer => read(layer.element))).toEqual([
+      ['visible', 'hidden', 'hidden'],
+      ['hidden', 'visible', 'hidden'],
+      // The toolbar takes it from the window.
+      ['hidden', '', 'visible'],
+    ])
+    expect(source.style.visibility).toBe('')
   })
 })
 

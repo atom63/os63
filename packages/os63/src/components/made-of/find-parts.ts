@@ -9,6 +9,8 @@ export interface PartRect {
 
 /** One place in a window where a design system component stands. */
 export interface Part {
+  /** How many components it stands in. */
+  depth: number
   element: HTMLElement
   /** The component, as the catalog names it. */
   name: string
@@ -59,7 +61,7 @@ export function findParts(frame: HTMLElement): Part[] {
     if (component) {
       const isNew = component.isRoot || !around.includes(component.name)
       if (isNew && rect.width >= MIN_SIDE && rect.height >= MIN_SIDE) {
-        parts.push({ element, name: component.name, rect })
+        parts.push({ depth: around.length, element, name: component.name, rect })
       }
       names = [...around, component.name]
     }

@@ -83,7 +83,8 @@ function readExtents(source: HTMLElement): Extent[] {
   return extents
 }
 
-function copyWindow(source: HTMLElement): WindowSnapshot {
+/** Copies a window as it stands on the page now. */
+export function copyWindow(source: HTMLElement): WindowSnapshot {
   const offsets = readOffsets(source)
 
   const element = source.cloneNode(true) as HTMLElement

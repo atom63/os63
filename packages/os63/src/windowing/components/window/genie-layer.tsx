@@ -13,7 +13,7 @@ import { copyBand, type WindowSnapshot } from '../../core/window-snapshot'
 /** More of them make a smoother neck, and each one holds a copy of the window. */
 const STRIPS = 24
 /** Room around the window for its shadow, which bends with it. */
-const MARGIN = 40
+const MARGIN = 64
 /** Each strip reaches under the next, or a gap would show where they are small. */
 const OVERLAP = 16
 /** How long the last frame stays over what takes over, which may still have pictures to draw. */
@@ -41,9 +41,11 @@ function buildStrips(host: HTMLElement, from: GenieRect, source: WindowSnapshot)
     place.append(copy.element)
     const shape = document.createElement('div')
     shape.className = 'absolute inset-0'
-    // Only the window reaches under. Its shadow would show twice there.
+    // Only the window reaches under. Its shadow would show twice there, beside it, above it and below it.
     const inner = width - MARGIN
-    shape.style.clipPath = `polygon(0 0,100% 0,100% ${height}px,${inner}px ${height}px,${inner}px 100%,${MARGIN}px 100%,${MARGIN}px ${height}px,0 ${height}px)`
+    const bottom =
+      top + height < 0 ? height : Math.min(height + OVERLAP, Math.max(height, from.height - top))
+    shape.style.clipPath = `polygon(0 0,100% 0,100% ${height}px,${inner}px ${height}px,${inner}px ${bottom}px,${MARGIN}px ${bottom}px,${MARGIN}px ${height}px,0 ${height}px)`
     shape.append(place)
     element.append(shape)
     host.append(element)
@@ -79,7 +81,8 @@ function Flight({ flight, windowId }: { flight: GenieFlight; windowId: string })
   // Turning around goes on with the same strips.
   const [{ from, to, ...firstFlight }] = useState(flight)
   const duration = getGenieDuration(flight)
-  const { end, land } = useGenie.getState()
+  const end = useGenie(state => state.end)
+  const land = useGenie(state => state.land)
 
   useLayoutEffect(() => {
     const host = hostRef.current
@@ -119,7 +122,7 @@ function Flight({ flight, windowId }: { flight: GenieFlight; windowId: string })
     <div
       className="absolute inset-0"
       ref={hostRef}
-      // The window under it brings its own shadow, and two would flash.
+      // eslint-disable-next-line atom63/no-inline-style -- where the window stands. It brings its own shadow, and two would flash
       style={{
         clipPath:
           flight.hasLanded && !isToDock

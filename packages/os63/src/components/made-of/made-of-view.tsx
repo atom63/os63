@@ -1,6 +1,15 @@
 import { Icons } from '@atom63/icons/icons'
-import { Button, Card, DestinationLink, ScrollArea } from '@atom63/ui-react'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { Button, Card, DestinationLink, ScrollArea, Slider } from '@atom63/ui-react'
+import { MOTION_SPRING } from '@atom63/styles/motion'
+import {
+  animate,
+  AnimatePresence,
+  motion,
+  useMotionValue,
+  useMotionValueEvent,
+  usePresence,
+  useReducedMotion,
+} from 'motion/react'
 import {
   type CSSProperties,
   useCallback,
@@ -13,29 +22,47 @@ import {
 } from 'react'
 import { cn } from '../../core/cn'
 import { useIsMobile } from '../../core/hooks/use-mobile'
+import { useWindowManager } from '../../windowing'
 import { WINDOW_TRANSITION } from '../../windowing/core/window-transitions'
 import { COMPONENT_CATALOG, TOKEN_TYPES } from './catalog.generated'
 import { countComponents, findParts, type Part, type PartRect } from './find-parts'
-import { isLabelInside, placeLabels } from './place-labels'
+import { getLabelPlace, placeLabels } from './place-labels'
 import { readTokens } from './read-tokens'
+import { WindowStage } from './window-stage'
 
 const DOCS_URL = 'https://system.atom63.io'
 const PANEL_WIDTH = 288
 const PANEL_HEIGHT = 440
-const GAP = 12
+const PANEL_MARGIN = 24
+/** In seconds. People watch it come apart, and want it back at once. */
+const OPENING = 0.7
+const CLOSING = 0.35
 /** What the menu bar and the Dock take from the height. */
 const TOP = 40
 const BOTTOM = 96
 
-/** Beside the window where there is room, or over its end. */
-function getPanelStyle(frame: PartRect): CSSProperties {
-  const atEnd = frame.x + frame.width + GAP
-  const atStart = frame.x - GAP - PANEL_WIDTH
-  const furthest = window.innerWidth - PANEL_WIDTH - GAP
-  const left = atEnd <= furthest ? atEnd : atStart >= GAP ? atStart : furthest
+/** At the end of the screen, so the window has the rest to turn in. */
+function getPanelStyle(): CSSProperties {
   const height = Math.min(PANEL_HEIGHT, window.innerHeight - TOP - BOTTOM)
-  const top = Math.max(TOP, Math.min(frame.y, window.innerHeight - height - BOTTOM))
-  return { height, left, top, width: PANEL_WIDTH }
+  return {
+    height,
+    left: window.innerWidth - PANEL_WIDTH - PANEL_MARGIN,
+    top: TOP + (window.innerHeight - TOP - BOTTOM - height) / 2,
+    width: PANEL_WIDTH,
+  }
+}
+
+/** What the panel leaves free between the menu bar and the Dock. */
+function getRoom(isMobile: boolean): PartRect {
+  if (isMobile) {
+    return { height: window.innerHeight * 0.48, width: window.innerWidth, x: 0, y: TOP }
+  }
+  return {
+    height: window.innerHeight - TOP - BOTTOM,
+    width: window.innerWidth - PANEL_WIDTH - PANEL_MARGIN * 2,
+    x: 0,
+    y: TOP,
+  }
 }
 
 /** The window's place and its parts, measured again when the window changes. */
@@ -78,37 +105,47 @@ interface OutlineProps {
   onChoose: (name: string) => void
   onPoint: (part: Part | null) => void
   part: Part
+  /** The corner of the window, which its parts are placed from. */
+  origin: { x: number; y: number }
 }
 
+const LABEL_PLACES = { above: 'bottom-full mb-0.5', below: 'top-full mt-0.5', inside: 'top-0' }
+
 /** Lies over one part of the window. The list has the same choices for the keyboard. */
-function Outline({ hasLabel, isMarked, isQuiet, onChoose, onPoint, part }: OutlineProps) {
+function Outline({ hasLabel, isMarked, isQuiet, onChoose, onPoint, origin, part }: OutlineProps) {
   const { name, rect } = part
-  const isInside = isLabelInside(part)
   return (
     // eslint-disable-next-line atom63/no-raw-control -- an invisible cover, with no look to share with Button
     <button
       aria-hidden
       className={cn(
-        'duration-fast ease-standard absolute cursor-default rounded-sm outline-1 -outline-offset-1 transition-[outline-color,background-color] outline-solid',
+        'duration-fast ease-standard pointer-events-auto absolute rounded-sm outline-1 -outline-offset-1 transition-[outline-color,background-color] outline-solid',
         isMarked
           ? 'bg-primary/10 outline-primary z-raised outline-2 -outline-offset-2'
           : isQuiet
             ? 'outline-transparent'
-            : 'outline-primary/40'
+            : 'outline-primary/60',
+        // A small part with no ground of its own would be lost on the wallpaper.
+        !isMarked && (rect.height < 64 ? 'bg-background/30' : 'bg-primary/5')
       )}
       data-made-of-part={name}
       onClick={() => onChoose(name)}
       onPointerEnter={() => onPoint(part)}
       onPointerLeave={() => onPoint(null)}
       // eslint-disable-next-line atom63/no-inline-style -- the part's own place, measured
-      style={{ height: rect.height, left: rect.x, top: rect.y, width: rect.width }}
+      style={{
+        height: rect.height,
+        left: rect.x - origin.x,
+        top: rect.y - origin.y,
+        width: rect.width,
+      }}
       tabIndex={-1}
       type="button"
     >
       <span
         className={cn(
           'bg-primary text-primary-foreground duration-fast pointer-events-none absolute start-0 rounded-sm px-1 text-xs font-medium whitespace-nowrap transition-opacity',
-          isInside ? 'top-0' : 'bottom-full mb-0.5',
+          LABEL_PLACES[getLabelPlace(part)],
           !hasLabel && 'opacity-0'
         )}
       >
@@ -195,6 +232,11 @@ function ComponentDetail({ name, part }: { name: string; part: Part | undefined 
   )
 }
 
+const isWindowOpen = (windowId = '') => {
+  const state = useWindowManager.getState().windows.get(windowId)?.state
+  return state !== undefined && state !== 'minimized'
+}
+
 interface MadeOfViewProps {
   frame: HTMLElement
   onClose: () => void
@@ -220,20 +262,41 @@ export function MadeOfView({ frame, onClose, title }: MadeOfViewProps) {
     }
   }, [frame])
 
-  const marked = pointed?.name ?? chosen
+  // What slides under a still pointer on its way was not pointed at.
+  const [hasOpened, setHasOpened] = useState(false)
+  const point = (part: Pick<Part, 'name'> | Part | null) => {
+    if (hasOpened) setPointed(part)
+  }
+  const [isPresent, safeToRemove] = usePresence()
+  // On its way back the window is whole again.
+  const marked = isPresent ? (pointed?.name ?? chosen) : null
   const labelled =
     pointed && 'element' in pointed
       ? pointed.element
       : parts.find(part => part.name === marked)?.element
   const labels = useMemo(() => placeLabels(parts), [parts])
-  // Small parts lie over the ones around them, and a part over what fills it.
-  const stacked = useMemo(
-    () =>
-      [...parts]
-        .reverse()
-        .sort((a, b) => b.rect.width * b.rect.height - a.rect.width * a.rect.height),
-    [parts]
-  )
+  const apart = useMotionValue(0)
+  const [spread, setSpread] = useState(0)
+  useMotionValueEvent(apart, 'change', value => setSpread(Math.round(value * 100)))
+  useEffect(() => {
+    // A window that is gone, or on its way into the Dock, has no place to come together in.
+    const isHere = frame.isConnected && isWindowOpen(frame.dataset.windowId)
+    if (isReduced || (!isPresent && !isHere)) {
+      apart.jump(isPresent ? 1 : 0)
+      if (isPresent) setHasOpened(true)
+      else safeToRemove()
+      return
+    }
+    const controls = animate(apart, isPresent ? 1 : 0, {
+      ...MOTION_SPRING.smooth,
+      visualDuration: isPresent ? OPENING : CLOSING,
+      onComplete: () => {
+        if (isPresent) setHasOpened(true)
+        else safeToRemove()
+      },
+    })
+    return () => controls.stop()
+  }, [apart, frame, isPresent, isReduced, safeToRemove])
 
   const choose = (name: string) => {
     setChosen(name)
@@ -278,6 +341,11 @@ export function MadeOfView({ frame, onClose, title }: MadeOfViewProps) {
     return () => window.removeEventListener('keydown', listener, true)
   }, [])
 
+  const fade = {
+    type: 'tween' as const,
+    ...WINDOW_TRANSITION.fast,
+    duration: isReduced ? 0 : 0.16,
+  }
   const slide = isReduced ? 0 : 12
   const page = {
     animate: { opacity: 1, x: 0 },
@@ -289,145 +357,180 @@ export function MadeOfView({ frame, onClose, title }: MadeOfViewProps) {
   }
 
   return (
-    <motion.div
-      animate={{ opacity: 1 }}
+    <div
       className="pointer-events-none fixed inset-0 z-[var(--z-layer-launcher)]"
       data-slot="made-of"
-      exit={{ opacity: 0 }}
-      initial={{ opacity: 0 }}
-      transition={{ type: 'tween', ...WINDOW_TRANSITION.fast, duration: isReduced ? 0 : 0.12 }}
     >
-      {/* eslint-disable-next-line atom63/no-raw-control -- the empty space around the window, with nothing to draw */}
-      <button
-        aria-hidden
-        className="pointer-events-auto absolute inset-0 cursor-default"
-        data-slot="made-of-backdrop"
-        onClick={onClose}
-        tabIndex={-1}
-        type="button"
+      <motion.div
+        animate={{ opacity: 1 }}
+        className="absolute inset-0 bg-(--a63-scrim)"
+        exit={{ opacity: 0 }}
+        initial={{ opacity: 0 }}
+        transition={fade}
       />
-      <div className="pointer-events-auto isolate">
-        {stacked.map((part, index) => (
+      <WindowStage
+        apart={apart}
+        frame={frame}
+        marked={marked}
+        onPress={onClose}
+        parts={parts}
+        place={place}
+        renderPart={(part, index) => (
           <Outline
             hasLabel={marked === null ? labels.has(part.element) : part.element === labelled}
             isMarked={part.name === marked}
-            isQuiet={marked !== null}
+            isQuiet={marked !== null || !isPresent}
             // The parts have no name of their own, only a place in the window.
             key={`${part.name}-${index}`}
             onChoose={choose}
-            onPoint={setPointed}
+            onPoint={point}
+            origin={place}
             part={part}
           />
-        ))}
-      </div>
-      <Card
-        className={cn(
-          'pointer-events-auto absolute flex flex-col overflow-clip',
-          isMobile && 'inset-x-2 bottom-[calc(var(--os-launcher-height,3rem)+--spacing(3))] h-2/5'
         )}
-        padding="none"
-        // eslint-disable-next-line atom63/no-inline-style -- beside the window, wherever that is
-        style={isMobile ? undefined : getPanelStyle(place)}
-        variant="glass"
+        room={getRoom(isMobile)}
+      />
+      <motion.div
+        animate={{ opacity: 1 }}
+        className="absolute inset-0"
+        exit={{ opacity: 0 }}
+        initial={{ opacity: 0 }}
+        transition={fade}
       >
-        <div
-          aria-label={`What ${title} is made of`}
-          className="flex min-h-0 flex-1 flex-col outline-none"
-          ref={panelRef}
-          role="dialog"
-          tabIndex={-1}
+        <Card
+          className={cn(
+            'pointer-events-auto absolute flex flex-col overflow-clip',
+            isMobile && 'inset-x-2 bottom-[calc(var(--os-launcher-height,3rem)+--spacing(3))] h-2/5'
+          )}
+          padding="none"
+          // eslint-disable-next-line atom63/no-inline-style -- beside the window, wherever that is
+          style={isMobile ? undefined : getPanelStyle()}
+          variant="glass"
         >
-          <header className="gap-item p-inset flex shrink-0 items-center pb-2">
-            {chosen && (
+          <div
+            aria-label={`What ${title} is made of`}
+            className="flex min-h-0 flex-1 flex-col outline-none"
+            ref={panelRef}
+            role="dialog"
+            tabIndex={-1}
+          >
+            <header className="gap-item p-inset flex shrink-0 items-center pb-2">
+              {chosen && (
+                <Button
+                  aria-label="All components"
+                  className="-ms-2"
+                  onClick={goBack}
+                  shape="round"
+                  size="icon-sm"
+                  tone="muted"
+                  variant="ghost"
+                >
+                  <Icons.chevronLeft />
+                </Button>
+              )}
+              <div className="min-w-0 flex-1">
+                <h2
+                  className="truncate text-sm font-semibold outline-none"
+                  ref={titleRef}
+                  tabIndex={-1}
+                >
+                  {chosen ? COMPONENT_CATALOG[chosen]?.label : title}
+                </h2>
+                {!chosen && (
+                  <p className="text-muted-foreground text-xs">
+                    Made of {components.length}{' '}
+                    {components.length === 1 ? 'component' : 'components'}
+                  </p>
+                )}
+              </div>
               <Button
-                aria-label="All components"
-                onClick={goBack}
+                aria-label="Close"
+                className="-me-2"
+                onClick={onClose}
                 shape="round"
                 size="icon-sm"
                 tone="muted"
                 variant="ghost"
               >
-                <Icons.chevronLeft />
+                <Icons.close />
               </Button>
-            )}
-            <div className="min-w-0 flex-1">
-              <h2
-                className="truncate text-sm font-semibold outline-none"
-                ref={titleRef}
-                tabIndex={-1}
-              >
-                {chosen ? COMPONENT_CATALOG[chosen]?.label : title}
-              </h2>
-              {!chosen && (
-                <p className="text-muted-foreground text-xs">
-                  Made of {components.length} {components.length === 1 ? 'component' : 'components'}
-                </p>
-              )}
-            </div>
-            <Button
-              aria-label="Close"
-              onClick={onClose}
-              shape="round"
-              size="icon-sm"
-              tone="muted"
-              variant="ghost"
-            >
-              <Icons.close />
-            </Button>
-          </header>
-          <AnimatePresence initial={false} mode="popLayout">
-            {chosen ? (
-              <motion.div
-                {...page}
-                className="flex min-h-0 w-full flex-1 flex-col"
-                exit={{ opacity: 0, x: slide }}
-                initial={{ opacity: 0, x: slide }}
-                key="detail"
-              >
-                <ComponentDetail name={chosen} part={parts.find(part => part.name === chosen)} />
-              </motion.div>
-            ) : (
-              <motion.div
-                {...page}
-                className="flex min-h-0 w-full flex-1 flex-col"
-                exit={{ opacity: 0, x: -slide }}
-                initial={{ opacity: 0, x: -slide }}
-                key="list"
-              >
-                <ScrollArea className="min-h-0 flex-1" orientation="vertical" showScrollbarOnHover>
-                  <ul className="px-2 pb-2" ref={listRef}>
-                    {components.map(({ count, name }) => (
-                      <li key={name}>
-                        <Button
-                          className="w-full justify-between"
-                          data-component={name}
-                          onBlur={() => setPointed(null)}
-                          onClick={() => choose(name)}
-                          onFocus={() => setPointed({ name })}
-                          onPointerEnter={() => setPointed({ name })}
-                          onPointerLeave={() => setPointed(null)}
-                          size="sm"
-                          tone="neutral"
-                          variant="ghost"
-                        >
-                          <span className="truncate font-normal">
-                            {COMPONENT_CATALOG[name]?.label}
-                          </span>
-                          {count > 1 && (
-                            <span className="text-muted-foreground font-normal tabular-nums">
-                              {count}
+            </header>
+            <AnimatePresence initial={false} mode="popLayout">
+              {chosen ? (
+                <motion.div
+                  {...page}
+                  className="flex min-h-0 w-full flex-1 flex-col"
+                  exit={{ opacity: 0, x: slide }}
+                  initial={{ opacity: 0, x: slide }}
+                  key="detail"
+                >
+                  <ComponentDetail name={chosen} part={parts.find(part => part.name === chosen)} />
+                </motion.div>
+              ) : (
+                <motion.div
+                  {...page}
+                  className="flex min-h-0 w-full flex-1 flex-col"
+                  exit={{ opacity: 0, x: -slide }}
+                  initial={{ opacity: 0, x: -slide }}
+                  key="list"
+                >
+                  <ScrollArea
+                    className="min-h-0 flex-1"
+                    orientation="vertical"
+                    showScrollbarOnHover
+                  >
+                    <ul className="px-2 pb-2" ref={listRef}>
+                      {components.map(({ count, name }) => (
+                        <li key={name}>
+                          <Button
+                            className="w-full justify-between px-2"
+                            data-component={name}
+                            onBlur={() => setPointed(null)}
+                            onClick={() => choose(name)}
+                            onFocus={() => setPointed({ name })}
+                            onPointerEnter={() => setPointed({ name })}
+                            onPointerLeave={() => setPointed(null)}
+                            size="sm"
+                            tone="neutral"
+                            variant="ghost"
+                          >
+                            <span className="truncate font-normal">
+                              {COMPONENT_CATALOG[name]?.label}
                             </span>
-                          )}
-                        </Button>
-                      </li>
-                    ))}
-                  </ul>
-                </ScrollArea>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-      </Card>
-    </motion.div>
+                            {count > 1 && (
+                              <span className="text-muted-foreground font-normal tabular-nums">
+                                {count}
+                              </span>
+                            )}
+                          </Button>
+                        </li>
+                      ))}
+                    </ul>
+                  </ScrollArea>
+                </motion.div>
+              )}
+            </AnimatePresence>
+            <footer className="px-inset border-border shrink-0 border-t py-3">
+              {/* Half the thumb stands past each end of the track. */}
+              <div className="px-2">
+                <Slider
+                  aria-label="Distance between the parts"
+                  max={100}
+                  min={0}
+                  onValueChange={next =>
+                    apart.jump((typeof next === 'number' ? next : (next[0] ?? 0)) / 100)
+                  }
+                  value={spread}
+                />
+              </div>
+              <div aria-hidden className="text-muted-foreground flex justify-between text-xs">
+                <span>Together</span>
+                <span>Apart</span>
+              </div>
+            </footer>
+          </div>
+        </Card>
+      </motion.div>
+    </div>
   )
 }
