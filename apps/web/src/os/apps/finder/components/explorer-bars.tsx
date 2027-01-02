@@ -160,7 +160,7 @@ export function ExplorerCommandBar({
     />
   )
   return (
-    <div className="border-b [border-color:var(--a63-border-subtle)] [background-color:var(--a63-surface-document)] px-2 py-1.5 in-data-window-phone:px-0">
+    <div className="px-2 py-1.5 in-data-window-phone:px-0">
       <Toolbar aria-label="Commands" className="w-full">
         {/* A button with a name is wider around its icon, so it moves out to the arrow above it. */}
         <ToolbarGroup

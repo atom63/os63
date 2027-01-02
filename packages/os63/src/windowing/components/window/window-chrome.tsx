@@ -12,6 +12,8 @@ import { createPortal } from 'react-dom'
 /** What an app put in its window's title bar and beside its body. */
 interface WindowChromeShape {
   hasBars: boolean
+  /** False where the app's own rows, or nothing, stand in for the menus under the title. */
+  hasMenus: boolean
   hasLeading: boolean
   /** False for the app's first shape: a column that opens with its window does not slide in. */
   isChange?: boolean
@@ -103,7 +105,8 @@ export function WindowChrome({
 }: WindowChromeProps) {
   const slots = useContext(WindowChromeContext)
   const setShape = slots?.setShape
-  const hasBars = bars !== undefined
+  const hasBars = Boolean(bars)
+  const hasMenus = bars === undefined
   const hasLeading = Boolean(leading)
   const hasSidebar = Boolean(sidebar) && isSidebarOpen
   const hasSidebarTool = Boolean(sidebarTool)
@@ -112,8 +115,26 @@ export function WindowChrome({
   // Before the first paint, so the window never shows its plain bar first.
   useLayoutEffect(() => {
     const shownTitle = isTitleHidden ? <span className="sr-only">{title}</span> : title
-    setShape?.({ hasBars, hasLeading, hasSidebar, hasSidebarTool, hasTools, title: shownTitle })
-  }, [hasBars, hasLeading, hasSidebar, hasSidebarTool, hasTools, isTitleHidden, setShape, title])
+    setShape?.({
+      hasBars,
+      hasLeading,
+      hasMenus,
+      hasSidebar,
+      hasSidebarTool,
+      hasTools,
+      title: shownTitle,
+    })
+  }, [
+    hasBars,
+    hasLeading,
+    hasMenus,
+    hasSidebar,
+    hasSidebarTool,
+    hasTools,
+    isTitleHidden,
+    setShape,
+    title,
+  ])
   const clear = useCallback(() => setShape?.(null), [setShape])
   useLayoutEffect(() => clear, [clear])
 

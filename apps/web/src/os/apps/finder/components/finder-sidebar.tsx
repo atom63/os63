@@ -64,13 +64,7 @@ export function FinderSidebar({ currentPath, onNavigate }: FinderSidebarProps) {
 
   return (
     <SidebarProvider className="h-full min-h-0!" keyboardShortcut={false}>
-      <Sidebar
-        aria-label="Places"
-        // File Explorer's places stand on the ground of its files.
-        className={cn('w-full!', !isMac && '[background-color:var(--a63-surface-document)]!')}
-        collapsible="none"
-        role="navigation"
-      >
+      <Sidebar aria-label="Places" className="w-full!" collapsible="none" role="navigation">
         <SidebarContent className="in-data-window-phone:pb-(--os63-window-end)">
           {isMac ? (
             <>

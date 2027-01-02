@@ -118,12 +118,7 @@ const WindowContentComponent = ({
   return (
     <WindowPerformanceContext.Provider value={performanceContext}>
       <WindowBody
-        className={cn(
-          'relative z-0 flex flex-col overflow-hidden!',
-          isFocused
-            ? '[background-color:var(--a63-surface-page)] [background-image:var(--a63-overlay-gloss),var(--a63-overlay-texture-image)] [background-blend-mode:normal,var(--a63-overlay-texture-blend)]'
-            : '[background-color:color-mix(in_oklch,var(--a63-surface-page)_95%,transparent)] [background-image:var(--a63-overlay-gloss),var(--a63-overlay-texture-image)] [background-blend-mode:normal,var(--a63-overlay-texture-blend)]'
-        )}
+        className="relative z-0 flex flex-col overflow-hidden!"
         data-slot="window-content"
         ref={contentRef}
         style={{

@@ -65,14 +65,6 @@ export function MdxSourcePanel({
 
   return (
     <WindowSidebar
-      // Unlike Finder's sidebar (frosted over the window *frame* material), this
-      // panel sits over window *content* — a translucent surface would let the
-      // content bleed through. Override the sidebar surface background with an
-      // opaque, theme-aware mix of the same chrome tint so it reads as solid
-      // chrome and stays within the window-chrome contract. Scoped to this
-      // instance only; per-theme `[data-slot="window-sidebar"]` overrides (e.g.
-      // Aqua) still win.
-      className="[background:color-mix(in_oklch,var(--a63-surface-muted)_30%,var(--a63-surface-page))]"
       hasToolbar={false}
       isOverlay={isOverlay}
       isVisible={isVisible}
@@ -84,7 +76,7 @@ export function MdxSourcePanel({
       width={width}
     >
       <div aria-label="MDX source" className="flex h-full flex-col" data-slot="mdx-source-panel">
-        <div className="border-border/70 flex items-center justify-between gap-2 border-b px-3 py-2">
+        <div className="flex items-center justify-between gap-2 border-b [border-color:var(--a63-border-subtle)] px-3 py-2">
           <div className="flex min-w-0 items-center gap-2">
             <Icons.code aria-hidden className="text-muted-foreground size-4 shrink-0" />
             <span className="text-foreground truncate text-xs font-medium">{title}</span>
@@ -180,7 +172,7 @@ export function MdxSourcePanel({
           )}
         </div>
         {mode === 'edit' && (
-          <div className="border-border/70 flex items-center justify-between gap-2 border-t px-3 py-1.5">
+          <div className="flex items-center justify-between gap-2 border-t [border-color:var(--a63-border-subtle)] px-3 py-1.5">
             <span className="text-destructive-text truncate text-[11px]">
               {compileError ? compileError.message : ''}
             </span>
@@ -196,7 +188,7 @@ export function MdxSourcePanel({
           </div>
         )}
         {mode === 'view' && (
-          <div className="border-border/70 text-muted-foreground border-t px-3 py-1.5 text-[10px] tracking-wider uppercase">
+          <div className="text-muted-foreground border-t [border-color:var(--a63-border-subtle)] px-3 py-1.5 text-[10px] tracking-wider uppercase">
             Read-only · MDX source
           </div>
         )}
