@@ -30,6 +30,12 @@ const SETTLE_MS = 420
 const MAX_TEXT = 1500
 const REFUSAL = 'The person said no. Leave it as it is, and do not ask again'
 
+/** A name for the label of the pointer: a note in a list is called by all it shows of itself. */
+const shorten = (name: unknown) => {
+  const words = String(name)
+  return words.length > 24 ? `${words.slice(0, 24).trimEnd()}…` : words
+}
+
 const wm = () => useWindowManager.getState()
 
 const readString = (args: AgentToolArgs, key: string): string => {
@@ -329,7 +335,7 @@ export function createDesktopTools({ approve, gate, hands }: DesktopToolsOptions
     {
       description:
         'Presses a control of the window in front, or chooses it when it is one of several. A menu in the menu bar opens, and its items are then controls too. Give its name exactly as look reads it, and its group when names repeat.',
-      describe: args => `Choosing ${String(args.control)}`,
+      describe: args => `Choosing ${shorten(args.control)}`,
       name: 'press',
       parameters: {
         additionalProperties: false,
@@ -367,7 +373,7 @@ export function createDesktopTools({ approve, gate, hands }: DesktopToolsOptions
     {
       description:
         'Sets a control of the window in front: a value of a select, the text of a field, or "on" and "off" for a switch.',
-      describe: args => `Setting ${String(args.control)} to ${String(args.value)}`,
+      describe: args => `Setting ${shorten(args.control)} to ${shorten(args.value)}`,
       name: 'set',
       parameters: {
         additionalProperties: false,
@@ -438,7 +444,7 @@ export function createDesktopTools({ approve, gate, hands }: DesktopToolsOptions
     {
       description:
         'Changes words in the text of the window in front, such as a note, and leaves the rest. They have to be in one line, and there only once: give more of the line when they repeat.',
-      describe: args => `Changing “${String(args.words).slice(0, 24)}”`,
+      describe: args => `Changing “${shorten(args.words)}”`,
       name: 'replace',
       parameters: {
         additionalProperties: false,
