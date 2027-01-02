@@ -62,7 +62,8 @@ export function ExplorerAddressRow({
   const hidden = places.slice(0, -shownCount)
   const shown = places.slice(-shownCount)
   return (
-    <div className="gap-item flex items-center px-2 pb-1.5 in-data-window-phone:px-0">
+    // A plain title bar leaves room above the row. A filled one ends at its edge, so the row brings its own.
+    <div className="gap-item os63-retro:pt-1.5 os63-terminal:pt-1.5 flex items-center px-2 pb-1.5 in-data-window-phone:px-0">
       <Toolbar aria-label="Navigation">
         <ToolbarGroup aria-label="History">
           {sidebarTool}

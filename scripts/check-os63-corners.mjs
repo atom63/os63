@@ -166,6 +166,35 @@ function measureMargins() {
   return found
 }
 
+/** A field or a plate under a title bar that a theme fills keeps clear of the fill. Runs in the page. */
+function measureTitleBars() {
+  const ROOM = 4
+  const isClear = color => color === 'transparent' || /[,/]\s*0(\.0+)?%?\)$/.test(color)
+  const groundOf = element => {
+    for (let at = element; at; at = at.parentElement) {
+      const { backgroundColor, backgroundImage } = getComputedStyle(at)
+      if (backgroundImage !== 'none' || !isClear(backgroundColor))
+        return `${backgroundColor} ${backgroundImage}`
+    }
+    return ''
+  }
+  const found = []
+  for (const bar of document.querySelectorAll('[data-slot="window-title-bar"]')) {
+    const row = bar.nextElementSibling
+    if (!row || !bar.checkVisibility({ visibilityProperty: true })) continue
+    if (groundOf(bar) === groundOf(row)) continue
+    const { bottom, height } = bar.getBoundingClientRect()
+    // A window in the Dock is small, and so are its distances.
+    const scale = height / (bar.offsetHeight || height) || 1
+    for (const part of row.querySelectorAll('[data-slot="input-group"], [data-slot="input"]')) {
+      const room = (part.getBoundingClientRect().top - bottom) / scale
+      if (part.checkVisibility() && room < ROOM)
+        found.push(`a field stands ${Math.round(room)}px under a filled title bar`)
+    }
+  }
+  return found
+}
+
 /** Marks what is in front, so what lies behind it is not measured with it. Runs in the page. */
 function markFront() {
   for (const element of document.querySelectorAll('[data-optical-front]'))
@@ -237,6 +266,8 @@ async function check({ system, theme }, size) {
     for (const line of measured.found) found.add(`${theme}: ${line}`)
     if (size === 'phone')
       for (const line of await page.evaluate(measureMargins)) found.add(`${theme}: ${line}`)
+    for (const line of await page.evaluate(measureTitleBars))
+      found.add(`${theme} on a ${size}: ${line}`)
     const front = await page.evaluate(markFront)
     const misses = await page.evaluate(measureOptical, {
       margin: size === 'phone' && front === 'window' ? 16 : undefined,
