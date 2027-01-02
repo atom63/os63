@@ -3,6 +3,9 @@
 OS63 is the flagship of the [Atom63 design system](https://github.com/atom63/atom63-design-system): a desktop on the web that
 matches the craft of a real Mac or a real Windows PC, built from components designers can install.
 
+OS63 is also a platform for trying what a desktop can be when an agent lives in it: designs Apple and Microsoft have not
+shipped, built to the same craft.
+
 **Decided** is settled. **Inferred** follows from it and can still change. **Open** has no answer yet: ask, don't fill it in.
 
 ## Decided

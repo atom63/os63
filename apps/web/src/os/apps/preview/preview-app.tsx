@@ -3,13 +3,10 @@ import type { AppProps } from '@/os/types'
 import { Icons } from '@atom63/icons/icons'
 import { useWindowManager, useWindowMenu } from '@atom63/os63/windowing/components'
 import { Button } from '@atom63/ui-react'
-import { lazy, Suspense } from 'react'
 import { getFileName } from './file-name'
+import { PdfPreview } from './pdf-preview'
 import { PicturePreview } from './picture-preview'
 import { TextPreview } from './text-preview'
-
-// The PDF reader is large, so it waits for a PDF.
-const PdfPreview = lazy(() => import('./pdf-preview'))
 
 interface PreviewAppProps extends AppProps {
   /** Pictures to go through. */
@@ -32,11 +29,7 @@ export function PreviewApp({
   windowId,
 }: PreviewAppProps) {
   if (src) {
-    return (
-      <Suspense>
-        <PdfPreview key={src} src={src} title={title ?? getFileName(src)} windowId={windowId} />
-      </Suspense>
-    )
+    return <PdfPreview key={src} src={src} title={title ?? getFileName(src)} windowId={windowId} />
   }
   if (markdownUrl) {
     return (

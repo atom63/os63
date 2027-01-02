@@ -21,10 +21,8 @@ import { LocationSection } from './location-section'
 import { useRequestedSection } from './open-settings'
 import { type SettingsSectionId, useSettingsSections } from './settings-sections'
 import { SettingsSidebar } from './settings-sidebar'
+import { TWO_COLUMN_WIDTH } from './two-column-width'
 import { TaskbarSection } from './taskbar-section'
-
-/** Narrower than this, the list and the page do not fit side by side. */
-const TWO_COLUMN_WIDTH = 560
 
 const PAGES: Record<SettingsSectionId, React.ComponentType> = {
   about: AboutSection,

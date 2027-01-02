@@ -1,4 +1,16 @@
 export * from './fixtures'
+export {
+  COMPOSED_SPEC_SCHEMA,
+  ComposedWidgetView,
+  getDaysUntil,
+  parseComposedSpec,
+} from './composed'
+export type {
+  ChecklistItem,
+  ComposedBlock,
+  ComposedSpec,
+  ComposedWidgetViewProps,
+} from './composed'
 export { LocalTimeContent, LocalTimeView, LocalTimeWidgetView } from './local-time'
 export type { ClockCity, LocalTimeData, LocalTimeWidgetViewProps } from './local-time'
 export { StickyNoteContent, StickyNoteView } from './sticky-note'

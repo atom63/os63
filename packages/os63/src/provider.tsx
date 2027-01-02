@@ -5,6 +5,7 @@ import type { SearchItem } from './core/search-items'
 import type { StripTone } from './core/image-tone'
 import { configureOs63Storage } from './core/storage'
 import type { AppDefinition } from './core/types'
+import type { DesktopAgentConfig } from './desktop-agent/types'
 import type { IconStyle } from './theme-assets/icons/types'
 import { registerWidgets } from './widgets/registry'
 import type { WidgetDefinition } from './widgets/types'
@@ -33,6 +34,8 @@ interface Os63WallpaperConfig {
 }
 
 export interface Os63Config {
+  /** An agent that works the desktop in front of the person. Without it there is none. */
+  agent?: DesktopAgentConfig
   apps: AppDefinition[]
   defaultDesktopItems?: DesktopItem[]
   /** The app whose name and menus the menu bar shows while no window is in front. */
@@ -77,6 +80,7 @@ export function Os63Provider({ children, ...config }: Os63Config & { children: R
       themeBehavior: getOsSystemBehavior(config.system, config.uiTheme),
     }),
     [
+      config.agent,
       config.apps,
       config.widgets,
       config.defaultDesktopItems,

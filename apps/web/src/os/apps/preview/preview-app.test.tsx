@@ -9,6 +9,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAppMetadata } from '@/config/apps.metadata'
 import { PreviewApp } from './preview-app'
 
+const reader = vi.hoisted(() => {
+  let arrive = () => {}
+  const arrival = new Promise<void>(resolve => {
+    arrive = resolve
+  })
+  return { arrival, arrive: () => arrive() }
+})
+vi.mock('./pdf-document', async () => {
+  await reader.arrival
+  return { default: () => <p>The pages</p>, PdfThumbnail: () => null }
+})
+
 let windowId: string
 
 const getWindow = () => {
@@ -19,12 +31,13 @@ const getWindow = () => {
 const getCommand = (id: string) =>
   listAppCommands(getWindow().menus ?? []).find(command => command.id === id)
 
-function open(images: string[]) {
+function open(file: string[] | { src: string }) {
+  const shown = Array.isArray(file) ? { images: file } : file
   render(
     <div data-window-frame="">
       <FocusedWindowShortcuts />
       <WindowContent isDragging={false} isFocused isResizing={false} windowState="normal">
-        <PreviewApp appId="preview" images={images} windowId={windowId} />
+        <PreviewApp appId="preview" {...shown} windowId={windowId} />
       </WindowContent>
     </div>
   )
@@ -95,6 +108,14 @@ describe('Preview', () => {
     expect(getCommand('next')?.disabled).toBe(true)
   })
 
+  it('has the shape of a picture of the system before the picture has loaded', () => {
+    open(['/wallpaper/abstract/atom63-daybreak-light.webp'])
+    const { size } = getWindow()
+    expect(size).not.toEqual(getAppMetadata('preview')?.defaultSize)
+    load('atom63-daybreak-light.webp', 3840, 2400)
+    expect(getWindow().size).toEqual(size)
+  })
+
   it('gives a new window the shape of its picture, and leaves one the person sized', () => {
     open(['/a.webp', '/b.webp'])
     load('a.webp', 400, 900)
@@ -104,6 +125,18 @@ describe('Preview', () => {
     fireEvent.keyDown(document.body, { key: 'ArrowRight' })
     load('b.webp', 900, 400)
     expect(getWindow().size).toEqual({ height: 500, width: 700 })
+  })
+
+  it('keeps what the person did to the window of a PDF before its pages came', async () => {
+    open({ src: '/finder/documents/os63-short-tour.pdf' })
+    const isShown = () => getCommand('thumbnails')?.checked
+    const wasShown = isShown()
+    act(() => getCommand('thumbnails')?.run?.())
+    expect(isShown()).toBe(!wasShown)
+    expect(screen.queryByText('The pages')).toBeNull()
+    reader.arrive()
+    expect(await screen.findByText('The pages')).toBeTruthy()
+    expect(isShown()).toBe(!wasShown)
   })
 
   it('says so when a file cannot be opened', () => {

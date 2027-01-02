@@ -11,10 +11,19 @@ export type VfsFileType =
   | 'presentation'
   | 'unknown'
 
+/** In CSS pixels. Of a PDF, the size of a page, and how many there are. */
+export interface FileDimensions {
+  height: number
+  pages?: number
+  width: number
+}
+
 export interface VfsItem {
   appId?: string
   children?: VfsItem[]
   contentId?: string
+  /** How large a file that comes with the system is, so its place is right before it has loaded. */
+  dimensions?: FileDimensions
   icon?: string
   id: string
   modified?: string
@@ -77,6 +86,7 @@ const SYSTEM_IDS = new Set([VFS_ROOT_ID, ...createSystemFolders().map(folder => 
 // so the files people have in Documents and Pictures stay as they are.
 const systemDocuments: VfsItem[] = [
   {
+    dimensions: { height: 792, pages: 3, width: 611.84 },
     id: 'system-document-short-tour',
     modified: '2026-12-28',
     name: 'A Short Tour.pdf',
@@ -98,6 +108,7 @@ const systemPictures: VfsItem[] = [
   { id: 'daybreak-light', name: 'Daybreak Light.webp', file: 'atom63-daybreak-light.webp' },
   { id: 'daybreak-dark', name: 'Daybreak Dark.webp', file: 'atom63-daybreak-dark.webp' },
 ].map(({ id, name, file }) => ({
+  dimensions: { height: 2400, width: 3840 },
   id: `system-picture-${id}`,
   modified: '2026-12-27',
   name,
@@ -115,6 +126,10 @@ export function getSystemFiles(folderPath: string): readonly VfsItem[] {
 
 export const getSystemFileById = (id: string): VfsItem | undefined =>
   [...systemDocuments, ...systemPictures].find(file => file.id === id)
+
+/** The size of a file that comes with the system, also where a copy of it is opened. */
+export const getSystemFileDimensions = (url: string): FileDimensions | undefined =>
+  [...systemDocuments, ...systemPictures].find(file => file.url === url)?.dimensions
 
 function createSeedRoot(): VfsItem {
   return {
@@ -375,7 +390,7 @@ function getCopyName(names: readonly string[], name: string, isFolder: boolean):
   return getFreeName(names, `${original} copy${extension}`, isFolder)
 }
 
-interface Placement {
+export interface VfsPlacement {
   folderId: string
   /** Its place among the files of the folder. At the front when there is none. */
   index?: number
@@ -385,13 +400,13 @@ interface Placement {
 
 /** One item going from one place, or name, to another. Undo is the same change backwards. */
 interface Change {
-  after: Placement
-  before: Placement
+  after: VfsPlacement
+  before: VfsPlacement
   id: string
 }
 
 /** Puts an item where it should go. False when it, or the folder, is no longer there. */
-function place(root: VfsItem, id: string, to: Placement): boolean {
+function place(root: VfsItem, id: string, to: VfsPlacement): boolean {
   const found = locate(root, id)
   const folder = locateFolder(root, to.folderId)
   if (!found?.parent || !folder || contains(found.item, folder.id)) return false
@@ -409,7 +424,7 @@ function place(root: VfsItem, id: string, to: Placement): boolean {
   return true
 }
 
-function getPlacement(root: VfsItem, id: string): Placement | null {
+function getPlacement(root: VfsItem, id: string): VfsPlacement | null {
   const found = locate(root, id)
   if (!found?.parent) return null
   const { name, trashedFrom } = found.item
@@ -420,7 +435,7 @@ function getPlacement(root: VfsItem, id: string): Placement | null {
 /** Makes changes one after another on a copy of the tree, and saves them as one step to undo. */
 function change(
   label: string,
-  run: (move: (id: string, to: Placement) => void, root: VfsItem) => void
+  run: (move: (id: string, to: VfsPlacement) => void, root: VfsItem) => void
 ): string[] {
   const root = editRoot()
   const changes: Change[] = []
@@ -514,6 +529,36 @@ function add(items: VfsItem[], folderId: string, label: string): VfsItem[] {
   return items
 }
 
+/** Where every file and folder of the person is, by its id. */
+export function getVfsPlacements(): Map<string, VfsPlacement> {
+  const placements = new Map<string, VfsPlacement>()
+  const visit = (folder: VfsItem) => {
+    for (const [index, item] of (folder.children ?? []).entries()) {
+      const { id, name, trashedFrom } = item
+      if (!SYSTEM_IDS.has(id)) placements.set(id, { folderId: folder.id, index, name, trashedFrom })
+      visit(item)
+    }
+  }
+  visit(loadVfsRoot())
+  return placements
+}
+
+/** Puts items back where they were. What was nowhere goes to the Trash, as when a new folder is undone. */
+export function restoreVfsPlacements(
+  placements: ReadonlyMap<string, VfsPlacement | undefined>
+): void {
+  change('Put Back', (move, root) => {
+    const known = [...placements].filter(([id]) => getPlacement(root, id))
+    for (const [id, before] of known) {
+      const { folderId, name } = getPlacement(root, id) as VfsPlacement
+      const trashed = { folderId: VFS_TRASH_ID, name, trashedFrom: { folderId, name } }
+      // Under its id at first: another that goes back may still have the name it had.
+      move(id, before ? { ...before, name: id } : trashed)
+    }
+    for (const [id, before] of known) if (before) move(id, before)
+  })
+}
+
 /** Whether files can be put in a folder: any folder but the Trash and those in it. */
 export function canAddToVfsFolder(folderId: string): boolean {
   const folder = getVfsItemById(folderId)
@@ -598,7 +643,7 @@ export function moveVfsItems(
   })
 }
 
-function toTrash(move: (id: string, to: Placement) => void, root: VfsItem, id: string): void {
+function toTrash(move: (id: string, to: VfsPlacement) => void, root: VfsItem, id: string): void {
   const from = getPlacement(root, id)
   if (!from) return
   const { folderId, name } = from

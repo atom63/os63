@@ -108,6 +108,8 @@ interface NotesStore {
   loadFromStorage: () => Note[]
   /** Shows a note from outside Notes. */
   open: (id: string) => void
+  /** Gives notes what was in them before, by id. One that was not there then goes. */
+  putBack: (notes: ReadonlyMap<string, Note | undefined>) => void
   restore: (id: string) => void
   /** Shows a note, in the folder it is in. */
   select: (id: string | null) => void
@@ -173,6 +175,15 @@ export const useNotesStore = create<NotesStore>()((set, get) => {
     open: id => {
       get().select(id)
       set({ isOpenRequested: true })
+    },
+
+    putBack: before => {
+      const kept = get().notes.filter(note => !before.has(note.id))
+      const notes = [...kept, ...[...before.values()].filter(note => note !== undefined)]
+      const { selectedId } = get()
+      const isSelectionLeft = notes.some(note => note.id === selectedId)
+      const first = byLastEdit(notes).find(note => !note.deletedAt)
+      save(notes, isSelectionLeft ? selectedId : (first?.id ?? null))
     },
 
     restore: id => save(change(id, { deletedAt: undefined })),

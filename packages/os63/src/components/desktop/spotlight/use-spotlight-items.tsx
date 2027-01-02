@@ -2,12 +2,15 @@ import { type IconName, Icons } from '@atom63/icons/icons'
 import { isCommandAvailable, listAppCommands } from '@atom63/ui-react/desktop'
 import { useMemo } from 'react'
 import type { SearchItem } from '../../../core/search-items'
+import { startDesktopAgent } from '../../../desktop-agent'
 import { useOs63 } from '../../../provider'
 import {
   getRecentDocumentIcon,
   getRecentDocumentLaunchProps,
   resolveAppPreview,
   useRecentApps,
+  inferOsSystemId,
+  useIsMobile,
   useRecentDocuments,
   useWindowManager,
   type WindowMenus,
@@ -24,7 +27,8 @@ function Glyph({ name }: { name: IconName }) {
 
 /** Everything Spotlight can find, in the order its headings are listed, and what was used last. */
 export function useSpotlightItems(menus: WindowMenus) {
-  const { getSearchItems, theme, themeBehavior } = useOs63()
+  const { agent, getSearchItems, system, theme, themeBehavior, uiTheme } = useOs63()
+  const isPhone = useIsMobile()
   const isMac = themeBehavior.launcher.variant === 'dock'
   const launchApp = useWindowManager(state => state.launchApp)
   const toggleOverview = useWindowManager(state => state.toggleOverview)
@@ -90,8 +94,27 @@ export function useSpotlightItems(menus: WindowMenus) {
       title: isMac ? 'Mission Control' : 'Task View',
     })
 
+    const agentItems = (isPhone ? [] : (agent?.suggestions ?? [])).map(
+      ({ id, run, title }): SearchItem => ({
+        group: 'Ask OS63',
+        icon: <Glyph name="agentPointer" />,
+        id: `agent-${id}`,
+        keywords: 'agent ask',
+        onOpen: () => {
+          if (!agent) return
+          void startDesktopAgent({
+            config: agent,
+            request: title,
+            system: inferOsSystemId(system, uiTheme),
+            task: run,
+          })
+        },
+        title,
+      })
+    )
+
     return {
-      items: [...appItems, ...(getSearchItems?.() ?? []), ...commandItems],
+      items: [...appItems, ...agentItems, ...(getSearchItems?.() ?? []), ...commandItems],
       // Only listed as what was used last: a search finds documents where they are kept now.
       recentItems: [
         ...documentItems.slice(0, 4),
@@ -101,14 +124,18 @@ export function useSpotlightItems(menus: WindowMenus) {
       ],
     }
   }, [
+    agent,
     apps,
     getSearchItems,
     isMac,
+    isPhone,
     launchApp,
     menus,
     recentApps,
     recentDocuments,
+    system,
     theme,
     toggleOverview,
+    uiTheme,
   ])
 }

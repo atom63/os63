@@ -1,9 +1,11 @@
 import { ShellOrchestrator } from '@/components/shell-orchestrator'
 import { type AppRouteLaunchRequest, openRouteLaunch } from '@/config/app-route-launch'
+import { preloadApps } from '@/config/app-components'
 import { getApps } from '@/config/apps'
 import { defaultDesktopItems } from '@/config/desktop-defaults'
 import { widgets } from '@/config/widgets'
 import { useTheme } from '@/contexts/theme-context'
+import { useAgentConfig } from '@/os/agent/use-agent-config'
 import { Wallpaper, WallpaperTintOverlay } from '@/os/apps/settings/appearance/wallpaper'
 import { FileDialogs } from '@/os/files/file-dialogs'
 import { useDesktopFiles } from '@/os/files/use-desktop-files'
@@ -75,12 +77,17 @@ export function Os63DesktopShell({ routeLaunch }: Os63DesktopShellProps) {
   const iconStyle = usePersonalizationStore(state => state.iconStyle)
   const osSystem = usePersonalizationStore(state => state.osSystem)
   const apps = useMemo(() => getApps(osSystem), [osSystem])
+  const agent = useAgentConfig(osSystem)
   const setOSSystem = usePersonalizationStore(state => state.setOSSystem)
   const uiTheme = usePersonalizationStore(state => state.uiTheme)
   const colorScheme = isDark ? 'dark' : 'light'
   const wallpaperSrc = getCurrentWallpaperSrc(colorScheme)
   const wallpaperTone = useImageTopTone(wallpaperSrc)
   const desktopFiles = useDesktopFiles()
+
+  useEffect(() => {
+    void preloadApps()
+  }, [])
 
   useOs63RootAttributes({
     colorScheme,
@@ -91,6 +98,7 @@ export function Os63DesktopShell({ routeLaunch }: Os63DesktopShellProps) {
 
   return (
     <Os63Provider
+      agent={agent}
       apps={apps}
       defaultDesktopItems={defaultDesktopItems}
       desktopAppId="finder"

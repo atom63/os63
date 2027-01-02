@@ -2,6 +2,7 @@ import { UIProvider } from '@atom63/ui-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import type { CSSProperties } from 'react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { AgentPointer } from '../../desktop-agent'
 import { useOs63 } from '../../provider'
 import { useDesktopItemsStore } from '../../stores/desktop-items-store'
 import { selectIsDesktopReady, useShellSession } from '../../stores/shell-session-store'
@@ -426,6 +427,7 @@ export function Desktop() {
           <WindowOverview />
           <MadeOf />
           <WindowSwitcher />
+          {!isPhone && <AgentPointer />}
         </WidgetDndProvider>
       </WidgetEditingContext>
       {/* Only the Mac's Control Center can turn it off. */}

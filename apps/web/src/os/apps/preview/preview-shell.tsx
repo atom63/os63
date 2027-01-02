@@ -11,7 +11,7 @@ import {
   WindowSidebar,
 } from '@atom63/os63/windowing/components'
 import { SIDEBAR_OVERLAY_BREAKPOINT } from '@atom63/os63/windowing/constants'
-import { Toolbar, ToolbarButton, ToolbarGroup } from '@atom63/ui-react'
+import { Skeleton, Toolbar, ToolbarButton, ToolbarGroup } from '@atom63/ui-react'
 import { type ReactNode, type RefObject, useEffect, useRef, useState } from 'react'
 import { useFileSizedWindow } from './use-file-sized-window'
 import { useZoom } from './use-zoom'
@@ -177,13 +177,23 @@ export function PreviewShell({
                 <Icons.zoomOut aria-hidden />
               </ToolbarButton>
               <ToolbarButton
-                aria-label={`${Math.round(zoom.scale * 100)}%, ${zoom.isFit ? 'show actual size' : 'fit in the window'}`}
+                aria-label={
+                  size
+                    ? `${Math.round(zoom.scale * 100)}%, ${zoom.isFit ? 'show actual size' : 'fit in the window'}`
+                    : 'Zoom'
+                }
                 className="min-w-12 px-1 tabular-nums in-data-window-phone:min-w-9 in-data-window-phone:px-0"
                 disabled={!size}
                 onClick={zoom.isFit ? zoom.showActualSize : zoom.showFit}
               >
                 {/* As large as the title beside it on a phone, where a button's own text is larger. */}
-                <span className="text-sm">{Math.round(zoom.scale * 100)}%</span>
+                <span className="text-sm">
+                  {size ? (
+                    `${Math.round(zoom.scale * 100)}%`
+                  ) : (
+                    <Skeleton className="w-8" shape="line" />
+                  )}
+                </span>
               </ToolbarButton>
               <ToolbarButton
                 aria-label="Zoom in"

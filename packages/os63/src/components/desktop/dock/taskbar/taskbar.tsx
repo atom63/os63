@@ -2,6 +2,7 @@ import { AnimatePresence, motion, useMotionValue } from 'motion/react'
 import { useMemo } from 'react'
 import { cn } from '../../../../core/cn'
 import { useIsMobile } from '../../../../core/hooks/use-mobile'
+import { AgentStatusItem } from '../../../../desktop-agent'
 import { useOs63 } from '../../../../provider'
 import { useTaskbarSettings } from '../../../../stores/taskbar-store'
 import { useLauncherAppIds, useWindowManager } from '../../../../windowing'
@@ -110,6 +111,7 @@ export function Taskbar({
           ))}
         </AnimatePresence>
       </div>
+      {!isMobile && <AgentStatusItem place="taskbar" />}
     </>
   )
   const widgetsEntry = showsWidgets && (
