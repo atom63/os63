@@ -1,7 +1,8 @@
 import { useFileWords } from '@/os/files/file-words'
 import { FileIcon } from '@/os/files/file-icon'
 import { MarkdownText, useFileText } from '@/os/files/text-file'
-import { readVfsTextFile } from '@/services/vfs'
+import { getSystemFileDimensions, readVfsTextFile } from '@/services/vfs'
+import { LoadingRegion, Skeleton } from '@atom63/ui-react'
 import { cn } from '@atom63/os63/windowing'
 import { WindowScrollArea } from '@atom63/os63/windowing/components'
 import { lazy, type ReactNode, Suspense, useState } from 'react'
@@ -21,21 +22,26 @@ interface FilePictureProps {
 export function FilePicture({ className, item, onSize }: FilePictureProps) {
   if (item.type === 'image' && item.url) {
     return (
-      <img
-        alt={item.name}
-        className={cn('max-h-full max-w-full rounded-sm object-contain', className)}
-        draggable={false}
-        onLoad={({ currentTarget: { naturalHeight, naturalWidth } }) =>
-          onSize?.(`${naturalWidth} × ${naturalHeight}`)
-        }
-        src={item.url}
+      <LoadedPicture
+        className={className}
+        key={item.url}
+        name={item.name}
+        onSize={onSize}
+        url={item.url}
       />
     )
   }
   if (item.type === 'pdf' && item.url) {
+    const placeholder = <PictureSkeleton className={className} url={item.url} />
     return (
-      <Suspense>
-        <PdfFirstPage className={className} key={item.url} name={item.name} url={item.url} />
+      <Suspense fallback={placeholder}>
+        <PdfFirstPage
+          className={className}
+          key={item.url}
+          name={item.name}
+          placeholder={placeholder}
+          url={item.url}
+        />
       </Suspense>
     )
   }
@@ -54,6 +60,65 @@ export function FilePicture({ className, item, onSize }: FilePictureProps) {
     <div aria-hidden className="size-28">
       <FileIcon item={item} />
     </div>
+  )
+}
+
+interface PictureSkeletonProps {
+  className?: string
+  url: string
+}
+
+/** The shape of a picture or a page while it is on its way. */
+export function PictureSkeleton({ className, url }: PictureSkeletonProps) {
+  const { height, width } = getSystemFileDimensions(url) ?? { height: 480, width: 640 }
+  return (
+    <LoadingRegion
+      className="flex size-full items-center justify-center"
+      fallback={
+        // As an image does, a drawing keeps its shape in whatever room there is.
+        <svg
+          aria-hidden
+          className={cn('block h-auto max-h-full w-auto max-w-full min-w-0 rounded-sm', className)}
+          height={height}
+          viewBox={`0 0 ${width} ${height}`}
+          width={width}
+        >
+          <foreignObject height="100%" width="100%">
+            <Skeleton animated={false} className="size-full" />
+          </foreignObject>
+        </svg>
+      }
+      loading
+    />
+  )
+}
+
+interface LoadedPictureProps extends PictureSkeletonProps {
+  name: string
+  onSize?: (size: string) => void
+}
+
+function LoadedPicture({ className, name, onSize, url }: LoadedPictureProps) {
+  const [isLoaded, setIsLoaded] = useState(false)
+  return (
+    <>
+      {!isLoaded && <PictureSkeleton className={className} url={url} />}
+      <img
+        alt={name}
+        className={cn(
+          'max-h-full max-w-full rounded-sm object-contain',
+          !isLoaded && 'invisible absolute',
+          className
+        )}
+        draggable={false}
+        onError={() => setIsLoaded(true)}
+        onLoad={({ currentTarget: { naturalHeight, naturalWidth } }) => {
+          setIsLoaded(true)
+          onSize?.(`${naturalWidth} × ${naturalHeight}`)
+        }}
+        src={url}
+      />
+    </>
   )
 }
 
@@ -99,7 +164,7 @@ function MarkdownPicture({ className, name, url }: MarkdownPictureProps) {
   }
   return (
     <TextSheet className={className} name={name}>
-      {read && <MarkdownText text={read.text} />}
+      <MarkdownText text={read?.text ?? null} />
     </TextSheet>
   )
 }
@@ -115,6 +180,12 @@ export const getFileSummary = (item: FileSystemItem) =>
   ]
     .filter(Boolean)
     .join(' · ')
+
+/** What is known of a picture before it has loaded. */
+function getKnownSize({ type, url }: FileSystemItem): string | null {
+  const known = type === 'image' && url ? getSystemFileDimensions(url) : undefined
+  return known ? `${known.width} × ${known.height}` : null
+}
 
 /** The selected files at the side of the window: how one looks, and what is known about it. */
 export function FilePreviewPane({ items }: { items: readonly FileSystemItem[] }) {
@@ -133,7 +204,7 @@ export function FilePreviewPane({ items }: { items: readonly FileSystemItem[] })
   const rows = [
     ['Where', where === '/' ? 'Home' : where.slice(1).replaceAll('/', ' › ')],
     ['Modified', formatFileDate(item.modified)],
-    ['Dimensions', dimensions?.id === item.id ? dimensions.size : null],
+    ['Dimensions', dimensions?.id === item.id ? dimensions.size : getKnownSize(item)],
   ].filter(([, value]) => value)
 
   return (

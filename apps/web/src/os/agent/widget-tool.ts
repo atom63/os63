@@ -57,18 +57,22 @@ export const createWidgetTool = (hands: AgentHands): AgentTool => ({
     const size = SIZES.find(entry => entry === args.size) ?? 'medium'
     const id = `made-${crypto.randomUUID()}`
     registerSpec(id, spec.title)
-    useMadeWidgetsStore.getState().addSpec(id, { ...spec, blocks: [] })
+    useMadeWidgetsStore.getState().addSpec(id, spec)
     if (!useDesktopItemsStore.getState().addWidgetInstance(id, size)) {
       throw new Error('There is no room for it on the desktop')
     }
-    const tile = await findTile(spec.title)
-    if (!tile) throw new Error('The widget did not appear')
-    await uncover(tile, hands)
-    for (const block of spec.blocks) {
-      // Each way there waits while the person has the desktop, and ends when they stop it.
-      await hands.point(tile)
-      useMadeWidgetsStore.getState().addBlock(id, block)
-      await wait(PART_MS)
+    try {
+      const tile = await findTile(spec.title)
+      if (!tile) throw new Error('The widget did not appear')
+      await uncover(tile, hands)
+      for (const part of tile.querySelectorAll('[data-composed-part]')) {
+        // Each way there waits while the person has the desktop, and ends when they stop it.
+        await hands.point(part.isConnected ? part : tile)
+        useMadeWidgetsStore.getState().drawNext(id)
+        await wait(PART_MS)
+      }
+    } finally {
+      useMadeWidgetsStore.getState().finish(id)
     }
     return 'It is on the desktop'
   },

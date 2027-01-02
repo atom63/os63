@@ -44,8 +44,10 @@ const writeAboutPicture: AgentSuggestion = {
     await call('open_app', { app: 'Notes' })
     await call('move_window', { app: 'Notes', place: 'left' })
     await call('press', { control: 'New note' }, 'Starting a note')
-    await call('write', { text: 'Daybreak\n' })
-    return 'The picture is on the right, and a note for it is on the left.'
+    await call('write', {
+      text: 'Daybreak\nBlue arches open out from a low orange sun.\nThe light is warm at the bottom, and each arch is a deeper blue than the last.\nIt would sit well behind a title: the top is almost empty.',
+    })
+    return 'Your note about Daybreak is on the left, with the picture beside it.'
   },
   title: 'Write about a picture',
 }

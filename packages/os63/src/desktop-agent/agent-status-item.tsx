@@ -1,11 +1,10 @@
 import { Icons } from '@atom63/icons/icons'
 import { Button, Popover, PopoverContent, PopoverTrigger } from '@atom63/ui-react'
-import { lazy, Suspense, useRef } from 'react'
+import { useRef } from 'react'
 import { useOs63 } from '../provider'
+import { AgentPanel } from './agent-panel'
 import { placeAgentPointer } from './pointer'
 import { selectAgentStepLabel, setAgentPanelOpen, useDesktopAgent } from './store'
-
-const AgentPanel = lazy(() => import('./agent-panel').then(m => ({ default: m.AgentPanel })))
 
 interface AgentStatusItemProps {
   /** A Mac has it in the menu bar, and Windows on the taskbar. */
@@ -75,11 +74,9 @@ export function AgentStatusItem({ place }: AgentStatusItemProps) {
         initialFocus={status === 'idle' || status === 'asking'}
         side={place === 'menu-bar' ? 'bottom' : 'top'}
       >
-        <Suspense>
-          <div className="gap-group flex flex-col" data-slot="agent-panel">
-            <AgentPanel config={agent} />
-          </div>
-        </Suspense>
+        <div className="gap-group flex flex-col" data-slot="agent-panel">
+          <AgentPanel config={agent} />
+        </div>
       </PopoverContent>
     </Popover>
   )

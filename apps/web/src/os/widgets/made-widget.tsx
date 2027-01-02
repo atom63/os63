@@ -6,9 +6,15 @@ import type { WidgetProps } from './types'
 export function createMadeWidget(id: string) {
   return function MadeWidget({ size }: WidgetProps) {
     const spec = useMadeWidgetsStore(state => state.specs[id])
+    const drawnCount = useMadeWidgetsStore(state => state.drawn[id])
     const toggleItem = useMadeWidgetsStore(state => state.toggleItem)
     return spec ? (
-      <ComposedWidgetView onToggle={item => toggleItem(id, item)} size={size} spec={spec} />
+      <ComposedWidgetView
+        drawnCount={drawnCount}
+        onToggle={item => toggleItem(id, item)}
+        size={size}
+        spec={spec}
+      />
     ) : null
   }
 }

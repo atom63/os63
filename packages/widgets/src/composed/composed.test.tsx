@@ -63,3 +63,20 @@ it('shows its first part in the small size and all of them in the others', () =>
     unmount()
   }
 })
+
+it('keeps a place for the parts that are still to be drawn, out of reach', () => {
+  const view = (drawnCount: number) => (
+    <ComposedWidgetView drawnCount={drawnCount} onToggle={vi.fn()} size="medium" spec={spec} />
+  )
+  const { container, rerender } = render(view(1))
+  const parts = () =>
+    [...container.querySelectorAll('[data-composed-part]')].map(part =>
+      part.getAttribute('data-composed-part')
+    )
+  expect(parts()).toEqual(['drawn', 'pending', 'pending'])
+  expect(screen.queryByText('Rent bikes')).toBeNull()
+  expect(screen.queryByRole('checkbox')).toBeNull()
+  rerender(view(3))
+  expect(parts()).toEqual(['drawn', 'drawn', 'drawn'])
+  expect(screen.getByRole('checkbox', { name: 'Rent bikes' })).toBeTruthy()
+})

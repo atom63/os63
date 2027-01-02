@@ -22,18 +22,30 @@ const createIconifyIcon = (iconName: string): AppIcon => {
         ...props
       },
       ref
-    ) => (
-      <IconifyReact
-        {...(props as ComponentProps<typeof IconifyReact>)}
-        className={className}
-        color={color}
-        height={height ?? size}
-        icon={iconName}
-        ref={ref}
-        style={style}
-        width={width ?? size}
-      />
-    )
+    ) => {
+      const look = { className, style }
+      return (
+        <IconifyReact
+          {...(props as ComponentProps<typeof IconifyReact>)}
+          {...look}
+          color={color}
+          // An icon is drawn once its shape has come. Until then it takes the same room.
+          fallback={
+            <svg
+              {...look}
+              aria-hidden
+              height={height ?? size ?? '1em'}
+              viewBox="0 0 24 24"
+              width={width ?? size ?? '1em'}
+            />
+          }
+          height={height ?? size}
+          icon={iconName}
+          ref={ref}
+          width={width ?? size}
+        />
+      )
+    }
   )
 
   IconifyIcon.displayName = `IconifyIcon(${iconName})`

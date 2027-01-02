@@ -1,5 +1,7 @@
 import { AppEmptyState } from '@/os/apps/common'
 import { Icons } from '@atom63/icons/icons'
+import { getSystemFileDimensions } from '@/services/vfs'
+import { LoadingRegion, Skeleton } from '@atom63/ui-react'
 import { cn } from '@atom63/os63/windowing'
 import { useRef, useState } from 'react'
 import { getFileName } from './file-name'
@@ -17,7 +19,8 @@ export function PicturePreview({ images, initialIndex, title, windowId }: Pictur
   const src = images[index] ?? ''
   const [loaded, setLoaded] = useState<{ height: number; src: string; width: number } | null>(null)
   const [failedSrc, setFailedSrc] = useState<string | null>(null)
-  const size = loaded?.src === src ? loaded : null
+  const isLoaded = loaded?.src === src
+  const size = isLoaded ? loaded : (getSystemFileDimensions(src) ?? null)
   const name = (images.length === 1 && title) || getFileName(src) || 'Picture'
   const viewportRef = useRef<HTMLDivElement>(null)
 
@@ -58,29 +61,39 @@ export function PicturePreview({ images, initialIndex, title, windowId }: Pictur
             title={`“${name}” can’t be opened`}
           />
         ) : (
-          <img
-            alt={name}
-            className={cn(
-              'block max-w-none select-none',
-              !size && 'invisible',
-              isHeld ? 'cursor-grabbing' : 'cursor-grab'
+          <div className="relative">
+            {!isLoaded && size && (
+              <LoadingRegion
+                className="absolute inset-0"
+                // eslint-disable-next-line atom63/no-component-override -- gap: a Skeleton has no square shape, and a picture has square corners.
+                fallback={<Skeleton className="size-full rounded-none" />}
+                loading
+              />
             )}
-            draggable={false}
-            height={size ? size.height * scale : undefined}
-            key={src}
-            onError={() => setFailedSrc(src)}
-            onLoad={({ currentTarget: { naturalHeight, naturalWidth } }) =>
-              // An SVG without a size of its own has none to give.
-              setLoaded({ height: naturalHeight || 512, src, width: naturalWidth || 512 })
-            }
-            onLostPointerCapture={() => setIsHeld(false)}
-            onPointerDown={handlePointerDown}
-            onPointerMove={({ movementX, movementY }) => {
-              if (isHeld) viewportRef.current?.scrollBy(-movementX, -movementY)
-            }}
-            src={src}
-            width={size ? size.width * scale : undefined}
-          />
+            <img
+              alt={name}
+              className={cn(
+                'block max-w-none select-none',
+                !isLoaded && 'invisible',
+                isHeld ? 'cursor-grabbing' : 'cursor-grab'
+              )}
+              draggable={false}
+              height={size ? size.height * scale : undefined}
+              key={src}
+              onError={() => setFailedSrc(src)}
+              onLoad={({ currentTarget: { naturalHeight, naturalWidth } }) =>
+                // An SVG without a size of its own has none to give.
+                setLoaded({ height: naturalHeight || 512, src, width: naturalWidth || 512 })
+              }
+              onLostPointerCapture={() => setIsHeld(false)}
+              onPointerDown={handlePointerDown}
+              onPointerMove={({ movementX, movementY }) => {
+                if (isHeld) viewportRef.current?.scrollBy(-movementX, -movementY)
+              }}
+              src={src}
+              width={size ? size.width * scale : undefined}
+            />
+          </div>
         )
       }
     </PreviewShell>

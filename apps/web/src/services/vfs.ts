@@ -11,10 +11,19 @@ export type VfsFileType =
   | 'presentation'
   | 'unknown'
 
+/** In CSS pixels. Of a PDF, the size of a page, and how many there are. */
+export interface FileDimensions {
+  height: number
+  pages?: number
+  width: number
+}
+
 export interface VfsItem {
   appId?: string
   children?: VfsItem[]
   contentId?: string
+  /** How large a file that comes with the system is, so its place is right before it has loaded. */
+  dimensions?: FileDimensions
   icon?: string
   id: string
   modified?: string
@@ -77,6 +86,7 @@ const SYSTEM_IDS = new Set([VFS_ROOT_ID, ...createSystemFolders().map(folder => 
 // so the files people have in Documents and Pictures stay as they are.
 const systemDocuments: VfsItem[] = [
   {
+    dimensions: { height: 792, pages: 3, width: 611.84 },
     id: 'system-document-short-tour',
     modified: '2026-12-28',
     name: 'A Short Tour.pdf',
@@ -98,6 +108,7 @@ const systemPictures: VfsItem[] = [
   { id: 'daybreak-light', name: 'Daybreak Light.webp', file: 'atom63-daybreak-light.webp' },
   { id: 'daybreak-dark', name: 'Daybreak Dark.webp', file: 'atom63-daybreak-dark.webp' },
 ].map(({ id, name, file }) => ({
+  dimensions: { height: 2400, width: 3840 },
   id: `system-picture-${id}`,
   modified: '2026-12-27',
   name,
@@ -115,6 +126,10 @@ export function getSystemFiles(folderPath: string): readonly VfsItem[] {
 
 export const getSystemFileById = (id: string): VfsItem | undefined =>
   [...systemDocuments, ...systemPictures].find(file => file.id === id)
+
+/** The size of a file that comes with the system, also where a copy of it is opened. */
+export const getSystemFileDimensions = (url: string): FileDimensions | undefined =>
+  [...systemDocuments, ...systemPictures].find(file => file.url === url)?.dimensions
 
 function createSeedRoot(): VfsItem {
   return {

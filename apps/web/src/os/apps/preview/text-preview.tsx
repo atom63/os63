@@ -36,7 +36,7 @@ export function TextPreview({ title, url, windowId }: TextPreviewProps) {
       <WindowChrome title={title} />
       <WindowScrollArea aria-label={title} role="group" viewportRef={scrollRef}>
         <div className="p-section mx-auto max-w-3xl">
-          {read && <MarkdownText text={read.text} />}
+          <MarkdownText text={read?.text ?? null} />
         </div>
       </WindowScrollArea>
     </div>

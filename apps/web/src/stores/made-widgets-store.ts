@@ -1,18 +1,18 @@
 import { useDesktopItemsStore } from '@atom63/os63'
 import { registerMadeWidget } from '@atom63/os63/widgets'
-import {
-  type ChecklistItem,
-  type ComposedBlock,
-  type ComposedSpec,
-  parseComposedSpec,
-} from '@os63/widgets'
+import { type ChecklistItem, type ComposedSpec, parseComposedSpec } from '@os63/widgets'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
 interface MadeWidgetsStore {
-  /** Adds a part under the ones it has, which the person may have used already. */
-  addBlock: (id: string, block: ComposedBlock) => void
+  /** Adds a widget with a place for each of its parts, to fill one by one. */
   addSpec: (id: string, spec: ComposedSpec) => void
+  /** Draws the next part in its place. */
+  drawNext: (id: string) => void
+  /** How many parts are drawn, of a widget that is being made. Never saved: the others have them all. */
+  drawn: Readonly<Record<string, number>>
+  /** Draws all that is left, so a widget is never left half made. */
+  finish: (id: string) => void
   /** What each widget made on this desktop is, by the id it is registered under. */
   specs: Readonly<Record<string, ComposedSpec>>
   toggleItem: (id: string, item: ChecklistItem) => void
@@ -42,14 +42,14 @@ function readSpecs(saved: unknown): Record<string, ComposedSpec> {
 export const useMadeWidgetsStore = create<MadeWidgetsStore>()(
   persist(
     set => ({
-      addBlock: (id, block) =>
-        set(({ specs }) => {
-          const spec = specs[id]
-          return spec
-            ? { specs: { ...specs, [id]: { ...spec, blocks: [...spec.blocks, block] } } }
-            : {}
-        }),
-      addSpec: (id, spec) => set(({ specs }) => ({ specs: { ...specs, [id]: spec } })),
+      addSpec: (id, spec) =>
+        set(({ drawn, specs }) => ({
+          drawn: { ...drawn, [id]: 0 },
+          specs: { ...specs, [id]: spec },
+        })),
+      drawNext: id => set(({ drawn }) => ({ drawn: { ...drawn, [id]: (drawn[id] ?? 0) + 1 } })),
+      drawn: {},
+      finish: id => set(({ drawn }) => ({ drawn: { ...drawn, [id]: Infinity } })),
       specs: {},
       toggleItem: (id, { text }) =>
         set(({ specs }) => {

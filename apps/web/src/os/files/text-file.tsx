@@ -1,5 +1,5 @@
 import { readVfsTextFile } from '@/services/vfs'
-import { Prose } from '@atom63/ui-react'
+import { LoadingRegion, Prose, Skeleton } from '@atom63/ui-react'
 import { lazy, Suspense, useEffect, useState } from 'react'
 
 const Markdown = lazy(() => import('react-markdown'))
@@ -43,11 +43,41 @@ export function useFileText(url: string): TextRead {
   return fetched?.url === url ? fetched.read : null
 }
 
-/** Markdown as a page to read, not as its source. */
-export function MarkdownText({ text }: { text: string }) {
+/** A title and its paragraphs, while the text is on its way. */
+function TextSkeleton() {
   return (
-    <Prose render={<article />} size="sm">
-      <Suspense>
+    <LoadingRegion
+      fallback={
+        <>
+          <h1 aria-hidden>
+            <Skeleton className="w-3/5" shape="line" />
+          </h1>
+          {[3, 4, 2].map((lines, paragraph) => (
+            <p aria-hidden key={paragraph}>
+              {Array.from({ length: lines }, (_, line) => (
+                <Skeleton
+                  className={line === lines - 1 ? 'w-2/5' : 'w-full'}
+                  key={line}
+                  shape="line"
+                />
+              ))}
+            </p>
+          ))}
+          <span className="sr-only">Loading</span>
+        </>
+      }
+      loading
+      render={<Prose size="sm" />}
+    />
+  )
+}
+
+/** Markdown as a page to read, not as its source. Null while it is on its way. */
+export function MarkdownText({ text }: { text: string | null }) {
+  if (text === null) return <TextSkeleton />
+  return (
+    <Suspense fallback={<TextSkeleton />}>
+      <Prose render={<article />} size="sm">
         <Markdown
           components={{
             // The desktop stays open behind a link.
@@ -60,7 +90,7 @@ export function MarkdownText({ text }: { text: string }) {
         >
           {text}
         </Markdown>
-      </Suspense>
-    </Prose>
+      </Prose>
+    </Suspense>
   )
 }

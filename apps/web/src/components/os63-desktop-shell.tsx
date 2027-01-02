@@ -1,5 +1,6 @@
 import { ShellOrchestrator } from '@/components/shell-orchestrator'
 import { type AppRouteLaunchRequest, openRouteLaunch } from '@/config/app-route-launch'
+import { preloadApps } from '@/config/app-components'
 import { getApps } from '@/config/apps'
 import { defaultDesktopItems } from '@/config/desktop-defaults'
 import { widgets } from '@/config/widgets'
@@ -83,6 +84,10 @@ export function Os63DesktopShell({ routeLaunch }: Os63DesktopShellProps) {
   const wallpaperSrc = getCurrentWallpaperSrc(colorScheme)
   const wallpaperTone = useImageTopTone(wallpaperSrc)
   const desktopFiles = useDesktopFiles()
+
+  useEffect(() => {
+    void preloadApps()
+  }, [])
 
   useOs63RootAttributes({
     colorScheme,

@@ -3,7 +3,7 @@ import { useWindowManager, WindowContent } from '@atom63/os63/windowing/componen
 import { UIProvider } from '@atom63/ui-react'
 import { listAppCommands } from '@atom63/ui-react/desktop'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { StickyNoteWidget } from '@/os/widgets/sticky-note-widget'
 import { getDateGroup } from './note-dates'
 import { NotesApp } from './notes-app'
@@ -25,6 +25,9 @@ const run = (id: string) =>
       .find(command => command.id === id)
       ?.run?.()
   )
+
+// The editor comes on its own. A render after this one has it at once.
+beforeAll(() => import('./components/note-editor'))
 
 beforeEach(() => {
   width = 900
@@ -59,41 +62,43 @@ afterEach(() => {
 })
 
 const renderNotes = () =>
-  render(
-    <UIProvider os="macos">
-      <div data-window-frame>
-        <WindowContent isDragging={false} isFocused isResizing={false} windowState="normal">
-          <NotesApp appId="notes" windowId={windowId} />
-        </WindowContent>
-      </div>
-    </UIProvider>
+  act(async () =>
+    render(
+      <UIProvider os="macos">
+        <div data-window-frame>
+          <WindowContent isDragging={false} isFocused isResizing={false} windowState="normal">
+            <NotesApp appId="notes" windowId={windowId} />
+          </WindowContent>
+        </div>
+      </UIProvider>
+    )
   )
 const rows = () => screen.queryAllByRole('option').map(row => row.textContent)
 
 const note = () => screen.getByRole('textbox', { name: 'Note' })
 
 describe('Notes', () => {
-  it('lists notes by their first line, and finds one by any of its words', () => {
+  it('lists notes by their first line, and finds one by any of its words', async () => {
     write('Books', 'Thinking with Type')
     write('Shopping', 'Eggs')
-    renderNotes()
+    await renderNotes()
     expect(rows()).toEqual([expect.stringContaining('Shopping'), expect.stringContaining('Books')])
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'type' } })
     expect(rows()).toEqual([expect.stringContaining('Books')])
   })
 
-  it('moves through the list with the arrow keys and shows the note', () => {
+  it('moves through the list with the arrow keys and shows the note', async () => {
     write('Books')
     write('Shopping')
-    renderNotes()
+    await renderNotes()
     fireEvent.keyDown(screen.getByRole('listbox'), { key: 'ArrowDown' })
     expect(note()).toHaveTextContent('Books')
   })
 
-  it('keeps a deleted note until it is recovered', () => {
+  it('keeps a deleted note until it is recovered', async () => {
     write('Books')
     write('Shopping')
-    renderNotes()
+    await renderNotes()
     run('delete-note')
     expect(rows()).toEqual([expect.stringContaining('Books')])
     expect(note()).toHaveTextContent('Books')
@@ -109,7 +114,7 @@ describe('Notes', () => {
 
   it('asks before it deletes a note forever', async () => {
     useNotesStore.getState().trash(write('Books'))
-    renderNotes()
+    await renderNotes()
     run('deleted')
     run('delete-note')
     const dialog = await screen.findByRole('alertdialog')
@@ -118,10 +123,10 @@ describe('Notes', () => {
     await waitFor(() => expect(useNotesStore.getState().notes).toHaveLength(0))
   })
 
-  it('goes from the list to a note and back in a narrow window', () => {
+  it('goes from the list to a note and back in a narrow window', async () => {
     width = 390
     write('Books')
-    renderNotes()
+    await renderNotes()
     expect(note().closest('[inert]')).not.toBeNull()
     fireEvent.keyDown(screen.getByRole('listbox'), { key: 'Enter' })
     expect(note()).toHaveFocus()
@@ -131,9 +136,9 @@ describe('Notes', () => {
     expect(note().closest('[inert]')).not.toBeNull()
   })
 
-  it('keeps the note open while a word it was found by changes', () => {
+  it('keeps the note open while a word it was found by changes', async () => {
     const id = write('Books', 'Thinking with Type')
-    renderNotes()
+    await renderNotes()
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'type' } })
     const editor = note()
     act(() => useNotesStore.getState().update(id, { type: 'doc', content: [line('Books')] }))
@@ -141,17 +146,17 @@ describe('Notes', () => {
     expect(note()).toBe(editor)
   })
 
-  it('opens the note, not the list, when asked from outside a narrow window', () => {
+  it('opens the note, not the list, when asked from outside a narrow window', async () => {
     width = 390
     const id = write('Books')
-    renderNotes()
+    await renderNotes()
     act(() => useNotesStore.getState().open(id))
     expect(note().closest('[inert]')).toBeNull()
   })
 
   it('leaves the caret to a new note only once', async () => {
     write('Books')
-    renderNotes()
+    await renderNotes()
     run('new-note')
     const id = useNotesStore.getState().selectedId ?? ''
     await waitFor(() => expect(note()).toHaveFocus())
@@ -165,23 +170,23 @@ describe('Notes', () => {
     expect(list).toHaveFocus()
   })
 
-  it('only shows the words of a note it does not know all of', () => {
+  it('only shows the words of a note it does not know all of', async () => {
     const id = write('Books')
     const table = { type: 'table', content: [line('A cell')] }
     useNotesStore.getState().update(id, { type: 'doc', content: [line('Books'), table] })
-    renderNotes()
+    await renderNotes()
     expect(screen.queryByRole('textbox', { name: 'Note' })).toBeNull()
     expect(screen.getByText(/A cell/, { selector: 'p' })).toBeInTheDocument()
   })
 
-  it('does not list an emptied sticky note', () => {
+  it('does not list an emptied sticky note', async () => {
     useNotesStore.getState().writeSticky('Milk')
     useNotesStore.getState().writeSticky('')
-    renderNotes()
+    await renderNotes()
     expect(rows()).toEqual([])
   })
 
-  it('groups by calendar day, not by hours', () => {
+  it('groups by calendar day, not by hours', async () => {
     const now = new Date(2026, 5, 15, 0, 30).getTime()
     expect(getDateGroup(new Date(2026, 5, 14, 23, 50).getTime(), now)).toBe('Yesterday')
     expect(getDateGroup(new Date(2026, 5, 9).getTime(), now)).toBe('Previous 7 Days')
@@ -191,19 +196,19 @@ describe('Notes', () => {
 })
 
 describe('the Sticky Note widget', () => {
-  it('writes a note that an open Notes window follows', () => {
+  it('writes a note that an open Notes window follows', async () => {
     render(<StickyNoteWidget size="medium" />)
     fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Buy coffee' } })
     const sticky = selectStickyNote(useNotesStore.getState())
     act(() => useNotesStore.getState().select(sticky?.id ?? null))
-    renderNotes()
+    await renderNotes()
     fireEvent.change(screen.getByRole('textbox', { name: 'Sticky note' }), {
       target: { value: 'Buy tea' },
     })
     expect(note()).toHaveTextContent('Buy tea')
   })
 
-  it('opens a note with formatting in Notes instead of writing over it', () => {
+  it('opens a note with formatting in Notes instead of writing over it', async () => {
     const original = useWindowManager.getState().launchApp
     const launchApp = vi.fn(() => null)
     useWindowManager.setState({ launchApp })
